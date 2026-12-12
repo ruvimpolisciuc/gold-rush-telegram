@@ -1,12 +1,12 @@
 const cases = {
-  wood: { name: 'Деревянный', image: 'pixel_chest.webp', cost: 100, min: 1, max: 20 },
-  gold: { name: 'Золотой', image: 'pixel_golden_chest.webp', cost: 1000, min: 1, max: 50 },
-  myth: { name: 'Мифический', image: 'pixel_mythic_chest.webp', cost: 5000, min: 100, max: 1000 },
-  obsidian: { name: 'Обсидиановый', image: 'pixel_lava_chest.webp', cost: 8000, min: 500, max: 5000 }
+  wood: { name: 'Деревянный', image: 'pixel_chest.webp', cost: 1999, bonusBase: 100, min: 1, max: 20 },
+  gold: { name: 'Золотой', image: 'pixel_golden_chest.webp', cost: 4556, bonusBase: 1000, min: 1, max: 50 },
+  myth: { name: 'Мифический', image: 'pixel_mythic_chest.webp', cost: 7889, bonusBase: 5000, min: 100, max: 1000 },
+  obsidian: { name: 'Обсидиановый', image: 'pixel_lava_chest.webp', cost: 20450, bonusBase: 8000, min: 500, max: 5000 }
 };
 const upgrades = {
   tap: { name: 'СИЛЬНЫЙ КЛИК', desc: '+1 монета за нажатие', base: 5, scale: 1.65, icon: 'icon_1_fist' },
-  auto: { name: 'ЗОЛОТОЙ РОБОТ', desc: '+1 монета каждую секунду', base: 12, scale: 1.8, icon: 'icon_2_robot' },
+  auto: { name: 'АВТОДОБЫЧА IIWII', desc: '+1 монета в секунду. Кирка меняется с уровнем.', base: 12, scale: 1.8, icon: 'icon_2_robot' },
   rhythm: { name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 9, scale: 1.65, icon: 'icon_3_rhythm' },
   magnet: { name: 'МАГНИТ СЕРДЕЦ', desc: 'Повышает шанс сердца в быстрой серии и сокращает путь до гарантированной награды.', base: 14, scale: 1.7, icon: 'icon_4_magnet' },
   epic: { name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+5 монет за нажатие', base: 25, scale: 2, icon: 'icon_5_press' }
