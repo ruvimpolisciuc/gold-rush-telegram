@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/heart.webp" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=25">
-  <script type="module" src="game.js?v=25"></script>
+  <link rel="stylesheet" href="style.css?v=26">
+  <script type="module" src="game.js?v=26"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -28,8 +28,8 @@
       <div class="stat stat-power"><span class="stat-icon"><img src="assets/icon_1_fist.png" alt=""></span><div><small>За клик</small><strong id="power">+1</strong></div></div>
     </section>
     <div id="companion" class="companion" data-mood="idle">
-      <div class="companion-copy"><strong>IIWII</strong><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель золота">×1</span></div>
-      <div id="walker" aria-hidden="true"><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="pick"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div>
+      <div class="companion-copy"><button id="chatButton" aria-label="Сообщения IIWII">IIWII</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель золота">×1</span></div>
+      <div id="walker" role="button" tabindex="0" aria-label="Открыть сообщения IIWII"><b id="badge26"></b><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="pick"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div>
     </div>
     <section id="click" class="page active" aria-label="Игра">
       <div class="play-layout">
@@ -57,18 +57,22 @@
         </aside>
       </div>
     </section>
-    <section id="transfer" class="page">
-      <header class="section-head"><div><h2>Отправить монеты другу</h2><p>Получатель найдёт свой ID в этом же разделе.</p></div></header>
-      <div class="panel player-card">
-        <div><small>Твой ID игрока</small><strong id="playerId"></strong></div>
-        <button id="copyPlayerId" type="button" class="action">Скопировать</button>
-      </div>
-      <form id="transferForm" class="panel transfer-form">
-        <label> ID получателя <input id="transferRecipient" name="recipient" type="text" maxlength="19" placeholder="GR-…" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
-        <label>Количество монет <input id="transferAmount" name="amount" type="text" inputmode="numeric" maxlength="16" placeholder="0" autocomplete="off" required></label>
-        <p id="transferStatus" role="status"></p>
-        <button id="sendCoins" type="submit" class="action">Отправить монеты</button>
+    <section id="market" class="page">
+      <header class="marketHead"><img src="assets/nav/market.webp" alt=""><div><h2>Маркет</h2><p>Скины из сундуков · комиссия 20%</p></div></header>
+      <p class="notice26">Сделка проходит сразу после подтверждения сервера. Новые лоты и баланс продавца могут отображаться с задержкой до минуты при стабильной связи.</p>
+      <div class="bar26"><span id="clock26"></span><button id="refresh26">Обновить</button></div>
+      <div id="sections26" class="buttons26"></div>
+      <button id="back26" hidden>Вернуться к списку</button>
+      <form id="filter26">
+        <select id="kind26" aria-label="Скин"><option value="">Все скины</option></select>
+        <select id="tier26" aria-label="Редкость"><option value="-1">Любая редкость</option></select>
+        <div id="range26"><input id="min26" inputmode="decimal" placeholder="Цена от" aria-label="От"><input id="max26" inputmode="decimal" placeholder="До" aria-label="До"></div>
+        <select id="sort26" aria-label="Порядок"><option value="new">Новые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select>
+        <button type="submit">Применить</button><button type="button" id="reset26">Сбросить</button>
       </form>
+      <p id="status26" role="status"></p><div id="lots26"></div>
+      <div id="paging26" class="bar26" hidden><button id="less26">Назад</button><span id="num26"></span><button id="more26">Дальше</button></div>
+      <div class="panel player-card"><div><small>Твой ID</small><strong id="playerId"></strong></div><button id="copyPlayerId" class="action">Скопировать</button></div>
     </section>
     <section id="cases" class="page">
       <header class="section-head"><h2>Сундуки</h2><p>Купленные сундуки ждут открытия в разделе «Мои сундуки».</p></header>
@@ -77,7 +81,7 @@
         <div><h3>Сундук скинов</h3><p>Один случайный облик монеты</p>
         <button id="buyChest">Купить за 100 <img class="heart-icon" src="assets/heart.webp" alt="сердец"></button>
         <p id="heartStock"></p></div>
-        <details><summary>Шансы и цены продажи дубликатов</summary><div id="odds"></div></details>
+        <details><summary>Шансы выпадения по редкости</summary><div id="odds"></div></details>
       </article>
       <div id="caseStore" class="case-grid"></div>
     </section>
@@ -110,8 +114,8 @@
       <button class="tab" data-tab="skins"><img src="assets/nav/skins.png" alt="">Скины</button>
       <button class="tab" data-tab="shop"><img src="assets/icon_2_robot.png" alt="">Магазин</button>
     </nav>
-    <button id="transferTab" class="tab transfer-tab" data-tab="transfer">
-      <img src="assets/nav/friend.png" alt=""> Отправить монеты другу
+    <button id="transferTab" class="tab transfer-tab" data-tab="market">
+      <img src="assets/nav/market.webp" alt=""> Маркет
     </button>
   </main>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
@@ -123,10 +127,11 @@
     <button class="action" id="saveName">Начать игру</button>
     <button type="button" id="later">Позже</button>
   </form></dialog>
-  <dialog id="sale"><h2>Продать копию?</h2><p id="saleInfo"></p><button class="action" id="sellOne">Продать</button><button id="cancelSale">Отмена</button></dialog>
+  <dialog id="deal26"><h2 id="title26"></h2><p id="terms26"></p><input id="amount26" maxlength="20" inputmode="decimal" placeholder="Цена от 1,00" aria-label="Цена в монетах"><p id="cost26"></p><button id="approve26" class="action"></button><button id="abort26">Отмена</button></dialog>
+  <dialog id="chat26"><div class="bar26"><i class="botIcon"></i><h2>IIWII</h2><button id="closeChat">Закрыть</button></div><div id="messages26"></div><button class="action" id="read26">Прочитать всё</button></dialog>
   <div id="toast" role="status"></div>
   <dialog id="modal" class="hidden" aria-labelledby="rewardTitle">
-    <img id="rewardIcon" src="assets/ruby.webp" alt="">
+    <img id="chest26" src="assets/skins/chest.png" alt=""><img id="rewardIcon" src="assets/ruby.webp" alt="">
     <h2 id="rewardTitle">Награда</h2>
     <p id="rewardText"></p>
     <button id="closeModal" class="action">Забрать</button>

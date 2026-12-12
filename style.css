@@ -424,3 +424,55 @@ h1 { font-size:clamp(1.25rem,6vw,1.85rem); }
 @keyframes jump26{50%{translate:0 -8px;rotate:9deg}}
 @media(prefers-reduced-motion:reduce){.foil:after{display:none}#levelBar{transition:none}}
 #toast{z-index:12}#completion{width:0}#featured h2{letter-spacing:-.4px}.dock{bottom:0}#intro input{box-sizing:border-box}
+
+/* GOLD RUSH 2.6 */
+#transferTab {font-weight:900;font-size:1.13rem;letter-spacing:.04em;border:2px solid #ce9755;background:linear-gradient(#49312f,#271a29)}
+#transferTab img {width:55px;height:52px}
+.stat-gold strong {font-size:clamp(.72rem,3vw,1.04rem);overflow-wrap:anywhere}
+#companion #walker,#companion #chatButton {pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#chatButton {font:bold .9rem monospace;border:0;color:#e1c4ff;background:transparent;padding:6px 2px}
+#walker:before{content:'';position:absolute;inset:-7px}
+#badge26 {position:absolute;z-index:4;right:-9px;top:-11px;background:#ad2342;color:white;border:1px solid #ffabb7;border-radius:10px;padding:1px 4px;font-size:10px}
+#badge26:empty {display:none}
+#market,#chat26,#deal26 {font-size:14px}
+.marketHead,.head26,.bar26,.buttons26 {display:flex;align-items:center;gap:9px}
+.marketHead {background:linear-gradient(110deg,#462b29,#241a2d);padding:6px 9px;border:2px solid #c38b49}
+.marketHead img {width:27%;max-width:98px}
+.marketHead h2 {font-size:1.65rem;color:var(--gold)}
+.marketHead p,.notice26,#status26 {font-size:13px;color:#e9d4ed}
+.notice26 {border-left:3px solid #996ad4;padding:6px 9px;background:#2c2036;margin:8px 0}
+.bar26 {justify-content:space-between;margin:8px 0;color:#e4c8f0}
+.buttons26 {flex-wrap:wrap;gap:6px;margin:7px 0}
+#market button,#chat26 #closeChat,#abort26,#market input,#market select,#amount26 {
+ border:1px solid #74548b;background:#2e213b;color:#f7e5fd;padding:8px 9px;min-width:0;border-radius:3px;min-height:39px;font-weight:650}
+#market button:disabled,#deal26 button:disabled {opacity:.46}
+#market .buttons26 button {flex:auto}
+#market button[aria-pressed=true],#market [data-do=buy],#market [data-do=list],#market [data-do=accept],#market button[type=submit] {background:linear-gradient(#ffdc8c,#e1a23d);color:#321905;border-color:#fbd489}
+#filter26 {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+#range26 {display:flex;gap:4px}
+#range26 input {width:50%}
+#market select,#market input,#amount26 {font-size:14px;font-weight:400;background:#171021}
+#market select {width:100%}
+#market input::placeholder,#amount26::placeholder {color:#c4b2cc}
+.lot26,.origin26,.empty26 {border:1px solid #60476d;padding:11px 12px;background:linear-gradient(115deg,#30213a,#1f1727);margin:10px 0;overflow-wrap:anywhere}
+.lot26 .buttons26 {margin-bottom:0}
+.lot26 p {color:#ddcfe9;font-size:13px;margin-top:7px}
+.lot26 p b {font-size:17px;color:var(--gold)}
+.head26 img {width:62px;height:62px;object-fit:contain}
+.head26 small {display:block;font-size:13px}
+.head26 strong {font-size:16px}
+#amount26,#abort26 {width:100%;margin:8px 0}
+#chat26 {width:min(430px,96vw);padding:14px}
+#messages26 {max-height:55dvh;overflow:auto;overscroll-behavior:contain;margin-bottom:12px;text-align:left}
+#messages26 article {margin:6px 3px 10px;border-left:3px solid #c79ce9;background:#352443;padding:9px}
+#messages26 p {color:#fff6de;margin:4px 0}
+#messages26 small {color:#dcbaff}
+#chest26 {display:none}
+#modal.reveal26 {border-color:var(--shine);box-shadow:0 0 32px color-mix(in srgb,var(--shine) 46%,transparent)}
+#modal.reveal26 #chest26 {display:block;position:absolute;top:20px;left:calc(50% - 54px);width:108px;animation:unlock26 .74s steps(9) forwards}
+#modal.reveal26 #rewardIcon {width:104px;height:104px;filter:drop-shadow(0 0 12px var(--shine))}
+#modal.reveal26 :not(#chest26) {animation:reveal26 1.05s steps(14) both}
+@keyframes unlock26 {0%,40%{transform:rotate(-8deg)}20%,55%{transform:rotate(8deg)}85%{transform:scale(1.2);filter:brightness(2)}100%{opacity:0;visibility:hidden}}
+@keyframes reveal26 {0%,62%{opacity:0;transform:translateY(10px) scale(.84)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#modal.reveal26 #chest26{display:none}#modal.reveal26 :not(#chest26){animation:none}}
+#odds>div{grid-template-columns:1fr auto} #odds span:nth-child(3){grid-column:1/-1;text-align:left}

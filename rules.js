@@ -63,17 +63,18 @@ export { cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWi
 // Новые облики добавляй в нужный список items. Не меняй ключи старых обликов.
 export const chestPrice = 100;
 export const tiers = [
-  {label:'Обычный', weight:500, price:1000, color:'#d7cedb', items:{common:'Закат'}},
-  {label:'Необычный',weight:250,price:3000,color:'#7ae3a4',items:{uncommon:'Сабля'}},
-  {label:'Редкий',weight:150,price:7500,color:'#83c7ff',items:{rare:'Стрекоза'}},
-  {label:'Эпический',weight:70,price:15000,color:'#dc9cff',items:{epic:'Феникс'}},
-  {label:'Легендарный',weight:25,price:30000,color:'#ffd069',items:{legendary:'Огненное солнце'}},
-  {label:'Мифический',weight:5,price:50000,color:'#ff838a',items:{eye:'Око'}}
+  {label:'Обычный', weight:500, color:'#d7cedb', items:{common:'Закат'}},
+  {label:'Необычный',weight:250,color:'#7ae3a4',items:{uncommon:'Сабля'}},
+  {label:'Редкий',weight:150,color:'#83c7ff',items:{rare:'Стрекоза'}},
+  {label:'Эпический',weight:70,color:'#dc9cff',items:{epic:'Феникс'}},
+  {label:'Легендарный',weight:25,color:'#ffd069',items:{legendary:'Огненное солнце',dawn:'Первый луч'}},
+  {label:'Мифический',weight:5,color:'#ff838a',items:{eye:'Око'}}
 ];
 for (const tier of tiers) for (const [id,name] of Object.entries(tier.items)) {
   if (Object.hasOwn(skins,id)) throw Error('Повтор ключа '+id);
   skins[id]={name,image:'skins/'+id,tier};
 }
+skins.dawn.limit=100;
 export function tierForRoll(roll) {
   for (const tier of tiers) if ((roll-=tier.weight)<0) return tier;
   throw Error('Проверь сумму весов');
