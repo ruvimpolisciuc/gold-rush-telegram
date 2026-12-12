@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#120e1a">
+  <title>GOLD RUSH</title>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script type="module" src="game.js?v=6"></script>
+  <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <section id="entry" class="entry-panel" aria-labelledby="entryTitle">
+    <img src="assets/coin_02_silver.png" width="92" height="92" alt="">
+    <h1 id="entryTitle">GOLD RUSH</h1>
+    <p id="entryMessage" role="status">Открой игру из меню бота Telegram, чтобы войти.</p>
+    <button id="signInAgain" class="action" hidden>Повторить вход</button>
+  </section>
+  <main class="shell" id="gameShell" hidden>
+    <header class="topbar">
+      <h1><img src="assets/coin_01_gold.png" alt=""> GOLD <span>RUSH</span></h1>
+      <div class="header-level"><span>Уровень</span><b id="level">1</b></div>
+    </header>
+    <section class="stats" aria-label="Баланс и доход">
+      <div class="stat stat-gold"><span class="stat-icon"><img src="assets/coin_01_gold.png" alt=""></span><div><small id="coinLabel">Монеты</small><strong id="coins">0</strong></div></div>
+      <div class="stat stat-ruby"><span class="stat-icon"><img src="assets/ruby.webp" alt=""></span><div><small>Рубины</small><strong id="gems">0</strong></div></div>
+      <div class="stat stat-power"><span class="stat-icon"><img src="assets/icon_1_fist.png" alt=""></span><div><small>За клик</small><strong id="power">+1</strong></div></div>
+    </section>
+    <section id="click" class="page active" aria-label="Игра">
+      <div class="play-layout">
+        <article class="arena">
+          <div class="arena-top">
+  <div class="companion" id="companion" data-mood="idle">
+    <div class="companion-face" aria-hidden="true"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div>
+    <div class="companion-copy"><strong>IIWII</strong><p id="companionLine" role="status">Я рядом. Как насчёт первой серии?</p></div>
+  </div>
+  <span id="multiplier" aria-label="Множитель золота">×1</span>
+</div>
+          <div class="coin-area" id="coinArea">
+            <div class="halo" aria-hidden="true"></div>
+            <button id="coinButton" aria-label="Получить монеты"><img id="coinImage" src="assets/coin_02_silver.png" alt="Серебряная монета" draggable="false"></button>
+            <div id="particles" aria-hidden="true"></div>
+          </div>
+        </article>
+        <aside class="play-info" aria-label="Прогресс и добыча">
+          <article class="panel level">
+            <div class="panel-head"><h3>Опыт</h3><small id="xpText">0 / 50 XP</small></div>
+            <div class="track" aria-hidden="true"><i id="levelBar"></i></div>
+          </article>
+          <article class="panel rhythm">
+            <div class="panel-head"><h3>Серия</h3><b id="comboText">0</b></div>
+            <progress id="rhythmMeter" max="100" value="0" aria-label="Время до сброса серии"></progress>
+            <small>6 кликов подряд открывают шанс на сердце. С 20-го клика золото ×2, с 60-го — ×2,5.</small>
+          </article>
+          <article class="panel income">
+            <div><img src="assets/icon_2_robot.png" alt=""><span>Автодобыча</span><b id="autoRate">0 / сек</b></div>
+            <div><img src="assets/heart.webp" alt=""><span>Сердца</span><b id="hearts">0</b></div>
+          </article>
+        </aside>
+      </div>
+    </section>
+    <nav class="dock" aria-label="Разделы игры">
+      <button class="tab active" data-tab="click" aria-current="page"><img src="assets/nav/game.png" alt="">Игра</button>
+      <button class="tab" data-tab="cases"><img src="assets/pixel_golden_chest.webp" alt="">Сундуки</button>
+      <button class="tab" data-tab="owned"><img src="assets/pixel_chest.webp" alt="">Мои сундуки <span id="ownedCount"></span></button>
+      <button class="tab" data-tab="skins"><img src="assets/nav/skins.png" alt="">Монеты</button>
+      <button class="tab" data-tab="shop"><img src="assets/icon_2_robot.png" alt="">Магазин</button>
+    </nav>
+    <button id="transferTab" class="tab transfer-tab" data-tab="transfer">
+      <img src="assets/nav/transfer.png" alt=""> Отдать монеты
+    </button>
+    <section id="transfer" class="page">
+      <header class="section-head"><div><h2>Отдать монеты</h2><p>Получатель найдёт свой ID в этом же разделе.</p></div></header>
+      <div class="panel player-card">
+        <div><small>Твой ID игрока</small><strong id="playerId"></strong></div>
+        <button id="copyPlayerId" type="button" class="action">Скопировать</button>
+      </div>
+      <form id="transferForm" class="panel transfer-form">
+        <label> ID получателя <input id="transferRecipient" name="recipient" type="text" maxlength="19" placeholder="GR-…" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
+        <label>Количество монет <input id="transferAmount" name="amount" type="text" inputmode="numeric" maxlength="16" placeholder="0" autocomplete="off" required></label>
+        <p id="transferStatus" role="status"></p>
+        <button id="sendCoins" type="submit" class="action">Отправить монеты</button>
+      </form>
+    </section>
+    <section id="cases" class="page">
+      <header class="section-head"><h2>Сундуки</h2><p>Купленные сундуки ждут открытия в разделе «Мои сундуки».</p></header>
+      <article class="case special">
+        <img src="assets/skins/chest.png" alt="">
+        <div><h3>Сундук обликов</h3><p>Один случайный облик монеты</p>
+        <button id="buyChest">Купить за 100 <img class="heart-icon" src="assets/heart.webp" alt="сердец"></button>
+        <p id="heartStock"></p></div>
+        <details><summary>Шансы и цены продажи дубликатов</summary><div id="odds"></div></details>
+      </article>
+      <div id="caseStore" class="case-grid"></div>
+    </section>
+    <section id="owned" class="page">
+      <header class="section-head"><h2>Мои сундуки</h2><button id="openAll" class="action" hidden>Открыть все рубиновые</button></header>
+      <article class="case special" id="chestStock" hidden><img src="assets/skins/chest.png" alt="">
+        <div><h3>Сундук обликов</h3><p id="stockLabel"></p><button id="openChest">Открыть один</button></div>
+      </article>
+      <p id="emptyCases" class="panel empty">Пока нет сундуков. Купить их можно в разделе «Сундуки».</p>
+      <div id="caseInventory" class="case-grid"></div>
+    </section>
+    <section id="skins" class="page">
+      <header class="section-head"><div><h2>Облики монеты</h2><p>Открывай новые облики за сердца с ростом уровня.</p></div><span class="skin-balance"><img class="heart-icon" src="assets/heart.webp" alt=""> <b id="skinHearts">0</b> сердец</span></header>
+      <h3 class="groupTitle">Из сундука · <span id="collected"></span></h3>
+      <div class="skin-grid" id="drops"></div>
+      <h3 class="groupTitle">За уровни и события</h3>
+      <div class="skin-grid" id="skinGrid"></div>
+    </section>
+    <section id="shop" class="page">
+      <header class="section-head"><h2>Улучшения</h2><p>Покупай улучшения за рубины. Уровни без ограничений.</p></header>
+      <div id="upgrades"></div>
+    </section>
+  </main>
+  <div id="toast" role="status"></div>
+  <dialog id="modal" class="hidden" aria-labelledby="rewardTitle">
+    <img id="rewardIcon" src="assets/ruby.webp" alt="">
+    <h2 id="rewardTitle">Награда</h2>
+    <p id="rewardText"></p>
+    <button id="closeModal" class="action">Забрать</button>
+  </dialog>
+</body>
+</html>
