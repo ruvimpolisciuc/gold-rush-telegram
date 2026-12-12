@@ -2,7 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const format = number => Math.floor(number).toLocaleString('ru-RU');
-import {tiers,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=6';
+import {rollHeart,tiers,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=7';
 import {createGameApi} from './online.js?v=4';
 let state = defaults();
 let toastTimer;
@@ -74,6 +74,16 @@ function renderHoliday(now = serverTime()) {
     'До начала: ' + countdown(holidayStart, now);
 }
 function selectSkin(key) { runAction('skin', { key }); }
+let heartPreview = null, pendingAttempts = 0;
+function refreshHearts() {
+  heartPreview = {...state};
+  for (let n=0;n<pendingAttempts;n++) if (rollHeart(heartPreview)) heartPreview.hearts++;
+}
+function paintHearts() {
+  const total = heartPreview?.hearts ?? state.hearts;
+  $('hearts').textContent = $('skinHearts').textContent = format(total);
+  $('heartStock').textContent = 'Сердец в наличии · '+format(total);
+}
 function render() {
   paintBalance();
   $('gems').textContent = format(state.gems);
@@ -81,7 +91,7 @@ function render() {
   $('autoRate').textContent = format(state.levels.auto) + ' / сек';
   const info = levelInfo(state);
   $('level').textContent = info.level;
-  $('hearts').textContent = $('skinHearts').textContent = format(state.hearts);
+  paintHearts();
   renderHoliday();
   for (const [key, skin] of Object.entries(skins)) {
     if (skin.event) continue;
@@ -95,7 +105,7 @@ function render() {
       $('sell-'+key).hidden = !count;
       continue;
     }
-    button.disabled = state.activeSkin === key || (!owned && (info.level < skin.level || state.hearts < skin.cost));
+    button.disabled = state.activeSkin === key || (!owned && (info.level < skin.level || heartPreview.hearts < skin.cost));
     button.textContent = state.activeSkin === key ? 'ВЫБРАНА' : owned ? 'ВЫБРАТЬ' : 'КУПИТЬ';
   }
   $('levelBar').style.width = (100 * info.remain / info.need) + '%';
@@ -122,8 +132,8 @@ function render() {
     $('case-open-' + key).disabled = !quantity(openCount) || quantity(openCount) > stock;
   }
   const stock = state.skinChests || 0;
-  $('buyChest').disabled = state.hearts < chestPrice || chestBusy;
-  $('heartStock').textContent = 'Сердец в наличии · '+format(state.hearts);
+  $('buyChest').disabled = heartPreview.hearts < chestPrice || chestBusy;
+
   $('chestStock').hidden = !stock;
   $('openChest').disabled = !stock || chestBusy;
   $('stockLabel').textContent = 'В наличии · '+stock;
@@ -201,6 +211,12 @@ function mine(event) {
   lastTap = now;
   pendingTaps.push(Math.min(1000, Math.round(gap)));
   const amount = tapReward(state, combo);
+  if (combo >= 6) pendingAttempts++;
+  const won = combo >= 6 && rollHeart(heartPreview);
+  if (won) {
+    heartPreview.hearts++;
+    paintHearts();
+  }
   pendingCoins += amount;
   paintBalance();
   saveQueue();
@@ -209,10 +225,14 @@ function mine(event) {
   const particle = document.createElement('div');
   particle.className = 'pop';
   particle.textContent = '+' + format(amount);
+  if (won) {
+    particle.className += ' with-heart';
+    particle.innerHTML += ' <span class="heart-pop">+1 <img class="heart-icon" src="assets/heart.webp" alt="сердце"></span>';
+  }
   const x = event.detail ? event.clientX - area.left : area.width / 2;
   const y = event.detail ? event.clientY - area.top : area.height / 2;
-  particle.style.left = Math.max(0, Math.min(x, area.width - 40)) + 'px';
-  particle.style.top = Math.max(0, Math.min(y, area.height - 30)) + 'px';
+  particle.style.left = Math.max(0, Math.min(x, area.width - (won ? 146 : 68))) + 'px';
+  particle.style.top = Math.max(won ? 46 : 0, Math.min(y, area.height - 30)) + 'px';
   $('particles').appendChild(particle);
   setTimeout(() => particle.remove(), 900);
   pressCoin(Math.max(-1, Math.min(1, 2 * x / Math.max(1, area.width) - 1)));
@@ -420,6 +440,7 @@ function applySnapshot(data) {
   lastSnapshot = performance.now();
   const changedSkin = state.activeSkin !== data.state.activeSkin;
   state = data.state;
+  refreshHearts();
   clockOffset = data.serverTime - Date.now();
   $('playerId').textContent = data.playerId;
   if (changedSkin) updateCoin();
@@ -443,15 +464,6 @@ async function send(payload) {
   return data.result;
 }
 
-function showHeart() {
-  const particle = document.createElement('div');
-  particle.className = 'pop heart-pop';
-  particle.style.cssText = 'left:50%;top:53%';
-  particle.innerHTML = '+1 <img class="heart-icon" src="assets/heart.webp" alt="сердце">';
-  $('particles').appendChild(particle);
-  setTimeout(() => particle.remove(), 900);
-}
-
 async function flushTaps() {
   const retrying = !!outstanding;
   await sendBatch();
@@ -464,6 +476,7 @@ async function sendBatch() {
   if (!outstanding && pendingTaps.length) {
     outstanding = { type:'tapMinute', gaps:pendingTaps.splice(0), requestId:crypto.randomUUID(),
       tail: Number.isFinite(lastTap) ? Math.min(60000, Math.max(0, Math.round(performance.now()-lastTap))) : 0 };
+    pendingAttempts = 0;
     sendingCoins = pendingCoins;
     pendingCoins = 0;
     saveQueue();
@@ -484,6 +497,7 @@ async function sendBatch() {
     if ([400,401,403,409,413,415].includes(error.status)) {
       outstanding = null;
       sendingCoins = 0;
+      refreshHearts();
       saveQueue();
       render();
     } else {
@@ -497,14 +511,13 @@ async function sendBatch() {
   outstanding = null;
   const next = levelInfo(state).level;
   if (pendingTaps.length) scheduleTaps();
-  if (result.hearts) showHeart();
+
   if (result.accepted < sent) {
     combo = 0;
     companionMessage('alert', 'Часть слишком быстрых кликов не засчиталась.', 2200);
   } else if (next > level) {
     companionMessage('excited', `Уровень ${next}! Проверь новые облики во вкладке «Монеты».`, 4000);
-  } else if (result.hearts) {
-    companionMessage('happy', 'Поймали сердце! Потрать его на новый облик монеты.', 2600);
+
   } else if ([20,60].some(n => result.combo >= n && result.combo - result.accepted < n)) {
     companionMessage('excited', `Серия ${result.combo}! Золото ×${comboMultiplier(result.combo).toLocaleString('ru-RU')}.`, 2000);
   }
@@ -603,6 +616,7 @@ async function signIn() {
       }
     } catch { transferAttempt = null; }
     if (!installed) {
+      refreshHearts();
       setup();
       installed = true;
     }

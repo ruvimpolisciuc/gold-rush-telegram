@@ -78,3 +78,18 @@ export function tierForRoll(roll) {
   for (const tier of tiers) if ((roll-=tier.weight)<0) return tier;
   throw Error('Проверь сумму весов');
 }
+
+// Only eligible attempts consume a draw. The ledger owns the cursor.
+export function rollHeart(s) {
+  if (!s.heartCursor) return false;
+  let x = s.heartCursor;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  s.heartCursor = x >>> 0;
+  if (++s.heartAttempts >= heartGuarantee(s) || s.heartCursor / 4294967296 < heartChance(s)) {
+    s.heartAttempts = 0;
+    return true;
+  }
+  return false;
+}
