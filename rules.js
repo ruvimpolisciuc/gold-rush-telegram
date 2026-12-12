@@ -47,10 +47,34 @@ function upgradePrice(state, key) {
   return Math.min(1000000, Math.ceil(base * scale ** state.levels[key]));
 }
 const comboWindow = state => 420 + 280 * state.levels.rhythm / (state.levels.rhythm + 8);
-const comboMultiplier = combo => combo >= 30 ? 3 : combo >= 15 ? 2 : 1;
+const comboMultiplier = combo => combo >= 60 ? 2.5 : combo >= 20 ? 2 : 1;
+// Alternate rounding within a streak so balances stay integral across batches.
+function tapReward(state, combo) {
+  const value = clickPower(state) * comboMultiplier(combo);
+  return combo % 2 ? Math.ceil(value) : Math.floor(value);
+}
 const heartGuarantee = state => Math.ceil(16 + 12 / (1 + state.levels.magnet / 5));
 const heartChance = state => .065 + .135 * state.levels.magnet / (state.levels.magnet + 10);
 const holidayStart = Date.parse('2026-12-31T00:00:00+02:00');
 const holidayEnd = Date.parse('2027-01-01T00:00:00+02:00');
 const holidayPhase = now => now < holidayStart ? 'upcoming' : now < holidayEnd ? 'open' : 'ended';
-export { cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,heartGuarantee,heartChance,holidayStart,holidayEnd,holidayPhase };
+export { cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,heartGuarantee,heartChance,holidayStart,holidayEnd,holidayPhase };
+
+// Новые облики добавляй в нужный список items. Не меняй ключи старых обликов.
+export const chestPrice = 100;
+export const tiers = [
+  {label:'Обычный', weight:500, price:1000, color:'#d7cedb', items:{common:'Закат'}},
+  {label:'Необычный',weight:250,price:3000,color:'#7ae3a4',items:{uncommon:'Сабля'}},
+  {label:'Редкий',weight:150,price:7500,color:'#83c7ff',items:{rare:'Стрекоза'}},
+  {label:'Эпический',weight:70,price:15000,color:'#dc9cff',items:{epic:'Феникс'}},
+  {label:'Легендарный',weight:25,price:30000,color:'#ffd069',items:{legendary:'Огненное солнце'}},
+  {label:'Мифический',weight:5,price:50000,color:'#ff838a',items:{eye:'Око'}}
+];
+for (const tier of tiers) for (const [id,name] of Object.entries(tier.items)) {
+  if (Object.hasOwn(skins,id)) throw Error('Повтор ключа '+id);
+  skins[id]={name,image:'skins/'+id,tier};
+}
+export function tierForRoll(roll) {
+  for (const tier of tiers) if ((roll-=tier.weight)<0) return tier;
+  throw Error('Проверь сумму весов');
+}

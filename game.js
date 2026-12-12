@@ -2,8 +2,8 @@
 
 const $ = id => document.getElementById(id);
 const format = number => Math.floor(number).toLocaleString('ru-RU');
-import {cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,holidayStart,holidayEnd,holidayPhase} from './rules.js';
-import {createGameApi} from './online.js';
+import {tiers,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=6';
+import {createGameApi} from './online.js?v=4';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -75,7 +75,7 @@ function renderHoliday(now = serverTime()) {
 }
 function selectSkin(key) { runAction('skin', { key }); }
 function render() {
-  $('coins').textContent = format(state.coins);
+  paintBalance();
   $('gems').textContent = format(state.gems);
   $('power').textContent = '+' + format(clickPower(state));
   $('autoRate').textContent = format(state.levels.auto) + ' / сек';
@@ -87,6 +87,14 @@ function render() {
     if (skin.event) continue;
     const button = $('skin-' + key);
     const owned = state.ownedSkins[key];
+    if (skin.tier) {
+      const count = state.extras?.[key] || 0;
+      button.disabled = !owned || state.activeSkin === key;
+      button.textContent = !owned ? 'В СУНДУКЕ' : button.disabled ? 'ВЫБРАНА' : 'ВЫБРАТЬ';
+      $('extra-'+key).textContent = count ? 'Дубликаты · '+count : owned ? 'В коллекции' : 'Не получен';
+      $('sell-'+key).hidden = !count;
+      continue;
+    }
     button.disabled = state.activeSkin === key || (!owned && (info.level < skin.level || state.hearts < skin.cost));
     button.textContent = state.activeSkin === key ? 'ВЫБРАНА' : owned ? 'ВЫБРАТЬ' : 'КУПИТЬ';
   }
@@ -102,7 +110,7 @@ function render() {
   for (const key of caseKeys) {
     const price = quantity($('buy-count-' + key)) * cases[key].cost;
     const buy = $('case-buy-' + key);
-    buy.disabled = !price || price > state.coins;
+    buy.disabled = !price || price > projectedBalance();
     buy.textContent = price ? 'КУПИТЬ · ' + format(price) + ' 🟡' : 'ВЫБЕРИ КОЛИЧЕСТВО';
     const stock = state.inventory[key];
     total += stock;
@@ -113,9 +121,18 @@ function render() {
     if (quantity(openCount) > stock) openCount.value = Math.max(1, stock);
     $('case-open-' + key).disabled = !quantity(openCount) || quantity(openCount) > stock;
   }
+  const stock = state.skinChests || 0;
+  $('buyChest').disabled = state.hearts < chestPrice || chestBusy;
+  $('heartStock').textContent = 'Сердец в наличии · '+format(state.hearts);
+  $('chestStock').hidden = !stock;
+  $('openChest').disabled = !stock || chestBusy;
+  $('stockLabel').textContent = 'В наличии · '+stock;
+  const pool = tiers.flatMap(t=>Object.keys(t.items));
+  $('collected').textContent = pool.filter(k=>state.ownedSkins[k]).length+' / '+pool.length;
+  $('openAll').hidden = total === 0;
+  total += stock;
   $('ownedCount').textContent = total ? '(' + format(total) + ')' : '';
   $('emptyCases').hidden = total > 0;
-  $('openAll').hidden = total === 0;
 }
 const rapidInputs = [];
 let blockedUntil = 0;
@@ -178,12 +195,15 @@ function updateCompanion(now) {
 }
 function mine(event) {
   const now = performance.now();
-  if (!signedIn || pendingTaps.length >= 100 || !acceptClick(event, now)) return;
+  if (!signedIn || pendingTaps.length >= 1300 || !acceptClick(event, now)) return;
   const gap = now - lastTap;
   combo = gap <= comboWindow(state) ? combo + 1 : 1;
   lastTap = now;
   pendingTaps.push(Math.min(1000, Math.round(gap)));
-  const amount = clickPower(state) * comboMultiplier(combo);
+  const amount = tapReward(state, combo);
+  pendingCoins += amount;
+  paintBalance();
+  saveQueue();
   scheduleTaps();
   const area = $('coinArea').getBoundingClientRect();
   const particle = document.createElement('div');
@@ -200,7 +220,34 @@ function mine(event) {
 function buyUpgrade(key) { runAction('upgrade', { key }); }
 function buyCases(key) { runAction('buyCases', { key, count: quantity($('buy-count-' + key)) }); }
 function openCases(counts) { runAction('openCases', { counts }); }
+let chestBusy = false;
+async function chestAction(type,key) {
+  if (!signedIn || chestBusy) return;
+  chestBusy = true;
+  render();
+  try {
+    await enqueue(async()=>{
+      await flushTaps();
+      if (!signedIn) return;
+      const result = await send({ type,key,requestId:crypto.randomUUID() });
+      if(type==='buySkinChest') return toast('Куплено! Открой раздел «Мои сундуки».');
+      if(type==='sellExtra') return toast('Продано · +'+format(result.amount)+' монет');
+      const skin = skins[result.id];
+      $('rewardIcon').src='assets/'+skin.image+'.png';
+      $('rewardTitle').textContent=skin.name;
+      $('rewardText').textContent=skin.tier.label+' · '+(result.duplicate ?
+        'Дубликат. Можно продать за '+format(skin.tier.price)+' монет в разделе «Монеты».' :
+        'Новый облик! Выбери его в разделе «Монеты».');
+      $('modal').classList.remove('hidden');
+      $('modal').showModal();
+      $('closeModal').focus();
+    });
+  } catch(error) { report(error); }
+  finally { chestBusy=false; render(); }
+}
 function showReward({ total, gems, bonus }) {
+  $('rewardIcon').src='assets/ruby.webp';
+  $('rewardTitle').textContent='Награда';
   $('rewardText').innerHTML = 'Открыто: ' + format(total) + ' · +' + format(gems) + ' ' + rubyIcon + (bonus ? ' и +' + format(bonus) + ' монет' : '');
   $('modal').classList.remove('hidden');
   $('modal').showModal();
@@ -208,6 +255,16 @@ function showReward({ total, gems, bonus }) {
 }
 function setup() {
   for (const [key, skin] of Object.entries(skins)) {
+    if (skin.tier) {
+      const t=skin.tier;
+      $('drops').insertAdjacentHTML('beforeend',`<article class="case skin drop" style="--tier:${t.color}">
+        <img class="skin-art" src="assets/${skin.image}.png" alt="" loading="lazy">
+        <b>${t.label}</b><h3>${skin.name}</h3><p id="extra-${key}"></p>
+        <button id="skin-${key}"></button><button hidden id="sell-${key}">Продать 1 за ${format(t.price)} монет</button></article>`);
+      $('skin-'+key).addEventListener('click',()=>selectSkin(key));
+      $('sell-'+key).addEventListener('click',()=>chestAction('sellExtra',key));
+      continue;
+    }
     const price = skin.cost ? skin.cost + ' <img class="heart-icon" src="assets/heart.webp" alt="сердец"> · Ур. ' + skin.level : 'Стартовый облик';
     $('skinGrid').insertAdjacentHTML('beforeend', `<article class="case skin">
       <img class="skin-art" src="assets/${skin.image}.png" alt="" loading="lazy">
@@ -241,6 +298,9 @@ function setup() {
     $('case-buy-' + key).addEventListener('click', () => buyCases(key));
     $('case-open-' + key).addEventListener('click', () => openCases({ [key]: quantity($('open-count-' + key)) }));
   }
+  $('buyChest').addEventListener('click',()=>chestAction('buySkinChest'));
+  $('openChest').addEventListener('click',()=>chestAction('openSkinChest'));
+  $('odds').innerHTML = tiers.map(t=>`<div style="color:${t.color}"><span>${t.label}</span><span>${(t.weight/10).toLocaleString('ru-RU')}%</span><span>${format(t.price)} монет</span></div>`).join('');
   $('openAll').addEventListener('click', () => openCases({ ...state.inventory }));
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.tab,.page').forEach(element => {
@@ -250,6 +310,7 @@ function setup() {
     button.classList.add('active');
     button.setAttribute('aria-current', 'page');
     $(button.dataset.tab).classList.add('active');
+    render();
     window.scrollTo(0, 0);
   }));
   $('coinButton').addEventListener('keydown', event => {
@@ -290,7 +351,7 @@ function tick(now) {
   if ($('click').classList.contains('active')) {
     updateCompanion(now);
     $('comboText').textContent = format(combo);
-    $('multiplier').textContent = '×' + comboMultiplier(combo);
+    $('multiplier').textContent = '×' + comboMultiplier(combo).toLocaleString('ru-RU');
     $('rhythmMeter').value = remaining * 100;
   }
   requestAnimationFrame(tick);
@@ -307,6 +368,9 @@ let api;
 let queue = Promise.resolve();
 let clockOffset = 0;
 let tapTimer;
+let lastSnapshot = -Infinity;
+let syncing = false;
+let retryDelay = 2000;
 let outstanding = null;
 let transferAttempt = null;
 let currentPlayerId;
@@ -319,6 +383,30 @@ function rememberTransfer(attempt) {
   } catch {}
 }
 const pendingTaps = [];
+let pendingCoins = 0, sendingCoins = 0;
+const projectedBalance = () => state.coins + pendingCoins + sendingCoins;
+function paintBalance() {
+  $('coins').textContent = format(projectedBalance());
+  $('coinLabel').textContent = pendingCoins || sendingCoins ? 'Монеты ≈' : 'Монеты';
+}
+const queueKey = () => 'goldrush_minute_v1_' + currentPlayerId;
+function saveQueue() {
+  try {
+    if (!pendingTaps.length && !outstanding) localStorage.removeItem(queueKey());
+    else localStorage.setItem(queueKey(), JSON.stringify({
+      at: Date.now(), outstanding, gaps: pendingTaps
+    }));
+  } catch { /* Storage can be disabled in a WebView. */ }
+}
+function restoreQueue() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(queueKey()));
+    if (!saved || Date.now() - saved.at > 86400000) return;
+    if (saved.outstanding?.type === 'tapMinute' && Array.isArray(saved.outstanding.gaps))
+      outstanding = saved.outstanding;
+    if (Array.isArray(saved.gaps) && saved.gaps.length <= 1300) pendingTaps.push(...saved.gaps);
+  } catch {}
+}
 const transferForm = $('transferForm');
 const serverTime = () => Date.now() + clockOffset;
 
@@ -329,6 +417,7 @@ function enqueue(action) {
 }
 
 function applySnapshot(data) {
+  lastSnapshot = performance.now();
   const changedSkin = state.activeSkin !== data.state.activeSkin;
   state = data.state;
   clockOffset = data.serverTime - Date.now();
@@ -364,18 +453,50 @@ function showHeart() {
 }
 
 async function flushTaps() {
+  const retrying = !!outstanding;
+  await sendBatch();
+  if (retrying && pendingTaps.length) await sendBatch();
+}
+async function sendBatch() {
   if (!signedIn) return;
   clearTimeout(tapTimer);
   tapTimer = undefined;
   if (!outstanding && pendingTaps.length) {
-    outstanding = { type:'tap', gaps:pendingTaps.splice(0), requestId:crypto.randomUUID() };
+    outstanding = { type:'tapMinute', gaps:pendingTaps.splice(0), requestId:crypto.randomUUID(),
+      tail: Number.isFinite(lastTap) ? Math.min(60000, Math.max(0, Math.round(performance.now()-lastTap))) : 0 };
+    sendingCoins = pendingCoins;
+    pendingCoins = 0;
+    saveQueue();
   }
   if (!outstanding) return;
   const level = levelInfo(state).level;
   const sent = outstanding.gaps.length;
-  const result = await send(outstanding);
+  let result;
+  try {
+    const data = await api(outstanding);
+    result = data.result;
+    sendingCoins = 0;
+    outstanding = null;
+    saveQueue();
+    applySnapshot(data);
+    retryDelay = 2000;
+  } catch (error) {
+    if ([400,401,403,409,413,415].includes(error.status)) {
+      outstanding = null;
+      sendingCoins = 0;
+      saveQueue();
+      render();
+    } else {
+      clearTimeout(tapTimer);
+      tapTimer = undefined;
+      scheduleTaps(retryDelay);
+      retryDelay = Math.min(30000, retryDelay * 2);
+    }
+    throw error;
+  }
   outstanding = null;
   const next = levelInfo(state).level;
+  if (pendingTaps.length) scheduleTaps();
   if (result.hearts) showHeart();
   if (result.accepted < sent) {
     combo = 0;
@@ -384,17 +505,17 @@ async function flushTaps() {
     companionMessage('excited', `Уровень ${next}! Проверь новые облики во вкладке «Монеты».`, 4000);
   } else if (result.hearts) {
     companionMessage('happy', 'Поймали сердце! Потрать его на новый облик монеты.', 2600);
-  } else if (result.combo >= 15 && Math.floor(result.combo / 15) > Math.floor((result.combo - result.accepted) / 15)) {
-    companionMessage('excited', `Серия ${result.combo}! Золото ×${comboMultiplier(result.combo)}.`, 2000);
+  } else if ([20,60].some(n => result.combo >= n && result.combo - result.accepted < n)) {
+    companionMessage('excited', `Серия ${result.combo}! Золото ×${comboMultiplier(result.combo).toLocaleString('ru-RU')}.`, 2000);
   }
 }
 
-function scheduleTaps() {
+function scheduleTaps(delay = 60000) {
   if (tapTimer !== undefined) return;
   tapTimer = setTimeout(() => {
     tapTimer = undefined;
     enqueue(flushTaps).catch(report);
-  }, 380);
+  }, delay);
 }
 
 function runAction(type, details) {
@@ -486,7 +607,9 @@ async function signIn() {
       installed = true;
     }
     signedIn = true;
+    restoreQueue();
     applySnapshot(data);
+    if (pendingTaps.length || outstanding) enqueue(flushTaps).catch(report);
     $('entry').hidden = true;
     $('gameShell').hidden = false;
   } catch (error) {
@@ -500,12 +623,23 @@ $('signInAgain').addEventListener('click', signIn);
 $('telegramScript').addEventListener('load', signIn, { once:true });
 signIn();
 
-function synchronize() {
-  if (!signedIn || document.hidden) return;
+function synchronize(resume = false) {
+  if (!signedIn || document.hidden || syncing) return;
+  const interval = resume ? 3000 : 60000;
+  if (performance.now() - lastSnapshot < interval || tapTimer !== undefined) return;
+  syncing = true;
   enqueue(async () => {
-    await flushTaps();
-    if (signedIn) await send({ type:'sync' });
-  }).catch(report);
+    if (!signedIn || document.hidden || tapTimer !== undefined || performance.now() - lastSnapshot < interval) return;
+    if (outstanding || pendingTaps.length) await flushTaps();
+    else await send({ type:'sync' });
+  }).catch(report).finally(() => { syncing = false; });
 }
-setInterval(synchronize, 4500);
-document.addEventListener('visibilitychange', synchronize);
+setInterval(() => synchronize(), 3000);
+function saveBeforeExit() {
+  if (signedIn && (pendingTaps.length || outstanding)) enqueue(flushTaps).catch(report);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveBeforeExit();
+  else synchronize(true);
+});
+window.addEventListener('pagehide', saveBeforeExit);

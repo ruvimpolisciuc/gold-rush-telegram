@@ -9,6 +9,7 @@ export function createGameApi(initData) {
           headers: { Authorization: 'Telegram ' + initData, 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
           cache: 'no-store',
+          keepalive: payload.type === "tapMinute",
           signal: AbortSignal.timeout(6500)
         });
         if (response.status >= 500) throw new Error('Сервер временно недоступен.');
