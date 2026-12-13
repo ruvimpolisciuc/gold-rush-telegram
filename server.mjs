@@ -23,8 +23,8 @@ export function createStore(filename) {
   return { ...ledger, close: () => db.close() };
 }
 
-const root = fileURLToPath(new URL('./public/', import.meta.url));
-const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.png':'image/png', '.webp':'image/webp' };
+const root = fileURLToPath(new URL('./', import.meta.url));
+const types = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.png':'image/png', '.webp':'image/webp', '.gif':'image/gif' };
 function json(response, status, object) {
   response.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store' });
   response.end(JSON.stringify(object));
@@ -54,6 +54,8 @@ export function createGameServer(store, token) {
       }
       requireThat(request.method === 'GET' || request.method === 'HEAD', 'Метод недоступен.', 405);
       const filepath = resolve(root, '.' + (pathname === '/' ? '/index.html' : decodeURIComponent(pathname)));
+      const clientFiles = ['index.html','style.css','game.js','online.js','rules.js','outfit.js','closet2.js'];
+      requireThat(clientFiles.some(name=>filepath===resolve(root,name)) || filepath.startsWith(resolve(root,'assets')+sep), 'Страница не найдена.',404);
       const contentType = types[extname(filepath)];
       requireThat(filepath.startsWith(root.endsWith(sep) ? root : root + sep) && contentType, 'Страница не найдена.', 404);
       const body = await readFile(filepath);

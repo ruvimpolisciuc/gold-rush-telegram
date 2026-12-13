@@ -4,12 +4,12 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {createLedger} from './ledger.mjs';
-import {tiers,skins,tierForRoll} from './public/rules.js';
+import {tiers,skins,tierForRoll} from './rules.js';
 test('Distribution, assets and original mythic skin',()=>{
  assert.equal(skins.mythic.image,'coin_06_mythic');
  const rolls=Array.from({length:1000},(_,i)=>tierForRoll(i));
  assert.deepEqual(tiers.map(t=>rolls.filter(r=>r===t).length),[500,250,150,70,25,5]);
- for(const s of Object.values(skins)) assert.ok(existsSync(new URL('./public/assets/'+s.image+'.png',import.meta.url)));
+ for(const s of Object.values(skins)) assert.ok(existsSync(new URL('./assets/'+s.image+'.png',import.meta.url)));
 });
 function setup(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
@@ -17,14 +17,14 @@ function setup(t){
  const act=(type,key,requestId=randomUUID())=>store.act('9',{type,key,requestId});
  const state=act('sync').state;
  const save=()=>db.prepare('UPDATE players SET state=?').run(JSON.stringify(state));
- return {act,state,save};
+ return {act,state,save,store};
 }
-test('100 hearts, no direct unlock, one drop per chest and safe retries',t=>{
+test('30 hearts, no direct unlock, one drop per chest and safe retries',t=>{
  const {act,state,save}=setup(t);
- state.hearts=99;state.coins=100000;save();
+ state.hearts=29;state.coins=100000;save();
  assert.throws(()=>act('buySkinChest'));
  assert.throws(()=>act('openSkinChest'));
- state.hearts=100;save();
+ state.hearts=30;save();
  assert.throws(()=>act('skin','eye'));
  const buy=randomUUID(), open=randomUUID();
  assert.equal(act('buySkinChest',null,buy).state.hearts,0);
@@ -32,13 +32,13 @@ test('100 hearts, no direct unlock, one drop per chest and safe retries',t=>{
  const first=act('openSkinChest',null,open);
  assert.equal(first.result.duplicate,false);
  assert.equal(first.state.skinChests,0);
- assert.equal(Object.keys(first.state.ownedSkins).length,2);
+ assert.equal(Object.keys(first.state.ownedSkins).length,3);
  assert.deepEqual(act('openSkinChest',null,open).result,first.result);
  assert.throws(()=>act('openSkinChest'));
  assert.throws(()=>act('sellExtra',first.result.id));
  assert.equal(act('skin',first.result.id).state.activeSkin,first.result.id);
 });
-test('Duplicate rolls, server sale values and protection of equipped originals',t=>{
+test('Duplicate drops and removed fixed-price sale',t=>{
  const {act,state,save}=setup(t);
  state.skinChests=1;state.extras={};
  for(const tier of tiers) for(const key of Object.keys(tier.items)) {
@@ -48,15 +48,74 @@ test('Duplicate rolls, server sale values and protection of equipped originals',
  const opened=act('openSkinChest');
  assert.ok(opened.result.duplicate);
  assert.equal(opened.state.extras[opened.result.id],2);
- act('sellExtra',opened.result.id);
- for(const [i,tier] of tiers.entries()){
-  const key=Object.keys(tier.items)[0],id=randomUUID();
-  const before=act('skin',key).state.coins;
-  const expected=before+[1000,3000,7500,15000,30000,50000][i];
-  assert.equal(act('sellExtra',key,id).state.coins,expected);
-  const after=act('sellExtra',key,id).state;
-  assert.equal(after.coins,expected);
-  assert.equal(after.activeSkin,key);assert.ok(after.ownedSkins[key]);
-  assert.throws(()=>act('sellExtra',key));
+ assert.throws(()=>act('sellExtra',opened.result.id));
+ assert.equal(act('sync').state.extras[opened.result.id],2);
+});
+
+test('Free name, shared names, ID persistence, atomic confirmed rename and retry',t=>{
+ const {store,state,save}=setup(t);
+ state.hearts=200;state.gems=2000;state.levels.auto=8;
+ state.lastSave=Date.now();save();
+ const set=(name,previous='',confirm=false)=>({type:'nickname',name,previous,confirm,requestId:randomUUID()});
+ const a=store.act('9',set('Рувим'));
+ assert.equal(a.state.hearts,200);
+ assert.equal(a.state.gems,2000);
+ const b=store.act('10',set('Рувим'));
+ assert.notEqual(a.playerId,b.playerId);
+ assert.throws(()=>store.act('9',set('Марк','Рувим')));
+ assert.throws(()=>store.act('9',set('Новый')));
+ assert.throws(()=>store.act('9',set('<script>','Рувим',true)));
+ const req=set('Марк','Рувим',true);
+ for(let i=0;i<2;i++){
+  const r=store.act('9',req);
+  assert.equal(r.state.hearts,0);assert.equal(r.state.gems,0);
+  assert.equal(r.state.nickname,'Марк');assert.equal(r.playerId,a.playerId);
+  assert.equal(r.state.levels.auto,8);
  }
+ assert.throws(()=>store.act('9',set('Друг','Марк',true)));
+});
+test('No partial name payment',t=>{
+ const {store,state,save}=setup(t);
+ state.nickname='Даниил';
+ for(const [hearts,gems] of [[199,2000],[200,1999]]){
+  Object.assign(state,{hearts,gems});save();
+  assert.throws(()=>store.act('9',{type:'nickname',name:'Никита',previous:'Даниил',requestId:randomUUID(),confirm:true}));
+  const s=store.act('9',{type:'sync'}).state;
+  assert.deepEqual([s.hearts,s.gems,s.nickname],[hearts,gems,'Даниил']);
+ }
+});
+test('All four new prices, unchanged stock and one hour automatic income cap',t=>{
+ const {store,state,save}=setup(t);
+ const now=Date.now();
+ state.lastSave=now;state.levels.auto=8;state.coins=50000;save();
+ let balance=50000;
+ for(const [key,price] of Object.entries({wood:50,gold:150,myth:500,obsidian:1500})){
+  const r=store.act('9',{type:'buyCases',key,count:1,requestId:randomUUID()},now);
+  balance-=price;
+  assert.equal(r.state.coins,balance);assert.equal(r.state.inventory[key],1);
+ }
+ const r=store.act('9',{type:'sync'},now+7200000);
+ assert.equal(r.mined,57600);assert.equal(r.state.coins,balance+576);
+ assert.equal(store.act('9',{type:'sync'},now+7200000).state.coins,r.state.coins);
+});
+test('2.9 chest rewards and bonus bases',async()=>{
+ const {cases}=await import('./rules.js');
+ assert.deepEqual(Object.values(cases).map(c=>[c.bonusBase,c.min,c.max]),[[5,1,5],[15,5,20],[50,20,75],[150,75,250]]);
+});
+
+test('Luck is free on first login and does not replace a returning player’s selection',t=>{
+ const {act,state,save}=setup(t);
+ assert.equal(Object.keys(skins)[0],'luck');
+ assert.equal(state.activeSkin,'luck');
+ assert.ok(state.ownedSkins.luck && state.ownedSkins.silver);
+ for(const file of [skins.luck.glow,skins.luck.glint])assert.ok(existsSync(new URL('./assets/'+file,import.meta.url)));
+ assert.ok(Object.values(skins).every(s=>!/[а-яё]/i.test(s.name)));
+ assert.ok(!tiers.some(t=>'luck' in t.items));
+ state.activeSkin='silver';
+ delete state.ownedSkins.luck;
+ save();
+ const legacy=act('sync').state;
+ assert.equal(legacy.activeSkin,'silver');
+ assert.equal(legacy.ownedSkins.luck,true);
+ assert.equal(act('skin','luck').state.activeSkin,'luck');
 });

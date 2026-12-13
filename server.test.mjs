@@ -22,7 +22,7 @@ test('Telegram signature, expiry and forged identity', () => {
   assert.throws(() => telegramIdentity(signed(123, now-13*3600000).toString(), token, now), { status:401 });
 });
 
-test('Stable IDs, server mining, atomic and repeat-safe transfers', t => {
+test('Stable IDs, server mining, retired transfer endpoint', t => {
   const store = createStore(':memory:');
   t.after(store.close);
   const sync = { type:'sync' };
@@ -35,15 +35,9 @@ test('Stable IDs, server mining, atomic and repeat-safe transfers', t => {
   const mined = store.act('1', operation('tap', { gaps:Array(100).fill(80) }), now + 1000);
   assert.equal(mined.result.accepted, 21);
   const transfer = operation('transfer', { recipient:recipient.playerId, amount:10 });
-  assert.equal(store.act('1', transfer, now+1100).state.coins, mined.state.coins - 10);
-  assert.equal(store.act('1', transfer, now+1200).state.coins, mined.state.coins - 10);
-  assert.equal(store.act('2', sync, now+1300).state.coins, 10);
-  assert.throws(() => store.act('1', { ...transfer, amount:11 }, now+1300), { status:409 });
-  for (const [recipientId, amount] of [[sender.playerId,1],[recipient.playerId,99999],['GR-0000000000000000',1],[recipient.playerId,-1]]) {
-    assert.throws(() => store.act('1', operation('transfer', { recipient:recipientId, amount }), now+1400));
-  }
-  assert.equal(store.act('1', sync, now+1500).state.coins, mined.state.coins - 10);
-  assert.equal(store.act('2', sync, now+1500).state.coins, 10);
+  assert.throws(()=>store.act('1',transfer,now+1100));
+  assert.equal(store.act('1',sync,now+1200).state.coins,mined.state.coins);
+  assert.equal(store.act('2',sync,now+1200).state.coins,0);
 });
 
 test('Signed Telegram request required over HTTP', async t => {
@@ -54,7 +48,11 @@ test('Signed Telegram request required over HTTP', async t => {
   const origin = 'http://127.0.0.1:' + server.address().port;
   const options = { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ type:'sync' }) };
   const page=await fetch(origin);
-  assert.match(await page.text(), /id="gameShell" hidden/);
+  const html=await page.text();
+  assert.match(html, /id="gameShell" hidden/);
+  assert.match(html, /luck-glint.gif/);
+  assert.equal((await fetch(origin+'/assets/skins/luck-glow.gif')).headers.get('content-type'),'image/gif');
+  assert.equal((await fetch(origin+'/ledger.mjs')).status,404);
   assert.equal((await fetch(origin+'/api/game',options)).status,401);
   options.headers.Authorization='Telegram '+signed(900,Date.now(),'other bot').toString();
   assert.equal((await fetch(origin+'/api/game',options)).status,401);
@@ -93,7 +91,7 @@ test('1000 accounts, two simulated minutes, retries and continuous combo', t => 
     const b=db.act(id,packet(),now+120000);
     assert.equal(b.result.combo,600);
     assert.equal(b.state.clicks,600);
-    assert.equal(b.state.coins,1451);
+    assert.equal(b.state.coins*100+b.state.cents,11610);
   }
 });
 test('A minute packet cannot mint time or supply a balance', t=>{
@@ -102,7 +100,7 @@ test('A minute packet cannot mint time or supply a balance', t=>{
   const now=Date.now();
   db.act('1',{type:'sync'},now);
   const packet=(n,gap=55)=>operation('tapMinute',{gaps:Array(n).fill(gap),tail:0,coins:999999});
-  assert.equal(db.act('1',packet(1100),now).state.coins,3);
+  assert.equal(db.act('1',packet(1100),now).state.cents,30);
   assert.equal(db.act('1',packet(1100),now).result.accepted,0);
   assert.equal(db.act('1',packet(1100,20),now+60000).result.accepted,0);
   assert.throws(()=>db.act('1',packet(1301),now+60000),{status:400});
@@ -110,12 +108,12 @@ test('A minute packet cannot mint time or supply a balance', t=>{
 });
 
 test('Integer combo awards with and without upgrades', async () => {
-  const {defaults,tapReward}=await import('./public/rules.js');
+  const {defaults,tapReward}=await import('./rules.js');
   const state=defaults();
   const rewards=()=>[19,20,59,60,61].map(n=>tapReward(state,n));
-  assert.deepEqual(rewards(),[1,2,2,2,3]);
+  assert.deepEqual(rewards(),[10,15,15,20,20]);
   state.levels.tap=1;
-  assert.deepEqual(rewards(),[2,4,4,5,5]);
+  assert.deepEqual(rewards(),[15,22,23,30,30]);
   state.levels.epic=1;
-  assert.deepEqual(rewards(),[7,14,14,17,18]);
+  assert.deepEqual(rewards(),[40,60,60,80,80]);
 });

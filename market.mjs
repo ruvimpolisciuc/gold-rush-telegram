@@ -2,6 +2,7 @@ import {randomInt} from 'node:crypto';
 import {skins,tiers} from './rules.js';
 const keys=tiers.flatMap(t=>Object.keys(t.items));
 const money=n=>Math.floor(n/100).toLocaleString('ru-RU')+','+String(n%100).padStart(2,'0');
+const oldTitle={common:'закат',uncommon:'сабля',rare:'стрекоза',epic:'феникс',legendary:'огненное солнце',eye:'око'};
 const label=r=>skins[r.skin].name;
 export function createMarket(db,check,load,write){
   const get=(q,...p)=>db.prepare(q).get(...p);
@@ -27,6 +28,17 @@ export function createMarket(db,check,load,write){
     CREATE INDEX IF NOT EXISTS sales_seller ON sales(seller,id);
   `);
   function upgrade(){
+    upgrade28();
+    if(get('SELECT version FROM changes28 WHERE version=29'))return;
+    run('CREATE TABLE lots29_backup AS SELECT * FROM lots');
+    run('CREATE TABLE bids29_backup AS SELECT * FROM bids');
+    run('CREATE TABLE sales29_backup AS SELECT * FROM sales');
+    run('UPDATE lots SET price=(price+5)/10');
+    run('UPDATE bids SET amount=(amount+5)/10');
+    run('UPDATE sales SET price=(price+5)/10,fee=(fee+5)/10');
+    run('INSERT INTO changes28 VALUES(29)');
+  }
+  function upgrade28(){
     if(get('SELECT version FROM changes28 WHERE version=28'))return;
     // Reserve even pre-market copies belonging to accounts that haven't logged back in.
     run(`INSERT OR IGNORE INTO legacy_sun(owner,qty)
@@ -51,7 +63,7 @@ export function createMarket(db,check,load,write){
     const s=p.state;
     if(s.marketVersion)return;
     run('DELETE FROM legacy_sun WHERE owner=?',p.public_id);
-    s.cents=0;s.marketVersion=1;
+    s.cents??=0;s.marketVersion=1;
     for(const k of keys)if(s.ownedSkins[k]){
       for(let i=0;i<1+(s.extras?.[k]||0);i++)mint(p.public_id,k,0,true);
     }
@@ -109,7 +121,7 @@ export function createMarket(db,check,load,write){
     if(i.view==='favorites')where.push('f.lot IS NOT NULL');
     if(i.query){
       const q=String(i.query).trim().toLowerCase().slice(0,48);
-      const matches=keys.filter(k=>skins[k].name.toLowerCase().includes(q));
+      const matches=keys.filter(k=>skins[k].name.toLowerCase().includes(q)||oldTitle[k]?.includes(q));
       if(!matches.length)return {rows:[],more:false};
       where.push('p.skin IN ('+matches.map(()=>'?').join(',')+')');params.push(...matches);
     }
@@ -125,13 +137,13 @@ export function createMarket(db,check,load,write){
   }
   function act(p,i,now){
     const me=p.public_id,s=p.state;
-    const valid=n=>Number.isSafeInteger(n)&&n>=100;
+    const valid=n=>Number.isSafeInteger(n)&&n>=10;
     const close=id=>{
       run('DELETE FROM bids WHERE lot=?',id);run('DELETE FROM stars WHERE lot=?',id);run('DELETE FROM lots WHERE id=?',id);
     };
     if(i.type==='market')return browse(p,i,now);
     if(i.type==='list'){
-      check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 1,00 монеты.');
+      check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 0,10 монеты.');
       const item=get('SELECT * FROM pieces WHERE id=? AND owner=?',i.piece,me);
       check(item&&keys.includes(item.skin)&&!get('SELECT id FROM lots WHERE piece=?',i.piece),'Экземпляр недоступен.');
       run('INSERT INTO lots(piece,seller,price,created) VALUES(?,?,?,?)',item.id,me,i.price,now);
@@ -152,7 +164,7 @@ export function createMarket(db,check,load,write){
       return {};
     }
     if(i.type==='bid'){
-      check(!own&&valid(i.price)&&i.price<lot.price,'Предложи от 1,00 до цены лота, не включая её.');
+      check(!own&&valid(i.price)&&i.price<lot.price,'Предложи от 0,10 до цены лота, не включая её.');
       check(BigInt(s.coins)*100n+BigInt(s.cents)>=BigInt(i.price),'Недостаточно монет.');
       check(!get('SELECT id FROM bids WHERE buyer=? AND lot=?',me,lot.id),'Сначала отзови старое предложение.');
       run('INSERT INTO bids(lot,buyer,amount) VALUES(?,?,?)',lot.id,me,i.price);

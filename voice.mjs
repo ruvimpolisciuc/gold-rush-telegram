@@ -10,7 +10,7 @@ export async function createVoice(ai) {
   const facts = {chestPrice,rarities:tiers.map(t=>t.label),cases,upgrades};
   const output = await ai.run('@cf/mistralai/mistral-small-3.1-24b-instruct',{
     messages:[{role:'system',content:'Ты IIWII, маленький любопытный робот в пиксельной игре GOLD RUSH. Пиши от первого лица живо, тепло, с юмором. Замечай детали, не командуй, без вопросов, призывов, ссылок, цифр, обещаний, эмодзи. Только русский язык. Не придумывай наград. Верни только JSON объект. Для каждого ключа дай две разные реплики массивом строк, до 36 символов каждая.'},
-    {role:'user',content:'События '+JSON.stringify(scenes)+' Правила: с шестого касания возможны сердца, с двадцатого двойная награда, с шестидесятого максимум. Облик из сундука случайный. Любой скин из сундука можно продать игроку. Комиссия 20 процентов. '+JSON.stringify(facts)}],
+    {role:'user',content:'События '+JSON.stringify(scenes)+' Правила: с шестого касания возможны сердца, с двадцатого полуторная награда, с шестидесятого максимум. Облик из сундука случайный. Любой скин из сундука можно продать игроку. Комиссия 20 процентов. '+JSON.stringify(facts)}],
     max_tokens:1400,temperature:0.85
   });
   const raw=output.response ?? output.choices?.[0]?.message?.content;

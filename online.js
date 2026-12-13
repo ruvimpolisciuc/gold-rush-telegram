@@ -7,14 +7,17 @@ export function createGameApi(initData) {
           : '/api/game', {
           method: 'POST',
           headers: { Authorization: 'Telegram ' + initData, 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({...payload,economy:29}),
           cache: 'no-store',
           keepalive: payload.type === "tapMinute",
           signal: AbortSignal.timeout(6500)
         });
         if (response.status >= 500) throw new Error('Сервер временно недоступен.');
         const data = await response.json();
-        if (response.ok) return data;
+        if (response.ok) {
+          if(data.state?.economy!==29) throw Object.assign(new Error('Обновление сервера. Открой игру через минуту.'),{status:409});
+          return data;
+        }
         throw Object.assign(new Error(data.error || 'Операция отклонена.'), { status: response.status });
       } catch (error) {
         if (error.status) throw error;

@@ -33,7 +33,9 @@ export function telegramIdentity(initData, token, now = Date.now()) {
 
 const isCount = count => Number.isSafeInteger(count) && count > 0;
 function addCoins(state, amount) {
-  const balance = state.coins + amount;
+  const cents=(state.cents||0)+amount;
+  const balance = state.coins + Math.floor(cents/100);
+  state.cents=cents%100;
   requireThat(Number.isSafeInteger(balance) && balance >= 0, 'Превышен допустимый баланс.');
   state.coins = balance;
 }
@@ -48,6 +50,9 @@ function applyAction(player, input, now) {
       return {};
     case 'tapMinute':
     case 'tap': {
+      const doubles=input.doubles || [];
+      requireThat(Array.isArray(doubles) && (!doubles.length || (state.levels.duo===1 && doubles.length<=gaps?.length && doubles.every((v,i)=>Number.isInteger(v)&&v>=0&&v<gaps.length&&(!i||v>doubles[i-1])))), 'Проверь улучшение для двух пальцев.');
+      const pairs=new Set(doubles);
       const minute = type === 'tapMinute';
       const tail = minute ? input.tail : 0;
       requireThat(Number.isInteger(tail) && tail >= 0 && tail <= 60000, 'Неверное время серии.');
@@ -73,8 +78,9 @@ function applyAction(player, input, now) {
         player.tap.credit--;
         player.tap.combo = continuing && gap <= comboWindow(state) ? player.tap.combo + 1 : 1;
         continuing = true;
-        coins += tapReward(state, player.tap.combo);
-        if (player.tap.combo >= 6 && rollHeart(state)) hearts++;
+        const factor=pairs.has(index)?2:1;
+        coins += factor*tapReward(state, player.tap.combo);
+        if (player.tap.combo >= 6 && rollHeart(state)) hearts+=factor;
         accepted++;
       }
       refill(idle);
@@ -95,9 +101,9 @@ function applyAction(player, input, now) {
       requireThat(input.previous===(state.nickname || '') && (!paid || input.confirm===true),
         'Проверь имя и подтверди смену ещё раз.',409);
       if(paid){
-        requireThat(state.hearts>=1000 && state.gems>=100000,'Нужно 1 000 сердец и 100 000 рубинов.');
-        state.hearts-=1000;
-        state.gems-=100000;
+        requireThat(state.hearts>=200 && state.gems>=2000,'Нужно 200 сердец и 2 000 рубинов.');
+        state.hearts-=200;
+        state.gems-=2000;
       }
       state.nickname=name;
       return {paid};
@@ -105,6 +111,14 @@ function applyAction(player, input, now) {
     case 'upgrade': {
       requireThat(Object.hasOwn(upgrades, key), 'Улучшение не найдено.');
       const price = upgradePrice(state, key);
+      if(key==='duo'){
+        requireThat(!state.levels.duo,'Уже куплено.');
+        requireThat(state.hearts>=price,'Недостаточно сердец.');
+        state.hearts-=price;
+        state.levels.duo=1;
+        return {};
+      }
+      requireThat(key!=='magnet'||state.levels.magnet<10,'Достигнут максимум.');
       requireThat(state.gems >= price, 'Недостаточно рубинов.');
       state.gems -= price;
       state.levels[key]++;
@@ -137,11 +151,11 @@ function applyAction(player, input, now) {
         state.inventory[kind] -= quantity;
       }
       state.gems += gems;
-      addCoins(state, bonus);
+      addCoins(state, bonus*100);
       return { total, gems, bonus };
     }
     case 'buySkinChest': {
-      requireThat(state.hearts >= chestPrice, 'Нужно 100 сердец.');
+      requireThat(state.hearts >= chestPrice, 'Нужно 30 сердец.');
       state.hearts -= chestPrice;
       state.skinChests = (state.skinChests || 0) + 1;
       return {};
@@ -172,7 +186,7 @@ function applyAction(player, input, now) {
       const skin = skins[key];
       if (!state.ownedSkins[key]) {
         if(skin.personal){
-          requireThat(state.hearts>=skin.cost&&state.gems>=skin.gems,'Нужно 100 сердец и 20 000 рубинов.');
+          requireThat(state.hearts>=skin.cost&&state.gems>=skin.gems,'Нужно 100 сердец и 1 000 рубинов.');
           state.hearts-=skin.cost;
           state.gems-=skin.gems;
         }else if (skin.event) requireThat(holidayPhase(now) === 'open', 'Новогодняя раздача сейчас закрыта.');
@@ -218,14 +232,29 @@ export function createLedger(db, transaction) {
 
   const oldOps = db.prepare('DELETE FROM operations WHERE created < ? AND NOT EXISTS (SELECT 1 FROM transfers WHERE transfers.sender=operations.telegram_id AND transfers.request_id=operations.request_id)');
   let nextCleanup = 0;
-  const decode = row => ({ ...row, state: JSON.parse(row.state), tap: JSON.parse(row.tap) });
+  db.exec('CREATE TABLE IF NOT EXISTS balances29(player TEXT PRIMARY KEY, original TEXT NOT NULL)');
+  const decode = row => {
+    const state=JSON.parse(row.state);
+    // This runs inside the same transaction as the player write, including offline sellers.
+    if(state.economy!==29){
+      db.prepare('INSERT OR IGNORE INTO balances29 VALUES(?,?)').run(row.public_id,row.state);
+      const cents=(BigInt(state.coins)*100n+BigInt(state.cents||0)+5n)/10n;
+      state.coins=Number(cents/100n);
+      state.cents=Number(cents%100n);
+      state.hearts=Math.ceil(state.hearts/5);
+      state.gems=Math.ceil(state.gems/20);
+      state.levels.duo=0;
+      state.economy=29;
+    }
+    return {...row,state,tap:JSON.parse(row.tap)};
+  };
   const write = player => update.run(JSON.stringify(player.state), JSON.stringify(player.tap), player.telegram_id);
   const market=createMarket(db,requireThat,id=>decode(byPublic.get(id)),write);
   transaction(market.upgrade);
   function accrue(state, now) {
     const seconds = Math.min(3600, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;
-    addCoins(state, seconds * state.levels.auto);
+    addCoins(state, seconds * state.levels.auto * 2);
     state.lastSave += Math.floor((now - state.lastSave) / 1000) * 1000;
   }
   function act(telegramId, input, now = Date.now()) {
@@ -237,7 +266,7 @@ export function createLedger(db, transaction) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (state.marketVersion && state.heartCursor && (!state.levels.auto || now - state.lastSave < 1000))
+        if (state.economy===29 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && (!state.levels.auto || now - state.lastSave < 1000))
           return { sunIssued:market.supply('legendary'),playerId: row.public_id, state, result: {}, serverTime: now };
       }
     }
@@ -251,11 +280,12 @@ export function createLedger(db, transaction) {
         row = byTelegram.get(telegramId);
       }
       const player = decode(row);
+      player.state.ownedSkins.luck = true;
       market.migrate(player);
       player.state.heartCursor ||= randomInt(1, 4294967296);
-      const before = player.state.coins;
+      const before = player.state.coins*100+player.state.cents;
       if (mutation || player.state.levels.auto) accrue(player.state, now);
-      const mined = player.state.coins-before;
+      const mined = player.state.coins*100+player.state.cents-before;
       const payload = JSON.stringify(input);
       const prior = mutation && previous.get(telegramId, input.requestId);
       let result;
