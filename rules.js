@@ -188,3 +188,30 @@ export function exchange(key){
 }
 export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;
 export const frameX=x=>x<128?Math.min(x,35):Math.max(x,221);
+
+// Three coordinated fabric and wood finishes for each studio piece.
+const collections40=[
+ ['sofa','Диван',1200,80,52,181,186,'soft','Отдыхает на диване'],
+ ['pouf','Пуф',320,40,30,155,210,'soft','Сидит на пуфе'],
+ ['bench','Банкетка',550,66,35,86,197,'soft','Отдыхает'],
+ ['table','Чайный стол',480,64,43,120,193,'wood','Пьёт чай'],
+ ['desk','Письменный стол',850,74,55,63,163,'wood','Рисует'],
+ ['cabinet','Комод',720,60,56,185,159,'wood','Складывает одежду'],
+ ['plant','Пальма',350,44,64,158,158,'garden','Поливает пальму'],
+ ['bouquet','Букет',210,38,43,84,172,'garden','Любуется цветами'],
+ ['cactus','Кактус',180,36,46,213,185,'garden','Ухаживает за кактусом'],
+ ['aquarium','Аквариум',950,66,52,131,160,'things','Кормит рыбок'],
+ ['clock','Часы',620,40,80,99,157,'things','Сверяет время'],
+ ['radio','Радиола',700,56,47,176,198,'things','Слушает музыку'],
+ ['cake','Торт',270,42,37,118,207,'things','Угощается'],
+ ['lantern','Фонарь',250,30,42,71,193,'things','Зажигает фонарь'],
+ ['tent','Домик питомца',850,64,54,206,207,'soft','Играет в прятки']
+];
+for(const [kind,name,cost,w,h,x,y,section,activity] of collections40){
+ ['Роза','Шалфей','Черника'].forEach((title,tone)=>{
+   const key=kind+'40_'+tone;
+   furnishings[key]={name:name+' · '+title,cost,kind,tone,section,activity};
+   furnitureBoxes[key]=[x,y,w,h];
+ });
+}
+Object.assign(wallpapers,{butter:['Мёд','#ffdfac','stars'],sage:['Шалфей','#c4d5b5','sprigs'],blush:['Зефир','#ffd3d1','dots'],dusk:['Сумерки','#9897bf','stars']});

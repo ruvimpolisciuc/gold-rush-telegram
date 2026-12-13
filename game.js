@@ -1,10 +1,11 @@
 'use strict';
+import {room40,draw40,floor40,unproject40} from './loft40.js';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=studio39";
-import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio39';
+import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=loft40';
 import {createGameApi} from './online.js?v=studio39';
 let state = defaults();
 let toastTimer;
@@ -1652,7 +1653,7 @@ function setupCabin(){
     if(e.cancelable&&drag33)e.preventDefault();
   },{passive:false});
   setupWeather37();
-  $('comfort39').onclick=()=>toast('Каждые 3 вещи дают уровень. На уровнях 2–5 Иви учится танцевать, загадывать желания, кланяться и кружиться.');
+  $('comfort39').onclick=()=>toast('Каждые 3 вещи дают уровень. На уровнях 2–5 Иви учится танцевать, загадывать желания, кланяться и танцевать в ритме.');
   $('wear31').onclick=()=>{confirm31='';renderCabin();openLog()};
   for(const kind of ['paint','decor'])$(kind+'31').onclick=()=>showCatalog(catalog31===kind?'':kind);
   $('choice38').onclick=e=>{
@@ -1712,7 +1713,7 @@ function renderCabin(){
   $('catalog31').classList.toggle('palette32',catalog31==='paint');
   const tab=catalog31==='paint'?'paint':$('roomGroup').value;
   const prefix=customMenu33(tab);
-  $('catalog31').innerHTML=prefix+Object.entries(furnishings).filter(([key,v])=>tab===(v.paint?'paint':['rug','floor','pet38','window'].includes(v.group)?v.group:['aurora','sparks'].includes(key)?'window':'decor')).map(([key,v])=>{
+  $('catalog31').innerHTML=prefix+Object.entries(furnishings).filter(([key,v])=>tab===(v.section|| (v.paint?'paint':['rug','floor','pet38','window'].includes(v.group)?v.group:['aurora','sparks'].includes(key)?'window':'decor'))).map(([key,v])=>{
     const owned=!v.cost||state.decorOwned?.[key], active=v.paint?(state.shellColor||'lilac')===key:state.decorOn?.[key];
     const text=owned?(active?(v.paint?'Выбран':'Убрать'):(v.paint?'Выбрать':'Включить')):
       format(v.cost)+' <img src="assets/currency.webp" alt="монет">';
@@ -2030,12 +2031,25 @@ function furniture34(d,p){
 }
 
 let drag33=null;
+function visual40(key,pos){
+ const b=roomBounds(key);
+ if(pos.shelf!==undefined){
+   const fire=position33('hearth'),base=floor40('hearth',roomBounds('hearth'),fire.x,fire.y);
+   return {x:base.x+(pos.x-fire.x)*.66,y:base.y+(pos.y-fire.y)*.66};
+ }
+ return floor40(key,b,pos.x,pos.y);
+}
 function position33(key){
  const base=roomBounds(key);
  const art=key.startsWith('art:');
  if(art){
    const i=state.frame.indexOf(key.slice(4));
    base.x=i===1?224:32;base.y=i===2?127:64;
+ }
+ if(furnishings[key]?.kind){
+   const n=furnishings[key].tone;
+   base.x=Math.max(base.left,Math.min(base.right,base.x+[0,-49,50][n]));
+   base.y=Math.min(base.bottom,base.y+n*9);
  }
  const pos={...base,...state.placement?.[key],...(drag33?.key===key?drag33.pos:{})};
  if(art)pos.x=frameX(pos.x);
@@ -2071,7 +2085,7 @@ function customMenu33(tab){
    frame:'Две картины из сундуков. Перетаскивай их вдоль стены.',
    ornaments:'Выбери до шести монет для ёлки. Нажми ещё раз, чтобы снять.'
  })[tab]||'';
- if(['decor','paint','floor','window','pet38'].includes(tab))return '';
+ if(['wood','soft','things','garden','decor','paint','floor','window','pet38'].includes(tab))return '';
  if(tab==='paper')return Object.entries(wallpapers).map(([k,[name,color]])=>
    '<button data-room="paper" data-key="'+k+'"><i style="--body31:'+color+';--edge31:#fff9"></i>'+name+((state.wallpaper||'lilac')===k?'<small>Выбрано</small>':'')+'</button>').join('');
  if(tab==='ornaments'&&!state.decorOn?.tree)return '<p>Поставь ёлку в разделе «Мебель и декор».</p>';
@@ -2088,19 +2102,19 @@ function dragSetup33(){
    if(!node||busy31||drag33||!e.isPrimary||catalog31!=='decor'||confirm31)return;
    const key=node.dataset.piece;
    const pos=position33(key);
-   drag33={node,key,start:pos,pos,id:e.pointerId,x:e.clientX,y:e.clientY};
+   drag33={node,key,origin:visual40(key,pos),start:pos,pos,id:e.pointerId,x:e.clientX,y:e.clientY};
    layer.setPointerCapture(e.pointerId);node.classList.add('lifting33');
  };
  layer.onpointermove=e=>{
    if(!drag33||drag33.id!==e.pointerId)return;
    const d=drag33,b=d.start,f=256/layer.clientWidth;
-   const limit=(v,a,z)=>Math.max(a,Math.min(z,Math.round(v)));
    if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
    d.moved=true;
-   d.pos={x:limit(b.x+(e.clientX-d.x)*f,b.left,b.right),y:limit(b.y+(e.clientY-d.y)*f,b.top,b.bottom)};
+   const px=d.origin.x+(e.clientX-d.x)*f,py=d.origin.y+(e.clientY-d.y)*f;
+   d.pos=unproject40(d.key,b,px,py);
    delete d.pos.shelf;
    if(state.decorOn?.hearth&&['flowers','books','gems','globe'].includes(d.key)){
-     const fire=position33('hearth'),x=b.x+(e.clientX-d.x)*f,y=b.y+(e.clientY-d.y)*f;
+     const fire=position33('hearth'),base=visual40('hearth',fire),x=fire.x+(px-base.x)/.66,y=fire.y+(py-base.y)/.66;
      if(Math.abs(x-fire.x)<40&&Math.abs(y-mantel391(fire,0).y)<23){
        d.pos.shelf=x<fire.x?0:1;Object.assign(d.pos,mantel391(fire,d.pos.shelf));
      }
@@ -2137,12 +2151,23 @@ function dragSetup33(){
    }
  };
 }
-function place33(node,{x,y,shelf}){
+function place33(node,position){
+ const key=node.dataset.piece,{x,y}=visual40(key,position),shelf=position.shelf;
+ const kind=furnishings[key]?.kind;
+ if(['desk','cabinet','sofa','bench','aquarium','table','radio','tent'].includes(kind)||['shelf38','bed38'].includes(key)){
+   const side=(state.turns39?.[key]||0)%2?-1:1;
+   node.style.transformOrigin='50% 100%';
+   node.style.transform='translate(-50%,-100%) skewY('+((x<128?-14:14)*side)+'deg)';
+ }
+ const slope=x<128?'-20.8deg':'20.8deg';
+ if(key.startsWith('art:')||key==='view39')node.style.transform='translate(-50%,-100%) skewY('+slope+')';
  if(node.dataset.piece==='view39'){
-   $('vista34').style.transform='translate('+((x-128)/2.56)+'%,'+((y-128)/1.44)+'%)';
+   const view=$('vista34');
+   view.style.left=x/2.56+'%';view.style.top=y/2.56+'%';
+   view.style.transform='translate(-50%,-84%) skewY('+slope+')';
  }
  node.style.left=x/2.56+'%';node.style.top=y/2.56+'%';
- node.style.zIndex=shelf!==undefined?250:node.dataset.piece==='coinRug'||furnishings[node.dataset.piece]?.group==='rug'?1:y;
+ node.style.zIndex=shelf!==undefined?Math.round(visual40('hearth',position33('hearth')).y)+1:node.dataset.piece==='coinRug'||furnishings[node.dataset.piece]?.group==='rug'?1:Math.round(y);
 }
 function paintRoom33(){
  const layer=$('pieces33'),paper=$('paper33');
@@ -2158,6 +2183,7 @@ function paintRoom33(){
    on[confirm31]=true;
  }
  $('floor38').className=Object.keys(on).find(k=>on[k]&&furnishings[k]?.group==='floor')||'';
+ room40($('loft40'),color,pattern,$('floor38').className);
  const keys=Object.keys(on).filter(k=>on[k]&&roomBounds(k));
  if(state.coinRug&&state.ownedSkins[state.coinRug]&&!keys.some(k=>furnishings[k]?.group==='rug'))keys.push('coinRug');
  for(const id of (state.frame||[]).slice(0,2))if(state.ownedSkins[id])keys.push('art:'+id);
@@ -2167,12 +2193,13 @@ function paintRoom33(){
  layer.replaceChildren();
  const windowNode=document.createElement('div');
  windowNode.dataset.piece='view39';windowNode.className='piece33 view39';
- windowNode.style.width=(on.panorama?128:on.arch?82:on.cottage?104:92)/2.56+'%';windowNode.style.height='46%';
+ windowNode.style.width=(on.panorama?128:on.arch?82:on.cottage?104:92)*.51/2.56+'%';windowNode.style.height='23%';
  place33(windowNode,position33('view39'));windowNode.style.zIndex='0';layer.appendChild(windowNode);
  for(const key of keys){
    const box=position33(key),node=document.createElement('div');
    node.dataset.piece=key;node.className='piece33';place33(node,box);
-   node.style.width=box.w/2.56+'%';node.style.height=box.h/2.56+'%';
+   node.style.width=box.w*.66/2.56+'%';node.style.height=box.h*.66/2.56+'%';
+   if(key===confirm31)node.style.zIndex='450';
    layer.appendChild(node);
    node.dataset.turn=String(state.turns39?.[key]||0);
    if(key==='tree'){
@@ -2297,6 +2324,7 @@ function sprite38(node,key,box){
      const ctx=canvas.getContext('2d');
      const [cx,cy]=({presents:[87,161],cat:[204,220],books:[217,167],flowers:[154,108],globe:[103,108]})[key]||[37,167];
      const p=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(Math.round(x-cx+box.w/2),Math.round(y-cy+box.h),w,h)};
+     if(furnishings[key].kind){draw40(ctx,furnishings[key],box.w,box.h);finish34(canvas,ctx,key);return}
      if(furnishings[key].group==='pet38'){animal38(ctx,key,0);return}
      if(['bed38','lamp38','shelf38'].includes(key))furniture38(key,ctx);
      else if(key==='hearth')hearth33(ctx);
@@ -2357,7 +2385,7 @@ function life39(now,t,w,pet,room,reaction,d){
  const rank=1+Math.floor(points/3);
  const comfort=$('comfort39'),mood=$('mood39');
  const label='Уют '+rank+' · '+points%3+'/3';
- if(comfort.textContent!==label){comfort.textContent=label;comfort.title='Три вещи дают уровень. Награды — танец, звёзды, поклон и вращение'}
+ if(comfort.textContent!==label){comfort.textContent=label;comfort.title='Три вещи дают уровень. Награды — танец, звёзды, поклон и танец'}
  if(!routine39||routine39.start!==roomStart||routine39.night!==night){
    routine39={start:roomStart,night,since:now,x:routine39?.x??128,y:routine39?.y??200,last:now};
  }
@@ -2373,25 +2401,26 @@ function life39(now,t,w,pet,room,reaction,d){
  if(rank>=5)tasks.splice(6,0,'spin');
  const sleep=night&&bed;
  if(!sleep)r.darkAt=null;
- else if(!r.darkAt&&(!d.lamp38||age>6||Math.hypot(r.x-position33('lamp38').x,r.y-position33('lamp38').y)<42))r.darkAt=now+850;
+ else if(!r.darkAt&&(!d.lamp38||age>6||Math.hypot(r.x-visual40('lamp38',position33('lamp38')).x,r.y-visual40('lamp38',position33('lamp38')).y)<42))r.darkAt=now+850;
  const change=sleep&&r.darkAt&&now>=r.darkAt;
  let k=sleep?(!change&&d.lamp38?'lamp38':'bed38'):tasks[cycle%tasks.length];
  if(!sleep&&reaction.reach>0)k='hearth';
- let action=({view39:'Смотрит в окно',bed38:'Отдыхает',shelf38:'Читает',books:'Читает',lamp38:'Проверяет свет',hearth:'Греется',flowers:'Поливает цветы',globe:'Встряхивает шар',gems:'Изучает кристаллы',tree:'Украшает ёлку',presents:'Проверяет подарки',meal:'Перекусывает',dance:'Танцует',bow:'Кланяется',spin:'Кружится',stars:'Загадывает желание',idle:'Гуляет'})[k]||
+ let action=furnishings[k]?.activity||({view39:'Смотрит в окно',bed38:'Отдыхает',shelf38:'Читает',books:'Читает',lamp38:'Проверяет свет',hearth:'Греется',flowers:'Поливает цветы',globe:'Встряхивает шар',gems:'Изучает кристаллы',tree:'Украшает ёлку',presents:'Проверяет подарки',meal:'Перекусывает',dance:'Танцует',bow:'Кланяется',spin:'Танцует',stars:'Загадывает желание',idle:'Гуляет'})[k]||
  (k===companion?'Играет с питомцем':group(k)==='chair'?'Сидит в кресле':k.startsWith('art:')?'Любуется картиной':'Отдыхает на ковре');
- const target=roomBounds(k)?position33(k):{x:128,y:202};
+ const target=roomBounds(k)?visual40(k,position33(k)):{x:128,y:190};
  if(k===companion&&room.clientWidth){
    const animal=room.querySelector('.animal38');
    if(animal)target.x+=(parseFloat(animal.style.translate)||0)*256/room.clientWidth;
  }
  let x=target.x,y=target.y;
- if(k===companion)x+=x>128?-34:34;
- else if(group(k)==='chair')y-=23;
- else if(k==='bed38'){y-=19;x+=3}
- else if(k==='coinRug'||group(k)==='rug')y-=24;
- else if(k==='view39'||k.startsWith('art:'))y=164;
- else if(active.includes(k)){x+=x>128?-26:26;y+=9}
- x=Math.max(22,Math.min(234,x));y=Math.max(130,Math.min(244,y));
+ if(k===companion)x+=x>128?-24:24;
+ else if(group(k)==='chair')y-=15;
+ else if(k==='bed38'){y-=12;x+=2}
+ else if(k==='coinRug'||group(k)==='rug')y-=16;
+ else if(k==='view39'||k.startsWith('art:'))y=100+Math.abs(x-128)*.38;
+ else if(['sofa','bench','pouf'].includes(furnishings[k]?.kind))y-=10;
+ else if(active.includes(k)){x+=x>128?-20:20;y+=6}
+ x=Math.max(22,Math.min(234,x));y=Math.max(78+Math.abs(x-128)*.38,Math.min(240-Math.max(0,Math.abs(x-128)-50)*.64,y));
  const distance=Math.hypot(x-r.x,y-r.y),step=still?1:Math.min(1,dt*49/Math.max(.1,distance));
  r.x+=(x-r.x)*step;r.y+=(y-r.y)*step;
  const walking=!still&&distance>2,asleep=change&&!walking&&now-r.darkAt>1000;
@@ -2401,13 +2430,13 @@ function life39(now,t,w,pet,room,reaction,d){
  const bob=still||asleep?0:walking?Math.abs(Math.sin(t*10))*1.6:playing||k==='dance'?Math.abs(Math.sin(t*5))*5:Math.sin(t*2)*.55;
  const tap=reaction.tap;
  pet.style.left=r.x/2.56+'%';pet.style.top=(r.y-bob-6*tap)/2.56+'%';
- pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth/256*(.73+r.y*.0009))+')';
+ pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth/256*(.56+r.y*.0009))+')';
  pet.dataset.rest=asleep?'yes':'no';pet.dataset.moving=walking?'walk':'idle';
  pet.dataset.pj=change?'yes':'no';
  const body=pet.firstElementChild;
- body.style.rotate=((asleep?-75:fun&&k==='bow'?20*Math.abs(Math.sin(t*2)):fun&&k==='dance'?Math.sin(t*6)*15:walking?Math.sign(x-r.x)*5:reading?6:k==='idle'?pose[3]:0)+tap*12)+'deg';
+ body.style.rotate=((asleep?-75:fun&&k==='bow'?20*Math.abs(Math.sin(t*2)):fun&&(k==='dance'||k==='spin')?Math.sin(t*6)*10:walking?Math.sign(x-r.x)*4:reading?5:k==='idle'?Math.max(-10,Math.min(10,pose[3])):0)+tap*12)+'deg';
  body.style.scale=(1+.08*tap)+' '+(1-.12*tap);
- body.style.transform='perspective(140px) rotateY('+ (walking?Math.sign(x-r.x)*26:fun&&k==='spin'?t*90:asleep?0:still?0:Math.sin(t*1.35)*9)+'deg) rotateX(-7deg)';
+ body.style.transform='perspective(140px) rotateY('+ (walking?Math.sign(x-r.x)*14:fun&&k==='spin'?Math.sin(t*4)*15:asleep?0:still?0:Math.sin(t*1.35)*5)+'deg) rotateX(-7deg)';
  if(sleep)action=asleep?'Спит':change?'В пижаме · пора спать':'Выключает свет';
  if(playing)pet.style.setProperty('--play39',target.x>x?'34px':'-34px');
  const status=tap?'Рад тебе':action;
@@ -2417,7 +2446,7 @@ function life39(now,t,w,pet,room,reaction,d){
  const node=room.querySelector('[data-piece="'+k+'"]');
  if(r.focus!==node){r.focus?.classList.remove('using39');r.focus=node}
  node?.classList.toggle('using39',fun);
- const prop=reading?'book':playing?'ball':fun&&k==='meal'?'apple':fun&&k==='flowers'?'drops':fun&&['stars','tree','presents','gems','globe'].includes(k)?'star':'';
+ const prop=reading?'book':playing?'ball':fun&&k==='meal'?'apple':fun&&(k==='flowers'||furnishings[k]?.section==='garden')?'drops':fun&&['stars','tree','presents','gems','globe'].includes(k)?'star':'';
  pet.dataset.prop=prop;
 }
 

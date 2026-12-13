@@ -1,3 +1,4 @@
+import * as loft40 from './loft40.js';
 import * as studio38 from "./studio38.js";
 import {art,clothesMarkup} from './outfit.js';
 import test from 'node:test';
@@ -81,7 +82,7 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
  };
  const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true,chairWine:true,rugBlue:true,tree:true,presents:true,flowers:true,books:true,cat:true,globe:true}};
  const source=readFileSync(new URL('./game.js',import.meta.url),'utf8').split('// A single clock drives')[1];
- const env=vm.createContext({...rules,...studio38,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
+ const env=vm.createContext({...rules,...loft40,...studio38,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
  const pieces=[];
  Object.assign(get('pieces33'),{replaceChildren(){pieces.length=0},classList:{toggle(){}},appendChild(node){pieces.push(node)}});
  get('costume').dataset.stamp=JSON.stringify(state.outfit);
@@ -209,4 +210,17 @@ test('3.9.1: tree mirror stays inside anchored wrapper, fire clipped to hearth',
  assert.ok(clip>0&&clip<calls.findIndex(c=>c[0]==='fillRect'));
  assert.equal(calls.at(-1)[0],'restore');
  assert.ok(src.includes("flame.className='fire391';node.appendChild(flame)"));
+});
+
+test('4.0 loft coordinates round trip for old and new furniture',()=>{
+ const items=Object.keys(rules.furnishings).filter(k=>rules.roomBounds(k));
+ assert.equal(items.filter(k=>rules.furnishings[k].kind).length,45);
+ for(const k of [...items,'coinRug','view39','art:common']){
+   const b=rules.roomBounds(k);
+   for(const x of [b.left,b.x,b.right])for(const y of [b.top,b.y,b.bottom]){
+     const pt=loft40.floor40(k,b,x,y);
+     assert.ok(pt.x>=b.w*.33&&pt.x<=256-b.w*.33&&pt.y>b.h*.33&&pt.y<=246,k);
+     assert.deepEqual(loft40.unproject40(k,b,pt.x,pt.y),{x,y},k);
+   }
+ }
 });

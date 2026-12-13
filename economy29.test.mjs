@@ -325,3 +325,19 @@ test('3.8: pet and floor swaps, furniture, persistence and rejected purchases',t
  assert.throws(()=>pick('tree',1200),/Недостаточно/);
  assert.equal(pick('frog38').coins,30);
 });
+
+test('4.0: loft purchases, rotations and styles persist with previous room',t=>{
+ const {seed,act,restart}=fixture(t);
+ seed('loft',{...defaults(),coins:2600,decorOn:{tree:true},placement:{tree:{x:160,y:162}}});
+ for(const key of ['sofa40_0','sofa40_2'])act('loft','decorate',{key,mode:'buy',price:1200});
+ act('loft','moveFurniture',{key:'sofa40_2',x:130,y:170});
+ act('loft','turn39',{key:'sofa40_2'});
+ act('loft','wallpaper',{key:'sage'});
+ restart();
+ const s=act('loft').state;
+ assert.equal(s.coins,200);
+ assert.deepEqual(s.decorOn,{tree:true,sofa40_0:true,sofa40_2:true});
+ assert.deepEqual(s.placement,{tree:{x:160,y:162},sofa40_2:{x:130,y:170}});
+ assert.equal(s.turns39.sofa40_2,1);
+ assert.equal(s.wallpaper,'sage');
+});
