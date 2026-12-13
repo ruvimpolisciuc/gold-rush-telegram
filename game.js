@@ -219,13 +219,24 @@ function drawSkins(){
   if(t&&have&&!s.personal)action+='<button class="action" data-sell>На маркет</button>';
   $('skinActions').innerHTML=part.length?action:'';
 }
+// Cards are recreated on selection, so track the skin key across clicks.
+let lastSkinTap=null;
 function initCollection(){
+  $('skins').addEventListener('click',e=>{
+    if(!e.target.closest('#grid25 [data-id]'))lastSkinTap=null;
+  },true);
   [...$('filters').children].forEach((b,i)=>b.onclick=()=>{skinFilter=i;skinPage=0;focusSkin='';drawSkins()});
   $('nextSkin').onclick=()=>{skinPage++;drawSkins()};
   $('prevSkin').onclick=()=>{skinPage--;drawSkins()};
   $('grid25').onclick=e=>{
     const b=e.target.closest('[data-id]');if(!b)return;
-    focusSkin=b.dataset.id;drawSkins();
+    const key=b.dataset.id, now=performance.now();
+    const eligible=!!state.ownedSkins[key] && state.activeSkin!==key;
+    const wear=eligible && lastSkinTap?.key===key && now-lastSkinTap.at<=400;
+    lastSkinTap=eligible&&!wear?{key,at:now}:null;
+    focusSkin=key;
+    drawSkins();
+    if(wear)runAction('skin',{key,equipOnly:true});
   };
   $('skinActions').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
@@ -398,6 +409,7 @@ function heartReaction(now){
   }
 }
 function visit(tab){
+  lastSkinTap=null;
   page=tab; layoutDirty=true; awake(performance.now());
   const total=heartPreview.hearts, owned=state.skinChests||0;
   const extra=Object.values(state.extras||{}).reduce((a,b)=>a+b,0);
@@ -1347,7 +1359,7 @@ function initMarket(){
   $('tier26').innerHTML+=tiers.map((t,i)=>'<option value="'+i+'">'+t.label+'</option>').join('');
   $('kind26').innerHTML+=tiers.flatMap(t=>Object.keys(t.items)).map(k=>'<option value="'+k+'">'+skins[k].name+'</option>').join('');
   $('rarity27').innerHTML+=tiers.map((t,i)=>'<option value="'+i+'">'+t.label+'</option>').join('');
-  $('rarity27').onchange=()=>{skinPage=0;drawSkins()};
+  $('rarity27').onchange=()=>{lastSkinTap=null;skinPage=0;drawSkins()};
   $('group27').onchange=()=>switch26($('group27').value);
   $('filterBtn').onclick=()=>{$('fold27').hidden=!$('fold27').hidden};
   $('stars27').onclick=()=>{reset26();switch26(view26==='favorites'?'all':'favorites')};

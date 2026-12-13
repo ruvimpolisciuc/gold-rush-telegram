@@ -185,6 +185,7 @@ function applyAction(player, input, now) {
       requireThat(Object.hasOwn(skins, key), 'Облик не найден.');
       const skin = skins[key];
       if (!state.ownedSkins[key]) {
+        requireThat(!input.equipOnly,'Этого скина больше нет в коллекции.');
         if(skin.personal){
           requireThat(state.hearts>=skin.cost&&state.gems>=skin.gems,'Нужно 100 сердец и 1 000 рубинов.');
           state.hearts-=skin.cost;

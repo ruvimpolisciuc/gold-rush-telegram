@@ -119,3 +119,13 @@ test('Luck is free on first login and does not replace a returning player’s se
  assert.equal(legacy.ownedSkins.luck,true);
  assert.equal(act('skin','luck').state.activeSkin,'luck');
 });
+
+test('Equip-only requests never purchase a missing skin, even with enough funds',t=>{
+ const {store,state,save,act}=setup(t);
+ state.hearts=500;state.gems=3000;save();
+ const wear=key=>store.act('9',{type:'skin',key,requestId:randomUUID(),equipOnly:true});
+ assert.throws(()=>wear('dawn'),/коллекции/);
+ assert.equal(wear('silver').state.activeSkin,'silver');
+ const after=act('sync').state;
+ assert.deepEqual([after.hearts,after.gems,after.ownedSkins.dawn],[500,3000,undefined]);
+});
