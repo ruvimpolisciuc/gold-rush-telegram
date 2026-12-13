@@ -12,3 +12,12 @@ export const closet=names.flatMap((line,slot)=>line.split('|').map((name,n)=>{
  const price=(n<8?10*(n+1):n<15?100+25*(n-8):[5,10,20,35,50][n-15])*(slot===4?2:1);
  return {key:'wear'+slot+'_'+n,slot,n,name,currency,price,color:'#'+(slot===4?['d7eaff','50ff93','38daff','ff8960','ce81ff','97ffa8','ffca39','a5d9ff','42d6ff','ff75d7','c5a7ff','66e7f3','b586ff','3effbc','f483bc','86aaff','ff422e','7cefff','be6fff','ffb62b'][n]:colors[n])};
 }));
+
+for(const [theme,parts] of [
+ ['#ffd866',['Корона рассвета','Сердце солнца','Взор грифона','Крылья грифона','Солнечный венец']],
+ ['#75eeff',['Диадема льда','Звезда севера','Ледяная маска','Мантия метели','Полярный круг']]
+]){
+ const n=theme==='#ffd866'?20:21;
+ parts.forEach((name,slot)=>closet.push({key:'wear'+slot+'_'+n,n,slot,name,
+   legendary:true,color:theme,currency:'hearts',price:[90,75,80,100,100][slot]}));
+}

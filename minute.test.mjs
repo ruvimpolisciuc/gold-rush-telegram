@@ -78,7 +78,7 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
    if(!els.has(id))els.set(id,{style:{},dataset:{},firstElementChild:{style:{}},querySelectorAll:()=>[],getContext:()=>ctx,setAttribute(){}});
    return els.get(id);
  };
- const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true}};
+ const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true,chairWine:true,rugBlue:true,tree:true,presents:true,flowers:true,books:true,cat:true,globe:true}};
  const source=readFileSync(new URL('./game.js',import.meta.url),'utf8').split('// A single clock drives')[1];
  const env=vm.createContext({...rules,clothesMarkup,state,$:get,document:{},reduceMotion:{matches:false},page:'cabin'});
  get('costume').dataset.stamp=JSON.stringify(state.outfit);
@@ -95,4 +95,13 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
      assert.ok(parseFloat(pet.style.left)>=16&&parseFloat(pet.style.left)<=69);
    }
  }
+});
+
+test('wardrobe contains two full legendary sets and stable unique keys',()=>{
+ const legendary=rules.closet.filter(x=>x.legendary);
+ assert.equal(legendary.length,10);
+ assert.equal(new Set(rules.closet.map(x=>x.key)).size,rules.closet.length);
+ for(const item of rules.closet)assert.doesNotMatch(art(item),/undefined|NaN/);
+ for(const slot of [0,1,2,3,4])assert.equal(legendary.filter(i=>i.slot===slot).length,2);
+ assert.equal(Object.values(rules.furnishings).filter(i=>i.paint).length,16);
 });

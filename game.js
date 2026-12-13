@@ -2,8 +2,8 @@
 
 const $ = id => document.getElementById(id);
 const format = number => Math.floor(number).toLocaleString('ru-RU');
-import {art,clothesMarkup} from "./outfit.js?v=29";
-import {furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=home31';
+import {art,clothesMarkup} from "./outfit.js?v=room32";
+import {furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=room32';
 import {createGameApi} from './online.js?v=royal30';
 let state = defaults();
 let toastTimer;
@@ -375,7 +375,7 @@ function render() {
     $('owned-' + key).hidden = stock === 0;
     $('stock-' + key).textContent = 'В наличии: ' + format(stock);
     const openCount = $('open-count-' + key);
-    openCount.max = stock;
+    openCount.max = Math.max(1,Math.min(stock,1000));
     if (quantity(openCount) > stock) openCount.value = Math.max(1, stock);
     $('case-open-' + key).disabled = !quantity(openCount) || quantity(openCount) > stock;
   }
@@ -385,14 +385,21 @@ function render() {
   $('chestStock').hidden = !stock;
   $('openChest').disabled = !stock || chestBusy.has('open');
   $('stockLabel').textContent = 'В наличии · '+stock;
-  $('openAll').hidden = total === 0;
+  $('openAll').hidden = !total || total>1000;
   const count=state.royalChests||0;
   $('royalStock').hidden=!count;
   $('royalCount').textContent='В наличии · '+count;
   $('openRoyal').disabled=!count||chestBusy.has('open');
   $('buyRoyal').disabled=chestBusy.has('buyRoyalChest');
   total += stock+count;
-  $('ownedCount').textContent = total ? '(' + format(total) + ')' : '';
+  for(const [suffix,n] of [['Chest',stock],['Royal',count]]){
+    const buy=$('buy-count-'+suffix),open=$('open-count-'+suffix);
+    open.max=Math.max(1,Math.min(n,50));
+    if(quantity(open)>n)open.value=1;
+    $('buy'+suffix).innerHTML='Купить · '+format(quantity(buy)*chestPrice)+' <img class="heart-icon" src="assets/heart.webp" alt="сердец">';
+    $('open'+suffix).textContent='Открыть ×'+quantity(open);
+  }
+  document.querySelectorAll?.('.quantity input').forEach(updateRange);
   $('emptyCases').hidden = total > 0;
 }
 const rapidInputs = [];
@@ -702,7 +709,23 @@ function buyCases(key) {
   runAction('buyCases', { key, count: quantity($('buy-count-' + key)) }); }
 function openCases(counts) { runAction('openCases', { counts }); }
 const chestBusy = new Set();
-async function chestAction(type,key) {
+function range32(mode,id,name){
+  const label=mode==='buy'?'Купить':'Открыть',max=['Chest','Royal'].includes(id)?50:mode==='buy'?100:1000;
+  const title=label+' · '+name;
+  return '<div class="quantity"><div class="step32"><button type="button" aria-label="Уменьшить · '+title+'" data-delta="-1">−</button><output>1</output><button type="button" aria-label="Увеличить · '+title+'" data-delta="1">+</button></div><input type="range" aria-label="'+title+'" id="'+mode+'-count-'+id+'" min="1" max="'+max+'" step="1" value="1"></div>';
+}
+function updateRange(el){
+  const step=el.previousElementSibling;
+  step.querySelector('output').textContent=el.value;
+  step.firstElementChild.disabled=+el.value<=1;
+  step.lastElementChild.disabled=+el.value>=+el.max;
+  el.style.setProperty('--fill',((el.value-1)/Math.max(1,el.max-1)*100)+'%');
+}
+async function chestAction(type) {
+  const suffix=type.includes('Royal')?'Royal':'Chest';
+  const count=quantity($(type.startsWith('buy')?'buy-count-'+suffix:'open-count-'+suffix));
+  if(type.startsWith('buy')&&!state.unlimited&&heartPreview.hearts<count*chestPrice)
+    return toast('Недостаточно сердец. Не хватает '+format(count*chestPrice-heartPreview.hearts));
   const action=type.startsWith('open')?'open':type;
   if (!signedIn || chestBusy.has(action)) return;
   chestBusy.add(action);
@@ -711,10 +734,11 @@ async function chestAction(type,key) {
     await enqueue(async()=>{
       await flushTaps();
       if (!signedIn) return;
-      const result = await send({ type,key,requestId:crypto.randomUUID() });
-      if(type==='buyRoyalChest')return receipt($('buyRoyal'),1);
-      if(type==='buySkinChest')outcome(type,result,key);
-      if(type==='buySkinChest') return receipt($('buyChest'),1);
+      const result = await send({type,count,requestId:crypto.randomUUID()});
+      if(type.startsWith('buy')){
+        if(suffix==='Chest')outcome(type,result);
+        return receipt($('buy'+suffix),count);
+      }
       const skin = skins[result.id];
       $('royalOpen').hidden=!skin.card;
       $('rewardIcon').src=skinSource(skin,'glow');
@@ -727,6 +751,13 @@ async function chestAction(type,key) {
       $('modal').showModal();
       $('wear29').hidden=state.activeSkin===result.id;
       $('wear29').onclick=()=>{$('modal').close();runAction('skin',{key:result.id,equipOnly:true})};
+      if(result.drops){
+        const totals=new Map();
+        for(const drop of result.drops)totals.set(drop.id,(totals.get(drop.id)||0)+1);
+        $('rewardTitle').textContent='Открыто · '+count;
+        $('rewardText').textContent=Array.from(totals,([id,n])=>skins[id].name+' ×'+n).join(' · ');
+        $('wear29').hidden=true;
+      }
       $('closeModal').focus();
       outcome('openSkinChest',result);
     });
@@ -782,11 +813,11 @@ function setup() {
   for (const [key, entry] of Object.entries(cases)) {
     const title = `<img class="case-art" src="assets/${entry.image}" alt="" width="512" height="512"><h3>${entry.name.toUpperCase()}</h3><p>${format(entry.min)}–${format(entry.max)} ${rubyIcon} за сундук</p>`;
     $('caseStore').insertAdjacentHTML('beforeend', `<article class="case">${title}
-      <label class="quantity">Сколько купить<input aria-label="Сколько купить: ${entry.name}" id="buy-count-${key}" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+      ${range32('buy',key,entry.name)}
       <button id="case-buy-${key}"></button></article>`);
     $('caseInventory').insertAdjacentHTML('beforeend', `<article class="case" id="owned-${key}">${title}
       <p class="stock" id="stock-${key}"></p>
-      <label class="quantity">Сколько открыть<input aria-label="Сколько открыть: ${entry.name}" id="open-count-${key}" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+      ${range32('open',key,entry.name)}
       <button id="case-open-${key}">ОТКРЫТЬ ВЫБРАННОЕ</button></article>`);
     $('buy-count-' + key).addEventListener('input', render);
     $('open-count-' + key).addEventListener('input', render);
@@ -799,11 +830,15 @@ function setup() {
     watch.observe(companion);watch.observe($('coinButton'));
   }
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;});
-  $('buyChest').addEventListener('click',()=>!state.unlimited&&heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buySkinChest'));
+  for(const [suffix,kind,name] of [['Chest','Skin','Treasure Chest'],['Royal','Royal','Royal Chest']]){
+    for(const mode of ['buy','open']){
+      const button=$(mode+suffix);
+      button.insertAdjacentHTML('beforebegin',range32(mode,suffix,name));
+      $(mode+'-count-'+suffix).addEventListener('input',render);
+      button.onclick=()=>chestAction(mode+kind+'Chest');
+    }
+  }
   $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+(royalWeights[k]/10).toLocaleString('ru-RU')+'%</strong></figcaption></figure>').join('');
-  $('buyRoyal').onclick=()=>!state.unlimited&&heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buyRoyalChest');
-  $('openRoyal').onclick=()=>chestAction('openRoyalChest');
-  $('openChest').addEventListener('click',()=>chestAction('openSkinChest'));
   $('openAll').addEventListener('click', () => openCases({ ...state.inventory }));
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.tab,.page').forEach(element => {
@@ -862,6 +897,15 @@ function setup() {
     if (!event.target.closest('dialog,#walker,#chatButton')) mine(event);
   });
   $('closeModal').addEventListener('click', () => $('modal').close());
+  for(const step of document.querySelectorAll('.step32')){
+    step.onclick=e=>{
+      const d=Number(e.target.dataset.delta);
+      if(!d)return;
+      const range=step.nextElementSibling;
+      range.value=Number(range.value)+d;
+      render();
+    };
+  }
   $('modal').addEventListener('close', () => $('modal').classList.add('hidden'));
   render();
 }
@@ -1158,15 +1202,15 @@ function drawDress(){
  $('dummyGear').innerHTML=clothesMarkup(look);
  $('dummy').dataset.hat=look[0]?'yes':'no';
  $('closetCount').textContent=Object.keys(state.clothes||{}).length+' / '+closet.length;
- $('dressTitle').textContent=i?i.name:'Пока нет покупок';
+ $('dressTitle').textContent=i?(i.legendary?'Легендарное · ':'')+i.name:'Пока нет покупок';
  $('dressFunds').textContent=i?(have?(equipped?'Надето':'Уже куплено'):'У тебя '+(state.unlimited?'∞':format(state[i.currency]))+' '+unitDress[i.currency]):'Выбери «Все вещи»';
  const btn=$('dressBuy');
  btn.disabled=busyDress||!i;
  btn.textContent=busyDress?'Сохраняю…':!i?'Нет вещей':equipped?'Снять':have?'Надеть':(dressConfirm?'Подтвердить · ':'Купить · ')+costDress(i);
  $('dressCancel').hidden=!dressConfirm;
  $('dressMine').textContent=onlyMine?'Все вещи':'Мои вещи';
- $('dressGrid').innerHTML=closet.filter(j=>j.slot===dressSlot&&(!onlyMine||state.clothes?.[j.key])).map(j=>
- '<button data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(state.outfit?.[dressSlot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
+ $('dressGrid').innerHTML=closet.filter(j=>j.slot===dressSlot&&(!onlyMine||state.clothes?.[j.key])).sort((a,b)=>Number(!!b.legendary)-Number(!!a.legendary)).map(j=>
+ '<button class="'+(j.legendary?'legend32':'')+'" data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(state.outfit?.[dressSlot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
 }
 function setDressTab(open){
  $('dressing').hidden=!open;$('logPane').hidden=open;
@@ -1519,6 +1563,7 @@ function renderCabin(){
     $('pet31').dataset.hat=state.outfit?.[0]?'yes':'no';
   }
   if(!catalog31)return;
+  $('catalog31').classList.toggle('palette32',catalog31==='paint');
   $('catalog31').innerHTML=Object.entries(furnishings).filter(([,v])=>!!v.paint===(catalog31==='paint')).map(([key,v])=>{
     const owned=!v.cost||state.decorOwned?.[key], active=v.paint?(state.shellColor||'lilac')===key:state.decorOn?.[key];
     const text=owned?(active?(v.paint?'Выбран':'Убрать'):(v.paint?'Выбрать':'Включить')):
@@ -1551,7 +1596,12 @@ function animateRoom(now){
   pet.firstElementChild.style.rotate=at(4)+'deg';
   pet.querySelectorAll('.eye').forEach(eye=>eye.style.translate=(rest?0:t>8&&t<13?2:Math.round(Math.sin(t*1.5)))+'px');
   c.clearRect(0,0,256,256);
-  const decor=confirm31?{...state.decorOn,[confirm31]:true}:state.decorOn||{};
+  const decor={...state.decorOn};
+  if(confirm31){
+    const group=furnishings[confirm31].group;
+    if(group)for(const k of Object.keys(decor))if(furnishings[k]?.group===group)delete decor[k];
+    decor[confirm31]=true;
+  }
   const pixel=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)};
   const light=(x,y,r,col)=>{
     const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');
@@ -1566,7 +1616,7 @@ function animateRoom(now){
     const x=Math.floor(78+(i*37%100)+Math.sin(i+t)*3),y=Math.floor(18+(i*29+t*(4+i%6))%88);
     if(y<55||y>59)if(![99,128,156].some(m=>Math.abs(m-x)<2))pixel(x,y,1,1,'#fffaffc9');
   }
-  c.restore();c.globalCompositeOperation='lighter';
+  c.restore();furniture32(decor,pixel,t);c.globalCompositeOperation='lighter';
   light(224,129,44+5*Math.sin(t*8)+3*Math.sin(t*12),'#ff661365');
   for(let i=0;i<13;i++){
     const x=212+i*2,h=Math.round((6+4*Math.sin(t*9+i*1.8)+3*Math.cos(5*t+i))*(1-Math.abs(i-6)*.07));
@@ -1586,4 +1636,98 @@ function animateRoom(now){
       pixel(x-w,y-h+j,w,1,'#b8fcff');pixel(x,y-h+j,w,1,'#5996e8');
     }
   }
+}
+
+// Coordinates use the same 256px grid as the window and fireplace.
+function furniture32(d,p,t){
+ const dark='#30162b',gold='#edaf50',cream='#ffe69c';
+ const oval=(x,y,a,b,col)=>{
+   for(let j=-b;j<=b;j++){
+     const w=Math.round(a*Math.sqrt(1-j*j/(b*b)));
+     p(x-w,y+j,2*w+1,1,col);
+   }
+ };
+ const diamond=(x,y,r,col)=>{
+   for(let i=-r;i<=r;i++){const w=r-Math.abs(i);p(x-w,y+i,2*w+1,1,col)}
+ };
+ const rug=d.rugBlue?['#121e48','#214577','#7dc5e9']:d.rugPine?['#102e32','#1f5d53','#a1d59b']:d.rugLilac?['#361f55','#71477c','#eba7cd']:null;
+ if(rug){
+   const [rim,main,thread]=rug;
+   for(const [a,b,col] of [[122,34,dark],[121,32,rim],[118,31,gold],[116,30,main],[109,27,thread],[107,26,rim],[104,25,main]])oval(128,209,a,b,col);
+   for(let j=-3;j<=3;j++){
+     const x=128+j*25;
+     for(const [radius,col] of [[10,rim],[8,thread],[6,main],[3,gold]])diamond(x,209,radius,col);
+     for(const side of [-1,1])diamond(x,209+side*(15-Math.abs(j)),2,thread);
+   }
+   for(let j=0;j<44;j++){const a=j*Math.PI/22;diamond(128+113*Math.cos(a),209+28*Math.sin(a),1,cream)}
+ }
+ const chair=d.chairWine?['#50162d','#a52d46','#e36462']:d.chairSky?['#182646','#365ba0','#77bee1']:d.chairHoney?['#6e3322','#b8642a','#ffbf65']:null;
+ if(chair){
+   const [shade,base,hi]=chair;
+   for(const x of [13,57]){p(x,152,8,14,dark);p(x+1,153,4,11,'#995637');p(x+1,155,2,7,gold)}
+   oval(32,115,29,16,dark);p(4,113,56,41,dark);
+   oval(32,116,27,15,hi);p(6,115,52,34,base);
+   oval(32,117,24,14,base);p(11,114,42,26,shade);
+   oval(32,117,20,12,hi);p(13,116,38,19,base);
+   oval(32,118,19,11,base);
+   for(let i=0;i<3;i++)for(let j=0;j<2;j++){p(19+i*11,114+j*9,3,3,hi);p(19+i*11,113+j*9,3,3,shade)}
+   p(10,139,56,21,dark);p(12,145,52,12,shade);p(15,137,46,11,base);p(15,137,46,3,hi);
+   p(15,150,46,1,gold);
+   for(const x of [7,56]){
+     p(x,135,15,23,dark);oval(x+7,136,8,7,dark);
+     p(x+2,136,11,19,shade);p(x+3,136,7,16,base);
+     oval(x+7,136,6,5,base);p(x+4,132,7,2,hi);p(x+3,142,2,9,hi);
+     diamond(x+7,136,2,gold);
+   }
+   p(29,124,22,14,shade);p(30,123,20,13,cream);p(31,124,18,11,'#e69d49');
+   diamond(40,129,5,shade);diamond(40,129,2,cream);
+ }
+ if(d.tree){
+   oval(75,153,19,3,'#26132795');p(70,138,10,15,dark);p(72,141,5,11,'#a65526');
+   for(let j=0;j<4;j++){
+     const y=143-j*11,w=22-j*4;
+     for(let k=0;k<22;k++){
+       const a=Math.floor(w*k/21);
+       p(75-a,y-21+k,2*a+1,1,k>17?'#0c3935':'#14604a');
+       p(75-a,y-21+k,a+1,1,k>16?'#1b7652':'#339764');
+       if(k%5===2)p(75-a,y-21+k,a,1,'#6fb967');
+     }
+     for(let q=-2;q<=2;q++){
+       const x=75+q*w*.34,h=y-5-Math.abs(q)*2;
+       diamond(x,h,2,['#ffc040','#f74554','#67e7ff'][(q+2+j)%3]);p(x,h-1,1,1,cream);
+       if(Math.sin(t*3+j+q)>0)p(x+2,h-2,2,2,'#fff4c1');
+     }
+   }
+   diamond(75,89,4,gold);p(74,83,2,12,cream);p(69,88,12,2,cream);
+ }
+ if(d.presents){
+   for(const [x,y,w,col,tie] of [[79,141,17,'#326a91',cream],[89,149,15,'#982343',gold],[70,150,12,'#265b53','#f06858']]){
+     p(x-1,y-1,w+2,w+1,dark);p(x,y,w,w-1,col);p(x-1,y,w+2,3,tie);
+     p(x+w/2-1,y,3,w-1,tie);p(x+2,y-3,4,3,tie);p(x+w-6,y-3,4,3,tie);
+   }
+ }
+ if(d.flowers){
+   for(let i=-2;i<=2;i++){
+     const y=88+Math.abs(i)*3,x=154+i*4;
+     p(x,y,1,100-y,'#72a541');diamond(x+1,y+5,2,'#41733d');diamond(x,y,3,'#eb4651');p(x-1,y-2,2,1,'#ff9591');p(x,y,1,2,gold);
+   }
+   p(145,98,18,3,cream);p(147,101,14,6,'#ba5037');p(148,101,8,5,'#ed8954');p(147,104,14,1,gold);
+ }
+ if(d.books)for(let i=0;i<4;i++){
+   const x=205+i%2*3,y=162-i*5;
+   p(x,y,24,5,['#913b57','#397382','#914723','#64479b'][i]);p(x+4,y+1,19,3,'#ffdb94');p(x+1,y+1,1,3,gold);
+ }
+ if(d.globe){
+   oval(103,96,9,9,'#bbeeff');oval(103,96,8,8,'#336496');oval(103,101,6,2,'#e3faff');
+   diamond(103,97,4,'#194559');p(97,93,2,3,'white');p(102,91,1,1,cream);
+   for(let i=0;i<7;i++)p(98+(i*7)%11,92+(i*3+t*3)%8,1,1,'white');
+   p(96,103,15,4,dark);p(97,103,13,2,gold);
+ }
+ if(d.cat){
+   oval(204,215,23,4,'#170e248c');oval(207,207,18,9,dark);oval(207,207,17,8,'#ca692f');
+   for(let j=0;j<3;j++)p(205+5*j,200+j,2,5,'#793629');
+   diamond(187,202,5,dark);diamond(199,202,5,dark);oval(193,208,11,7,dark);oval(193,208,10,6,'#fda85d');
+   p(186,207,4,1,dark);p(195,207,4,1,dark);p(191,209,3,2,'#833533');
+   oval(212,213,11,3,'#fcaa59');p(202,212,4,3,cream);
+ }
 }

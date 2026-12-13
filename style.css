@@ -42,7 +42,6 @@ nav { display: flex; flex-wrap: wrap; gap: 5px }
 }
 .tab:hover { color: var(--text); background: var(--surface) }
 .tab.active { color: var(--gold); background: #3a2b2c; border-color: #755533; box-shadow: inset 0 -2px #c78841 }
-#ownedCount { font-variant-numeric: tabular-nums }
 .stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 21px 0 }
 .stat {
   --accent: var(--gold); --edge: #8a6339; --shade: #362822;
@@ -269,7 +268,6 @@ h1 { font-size:clamp(1.25rem,6vw,1.85rem); }
   font-size:clamp(.63rem,2.55vw,.78rem); padding:2px; line-height:1.15; text-align:center;
 }
 .dock img { width:28px; height:28px; object-fit:contain; }
-#ownedCount:not(:empty) { position:absolute; top:1px; right:0; padding:2px; background:#402857; border:1px solid var(--line); }
 #toast { bottom:calc(var(--safe-bottom) + 7px); z-index:5; }
 @media(max-height:620px) {
   .coin-area { height:158px; }
@@ -637,3 +635,32 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 #catalog31 small{margin-left:auto;color:#f7ce7b}
 #catalog31 img{width:17px;vertical-align:middle}
 #catalog31 button:disabled{opacity:.75}
+
+.case .quantity{gap:0;display:grid;min-width:0;width:100%;font-size:13px}
+.quantity output{float:right;color:#ffe39a;font-weight:bold}
+.case .quantity input[type=range]{appearance:none;min-height:36px;margin:0;padding:0;border:none;cursor:pointer;touch-action:pan-y;background:linear-gradient(to right,#ffc767 var(--fill,0%),#62496e var(--fill,0%)) center / 100% 5px no-repeat}
+.quantity input::-webkit-slider-thumb{appearance:none;width:20px;height:22px;border:2px solid #fff1bd;background:#d9953e;box-shadow:0 2px #5b3427;border-radius:4px}
+.quantity input::-moz-range-thumb{width:18px;height:20px;background:#d9953e;border:2px solid #fff1bd;border-radius:4px}
+.case.special>div{min-width:0}
+#modal{max-height:85dvh;overflow-y:auto}
+
+/* Anchor each layer at its contact point on the 36px robot. */
+.layer0{transform-origin:32px 19px;transform:translateY(1px) scale(.87,.77)}
+.layer1{transform-origin:32px 43px;transform:translateY(-1px) scale(.77,.63)}
+.layer2{transform-origin:32px 31px;transform:translateY(-1px) scale(.82,.77)}
+.layer3{transform-origin:32px 32px;transform:scale(.88)}
+.layer4{transform:scale(.9)}
+#dressGrid .legend32{background:linear-gradient(145deg,#492a21,#25182e);border:1px solid #ffbf4b;color:#ffe4a0}
+.legend32:before{content:'Легендарное';font-size:10px;letter-spacing:.05em;color:#ffc558}
+#catalog31{max-height:34dvh;overflow:auto;overscroll-behavior:contain;padding-bottom:4px}
+#catalog31.palette32{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#catalog31.palette32 button{flex-direction:column;gap:3px;font-size:12px;padding:6px 1px;margin:0}
+#catalog31.palette32 i{width:72%;height:22px;border-radius:3px}
+#catalog31.palette32 small{margin:auto;font-size:10px}
+#catalog31.palette32 button:disabled{border-color:#ffd271;opacity:1}
+#catalog31.palette32 img{width:12px}
+.step32{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.step32 output{font-size:16px;font-variant-numeric:tabular-nums}
+.case .quantity .step32 button{width:36px;min-height:34px;margin:0;padding:0;background:#372641;color:#ffe2a8;border:1px solid #806087;box-shadow:none;font-size:20px}
+.case .step32 button:disabled{opacity:.45}
+.case .step32 button:enabled:active{background:#70476e}

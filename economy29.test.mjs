@@ -164,3 +164,37 @@ test('cabin purchases validate cost, persist across restarts and do not change p
  assert.equal(change('sparks','equip').coins,10);
  assert.equal(act('other').state.decorOwned,undefined);
 });
+
+test('both special chests charge once, validate batches and award a piece per drop',t=>{
+ const {seed,act,db}=fixture(t);
+ for(const kind of ['Skin','Royal']){
+  const stock=kind==='Skin'?'skinChests':'royalChests',buy='buy'+kind+'Chest',open='open'+kind+'Chest';
+  seed(kind,{...defaults(),hearts:1500});
+  for(const count of [0,-1,1.2,51,null])assert.throws(()=>act(kind,buy,{count}));
+  const pay={count:50,requestId:randomUUID()};
+  for(let i=0;i<2;i++){
+    const {state}=act(kind,buy,pay);
+    assert.equal(state.hearts,0);assert.equal(state[stock],50);
+  }
+  assert.throws(()=>act(kind,buy,{count:1}));
+  assert.throws(()=>act(kind,open,{count:51}));
+  assert.throws(()=>act(kind,open,{count:0}));
+  const request={count:50,requestId:randomUUID()};
+  const first=act(kind,open,request);
+  assert.equal(first.state[stock],0);
+  assert.equal(first.result.drops.length,50);
+  assert.deepEqual(act(kind,open,request).result,first.result);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM pieces WHERE owner=?').get(kind).n,50);
+ }
+});
+test('rug and chair swaps preserve other decor and owned variants',t=>{
+ const {seed,act,restart}=fixture(t);
+ seed('room',{...defaults(),coins:5000});
+ const choose=(key,price)=>act('room','decorate',{key,price,mode:price?'buy':'equip'}).state;
+ choose('tree',1200);choose('rugBlue',700);choose('chairSky',950);choose('rugPine',700);
+ const s=choose('chairWine',950);
+ assert.deepEqual(s.decorOn,{tree:true,rugPine:true,chairWine:true});
+ restart();
+ assert.equal(choose('chairSky').coins,500);
+ assert.deepEqual(choose('rugBlue').decorOn,{tree:true,chairSky:true,rugBlue:true});
+});

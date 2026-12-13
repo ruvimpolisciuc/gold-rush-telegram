@@ -112,7 +112,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=29';
+export {closet,slots} from './closet2.js?v=32';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {
@@ -124,3 +124,23 @@ export const furnishings = {
   gems:{name:'Кристаллы',cost:900},
   aurora:{name:'Северное сияние',cost:1800}
 };
+
+for(const [key,name,paint,edge] of [
+ ['sky','Небо','#367dc7','#9adaff'],['rose','Сакура','#e575ac','#ffd2ed'],
+ ['plum','Слива','#713570','#f89edf'],['ice','Лёд','#96b9ce','#eeffff'],
+ ['night','Графит','#393447','#9389a6'],['jade','Нефрит','#146852','#60e4a2'],
+ ['peach','Персик','#c86b45','#ffbd86'],['lime','Лайм','#6d9c26','#dbff73'],
+ ['ocean','Океан','#284892','#64a9ff'],['flame','Пламя','#cb3723','#ffa759'],
+ ['lemon','Лимон','#d4ad21','#fff68f'],['cocoa','Какао','#714433','#da9e73']
+])furnishings[key]={name,paint,edge,cost:500};
+Object.assign(furnishings,{
+ tree:{name:'Новогодняя ёлка',cost:1200},presents:{name:'Подарки',cost:300},
+ flowers:{name:'Вазон с маками',cost:280},books:{name:'Стопка книг',cost:180},
+ cat:{name:'Спящий кот',cost:850},globe:{name:'Снежный шар',cost:480},
+ rugBlue:{name:'Ковёр «Полночь»',group:'rug',cost:700},
+ rugPine:{name:'Ковёр «Хвоя»',group:'rug',cost:700},
+ rugLilac:{name:'Ковёр «Лаванда»',group:'rug',cost:750},
+ chairWine:{name:'Кресло «Бархат»',group:'chair',cost:950},
+ chairSky:{name:'Кресло «Лазурь»',group:'chair',cost:950},
+ chairHoney:{name:'Кресло «Мёд»',group:'chair',cost:1000}
+});

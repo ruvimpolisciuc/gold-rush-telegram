@@ -162,11 +162,14 @@ function applyAction(player, input, now) {
     }
     case 'buyRoyalChest':
     case 'buySkinChest': {
-      requireThat(free || (state.hearts >= chestPrice), 'Нужно 30 сердец.');
-      if(!free) state.hearts -= chestPrice;
+      const n=count===undefined?1:count;
+      requireThat(isCount(n)&&n<=50,'Выбери от 1 до 50 сундуков.');
+      requireThat(free || state.hearts>=chestPrice*n,'Недостаточно сердец.');
+      if(!free)state.hearts-=chestPrice*n;
       const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
-      state[stock]=(state[stock]||0)+1;
-      return {};
+      state[stock]=(state[stock]||0)+n;
+      requireThat(Number.isSafeInteger(state[stock]),'Слишком много сундуков.');
+      return {count:n};
     }
     case 'decorate': {
       requireThat(Object.hasOwn(furnishings,key),'Предмет не найден.');
@@ -184,7 +187,12 @@ function applyAction(player, input, now) {
         requireThat(!item.cost||Object.hasOwn(state.decorOwned,key),'Сначала купи предмет.');
       }
       if(item.paint) state.shellColor=key;
-      else state.decorOn[key]=input.mode!=='remove';
+      else {
+        if(item.group&&input.mode!=='remove'){
+          for(const [id,v] of Object.entries(furnishings))if(v.group===item.group)delete state.decorOn[id];
+        }
+        state.decorOn[key]=input.mode!=='remove';
+      }
       return {};
     }
     case 'dress': {
@@ -338,7 +346,11 @@ export function createLedger(db, transaction) {
         requireThat(prior.payload === payload, 'Номер операции уже использован.', 409);
         result = JSON.parse(prior.result);
       } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'){
-        result=market.draw(player,now,input.type==='openRoyalChest');
+        const royal=input.type==='openRoyalChest', n=input.count===undefined?1:input.count;
+        requireThat(isCount(n)&&n<=50,'Выбери от 1 до 50 сундуков.');
+        requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
+        const drops=Array.from({length:n},()=>market.draw(player,now,royal));
+        result=n===1?drops[0]:{...drops[0],drops};
       } else if(['market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
       } else {
