@@ -2,9 +2,9 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=studio36";
-import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio36';
-import {createGameApi} from './online.js?v=studio36';
+import {art,clothesMarkup} from "./outfit.js?v=studio37";
+import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio37';
+import {createGameApi} from './online.js?v=studio37';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -278,13 +278,7 @@ function initCollection(){
       if(Math.abs(x-y)<5&&Math.max(x,y)<20)return;
       start.axis=y>x?'y':'x';
     }
-    if(start.axis==='y'){
-      if(e.pointerType==='touch'){
-        const root=document.scrollingElement;
-        root.scrollTop=Math.max(0,Math.min(root.scrollHeight-root.clientHeight,root.scrollTop+(start.lastY??start.y)-e.clientY));
-      }
-      start.lastY=e.clientY;return;
-    }
+    if(start.axis==='y')return; // Native pan-y owns vertical scrolling and momentum.
     start.drag=true;grid.dataset.drag='1';
     if((dx>0&&!skinPage)||(dx<0&&skinPage>=grid.children.length-1))dx*=.17;
     const w=grid.clientWidth;
@@ -295,7 +289,7 @@ function initCollection(){
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
     const move=e.type!=='pointercancel'&&Math.abs(dx)>35&&(start.axis==='x'||(!start.axis&&Math.abs(dx)>Math.abs(dy)));
     const drag=start.drag,vertical=start.axis==='y';start=null;
-    if(vertical)blockUntil=performance.now()+250;
+    if(vertical||e.type==='pointercancel'){lastSkinTap=null;blockUntil=performance.now()+250;}
     if(drag)delete grid.dataset.drag;
     if(move||drag){
       blockUntil=performance.now()+250;
@@ -1650,11 +1644,10 @@ function showCatalog(kind){
 function setupCabin(){
   $('roomGroup').onchange=()=>{confirm31='';$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
-  for(const el of [$('grid25'),$('pieces33')]){
-    el.addEventListener('touchmove',e=>{
-      if(e.cancelable&&(el.id==='grid25'||drag33))e.preventDefault();
-    },{passive:false});
-  }
+  $('pieces33').addEventListener('touchmove',e=>{
+    if(e.cancelable&&drag33)e.preventDefault();
+  },{passive:false});
+  setupWeather37();
   $('wear31').onclick=()=>{confirm31='';renderCabin();openLog()};
   for(const kind of ['paint','decor'])$(kind+'31').onclick=()=>showCatalog(catalog31===kind?'':kind);
   $('catalog31').onclick=async e=>{
@@ -1760,8 +1753,124 @@ function gesture36(seconds){
  const left=frames[j-1]||neutral,right=frames[j]||end;
  return [name,...neutral.map((v,k)=>(left[k]??v)*(1-f)+(right[k]??v)*f)];
 }
+let touch37=-Infinity,fireStart37=-Infinity,fireCycle37='',audio37=null,lastThunder37=-Infinity;
+function setupWeather37(){
+ const pet=$('pet31');
+ const pat=()=>{
+   touch37=performance.now();
+   pet.classList.remove('happy37');void pet.offsetWidth;pet.classList.add('happy37');
+ };
+ pet.onclick=pat;
+ pet.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pat()}};
+ const button=$('audio37');
+ button.onclick=async()=>{
+   try{
+     if(!audio37)audio37=new (window.AudioContext||window.webkitAudioContext)();
+     if(button.getAttribute('aria-pressed')==='true')await audio37.suspend();
+     else await audio37.resume();
+     const on=audio37.state==='running';
+     button.setAttribute('aria-pressed',String(on));button.textContent=on?'Гром · вкл':'Гром · выкл';
+   }catch{toast('Звук недоступен на этом устройстве.')}
+ };
+}
+function thunder37(){
+ const a=audio37;
+ if(!a||a.state!=='running')return;
+ const buffer=a.createBuffer(1,2*a.sampleRate,a.sampleRate),samples=buffer.getChannelData(0);
+ for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
+ const noise=a.createBufferSource(),low=a.createBiquadFilter(),volume=a.createGain(),t=a.currentTime+.35;
+ noise.buffer=buffer;low.type='lowpass';low.frequency.value=185;
+ volume.gain.setValueAtTime(.001,t);volume.gain.linearRampToValueAtTime(.52,t+.12);
+ volume.gain.exponentialRampToValueAtTime(.001,t+1.95);
+ noise.connect(low).connect(volume).connect(a.destination);noise.start(t);
+}
+function weather37(time){
+ const season=Math.floor(time/120)%4,phase=time%60,day=phase/60;
+ const snow=season===3&&phase>=9&&phase<49;
+ const rain=season!==3&&phase>=12&&phase<(season===1?29:39);
+ const storm=rain&&season!==0,bolt=storm&&(phase-12)%9<.33;
+ const sun=Math.sin(day*Math.PI*2);
+ return {time,season,phase,day,sun,snow,rain,storm,bolt,cold:snow||rain||sun<-.12,
+  label:['Весна','Лето','Осень','Зима'][season]+' · '+(Math.abs(sun)<.2?(day>.25&&day<.75?'Закат':'Рассвет'):sun>0?'День':'Ночь')+' · '+(snow?'Снег':storm?'Гроза':rain?'Дождь':'Ясно')};
+}
+function react37(w,now,pet){
+ const note=$('sky37');
+ if(note.textContent!==w.label)note.textContent=w.label;
+ const still=reduceMotion.matches;
+ if(w.bolt&&w.time-lastThunder37>3){lastThunder37=w.time;thunder37()}
+ const fire=!!state.decorOn?.hearth;
+ const cycle=fire&&w.cold?String(Math.floor(w.time/60)):'';
+ if(cycle!==fireCycle37){
+   fireCycle37=cycle;fireStart37=cycle?now:-Infinity;
+ }
+ const dt=(now-fireStart37)/1000;
+ const reach=still?0:Math.max(0,Math.min(1,dt/1.8,(6-dt)/1.8));
+ const run=reach>0&&reach<1;
+ const pos=fire?position33('hearth'):{x:128,y:160};
+ const tap=still||now<touch37||now-touch37>=670?0:Math.sin(Math.PI*(now-touch37)/670);
+ const shake=still?0:w.bolt?Math.sin(now*.07)*1.2:w.snow&&reach===0 ? .32*Math.sin(now*.031):0;
+
+ pet.dataset.weather=w.bolt?'shock':w.snow?'snow':w.rain?'rain':'clear';
+ return {run,reach,dx:(pos.x+(pos.x>128?-30:30))/2.56,dy:Math.min(92,(pos.y+11)/2.56),
+   lean:(pos.x>128?1:-1)*(run?11:dt<2.4?22:5),tap,shake,lit:w.cold&&(still||dt>=2.3)};
+}
+function drawWorld37(c,rect,l,w,weather,aurora){
+ const {time:t,season:s,day,sun,rain,snow,bolt}=weather;
+ const night=sun<0,light=Math.min(1,Math.abs(sun)*2.4);
+ const fade=(a,b,f)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')';
+ const sky=c.createLinearGradient(0,10,0,112);
+ const from=[[75,58,134],[240,126,111],[255,202,134]];
+ const to=night?[[15,18,55],[51,56,112],[135,106,161]]:rain||snow?[[65,82,125],[112,137,166],[209,211,211]]:[[49,129,203],[113,202,238],[255,239,193]];
+ from.forEach((a,i)=>sky.addColorStop(i/2,fade(a,to[i],light)));
+ rect(l,0,w,114,sky);
+ if(night)for(let i=0;i<46;i++)rect(l+i*47%w,17+i*i*13%56,1,1,'rgba(255,253,205,'+light*(.65+.35*Math.sin(t+i))+')');
+ if(aurora&&night)for(let x=l;x<l+w;x++){
+   const y=44+10*Math.sin(x*.078+t*.54)+4*Math.sin(x*.17-t*.4);
+   for(let j=0;j<9;j++)rect(x,y-j*3,1,3,'rgba(73,255,194,'+(.54-j*.06)+')');
+ }
+ const cx=l+8+(w-16)*(day%0.5)*2,cy=76-42*Math.abs(sun);
+ for(let j=-7;j<=7;j++){
+   const a=Math.round(Math.sqrt(49-j*j));rect(cx-a,cy+j,2*a+1,1,night?'#fff5cf':'#ffdf63');
+ }
+ for(let i=0;i<5;i++){
+   const x=l-34+(t*(2+i%3)+37*i)%(w+40),y=25+13*(i%3);
+   const col=rain||snow?'#37466799':night?'#ada6db33':'#fff6ed99';
+   rect(x,y,28,3,col);rect(x+4,y-3,19,3,col);rect(x+11,y-6,8,3,col);
+ }
+ for(let x=l;x<l+w;x++){
+   const y=58+Math.abs(x-106)*.53+Math.sin(x*2)*1.5;
+   rect(x,y,1,66,night?'#625282':'#738bb1');
+   rect(x,y,1,Math.max(0,(s===3?17:8)-Math.abs(x-106)*.4+Math.sin(x)*3),'#d7cfef');
+   rect(x,84+9*Math.cos(x*.082),1,45,night?'#393763':'#445f81');
+ }
+ const palette=[['#407454','#9bd468','#ffb3bf'],['#15584d','#56a85e','#b9db66'],['#8e3732','#ea7839','#ffbf53'],['#27445d','#749aac','#ecfaff']][s];
+ for(let i=0;i<23;i++){
+   const x=l+i*6,h=13+i*13%30;
+   for(let j=0;j<h;j++){
+     const a=Math.floor(j*.18+j%6*.38),sway=Math.sin(t*1.7+i)*1.25*(1-j/h);
+     rect(x-a+sway,114-h+j,a*2+1,1,palette[0]);
+     if(j%6<4)rect(x-a+sway,114-h+j,a+1,1,palette[j%6===2?2:1]);
+   }
+ }
+ if(night)rect(l,55,w,60,'rgba(14,15,58,'+light*.51+')');
+ if(!rain&&!snow&&!night)for(let i=0;i<3;i++){
+   const x=l+(t*8+i*7)%w,y=47+i*3+Math.sin(t+i)*3;
+   rect(x,y,1,1,'#362d51');for(const side of [-1,1])rect(x+side,y+Math.round(Math.sin(6*t+i)),1,1,'#362d51');
+ }
+ if(rain||snow||s===2||s===0)for(let i=0;i<(rain?80:snow?54:10);i++){
+   const y=14+(i*37+t*(rain?94:snow?14:8))%102;
+   const x=l+(w+i*29+Math.sin(t+i)*4+(rain?-y*.23:t*2))%w;
+   if(rain){rect(x,y,1,3,'#d3efff99');rect(x-1,y+3,1,2,'#d3efff66')}
+   else rect(x,y,i%2+1,1,snow?'#faffff':s===2?'#ffb546':'#ffd4e5');
+ }
+ if(bolt&&!reduceMotion.matches){
+   rect(l,0,w,114,'#d4e5ff48');
+   for(let j=0;j<38;j++)rect(138-j*.5+(j%13)*.8,26+j,2,1,'#fffcec');
+ }
+}
+
 function animateRoom(now){
-  if(now-roomFrame<65||reduceMotion.matches&&roomFrame>=0)return;
+  if(roomFrame>=0&&now-roomFrame<(reduceMotion.matches?1000:65))return;
   roomFrame=now;
   const seconds=reduceMotion.matches?0:Math.max(0,(now-roomStart)/1000);
   const t=seconds%54;
@@ -1784,14 +1893,19 @@ function animateRoom(now){
     return pose[n];
   };
   const at=n=>coord(a,n)+(coord(b,n)-coord(a,n))*eased;
-  const moving=a[1]!==b[1],rest=t>=38&&t<48;
+  const weather=weather37(typeof serverTime==='function'?serverTime()/1000:seconds);
+  const reaction=react37(weather,now,pet);
+  const {run,reach,dx,dy,tap}=reaction;
+  const moving=run||(!reach&&a[1]!==b[1]),rest=!reach&&!tap&&t>=38&&t<48;
   const hop=moving?Math.abs(Math.sin(t*10))*1.4:Math.sin(t*2)*.36;
-  pet.dataset.gesture=action;
-  pet.style.left=(at(1)+offset)+'%';pet.style.top=(at(2)-hop-lift)+'%';
-  pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth*.252/36*at(3))+')';
+  pet.dataset.gesture=tap?'pat':run?'run-to-hearth':reach?'warm':weather.bolt?'startled':weather.rain?'watch-rain':action;
+  const mix=(v,target)=>v+(target-v)*reach;
+  pet.style.left=(mix(at(1)+offset,dx)+reaction.shake)+'%';
+  pet.style.top=(mix(at(2)-lift,dy)-hop-3*tap)+'%';
+  pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth*.16/36*mix(.3+.7*at(3),.86))+')';
   pet.dataset.moving=moving?'walk':'idle';pet.dataset.rest=rest?'yes':'no';
-  pet.firstElementChild.style.rotate=(at(4)+angle)+'deg';
-  pet.firstElementChild.style.scale=sx+' '+sy;
+  pet.firstElementChild.style.rotate=(mix(at(4)+angle,reaction.lean)+tap*13)+'deg';
+  pet.firstElementChild.style.scale=(mix(sx,1)+tap*.08)+' '+(mix(sy,1)-tap*.12);
   pet.querySelectorAll('.eye').forEach(eye=>eye.style.translate=(rest?0:gaze|| (t>8&&t<13?2:Math.round(Math.sin(t*1.5))))+'px');
   c.clearRect(0,0,256,256);
   const decor={...state.decorOn};
@@ -1805,8 +1919,8 @@ function animateRoom(now){
     const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');
     pixel(x-r,y-r,r*2,r*2,g);
   };
-  vista34(decor,t);
-  if(decor.hearth){
+  vista34(decor,weather);
+  if(decor.hearth&&(reaction.lit||confirm31==='hearth')){
     const {x,y}=position33('hearth');
     c.save();c.translate(x,y);
     light(0,-23,44+4*Math.sin(t*8),'#ff86333b');
@@ -1910,6 +2024,11 @@ function position33(key){
  }
  const pos={...base,...state.placement?.[key],...(drag33?.key===key?drag33.pos:{})};
  if(art)pos.x=frameX(pos.x);
+ if(pos.shelf!==undefined&&state.decorOn?.hearth&&drag33?.key!==key){
+   const fire=position33('hearth');
+   pos.x=fire.x+(pos.shelf===0?-18:18);pos.y=fire.y-66;
+ }
+ if(drag33?.key===key)pos.shelf=drag33.pos.shelf;
  return pos;
 }
 async function roomAction33(packet){
@@ -1926,7 +2045,7 @@ async function roomAction33(packet){
 function customMenu33(tab){
  const help=$('help33');
  help.textContent=({
-   decor:'Перетаскивай предметы в комнате. Нажми на название для примерки.',
+   decor:'Перетащи вазон, шар, книги или кристаллы на левую или правую сторону каминной полки.',
    paper:'Выбери оттенок и узор стены.',
    rug:'Ковром может стать скин, купленный за сердца.',
    frame:'До трёх скинов из сундуков. Рамки можно двигать по бокам окна.',
@@ -1957,20 +2076,38 @@ function dragSetup33(){
    const d=drag33,b=d.start,f=256/layer.clientWidth;
    const limit=(v,a,z)=>Math.max(a,Math.min(z,Math.round(v)));
    d.pos={x:limit(b.x+(e.clientX-d.x)*f,b.left,b.right),y:limit(b.y+(e.clientY-d.y)*f,b.top,b.bottom)};
+   delete d.pos.shelf;
+   if(state.decorOn?.hearth&&['flowers','books','gems','globe'].includes(d.key)){
+     const fire=position33('hearth'),x=b.x+(e.clientX-d.x)*f,y=b.y+(e.clientY-d.y)*f;
+     if(Math.abs(x-fire.x)<40&&Math.abs(y-fire.y+66)<23){
+       d.pos.shelf=x<fire.x?0:1;d.pos.x=fire.x+(d.pos.shelf?18:-18);d.pos.y=fire.y-66;
+     }
+   }
+   d.node.classList.toggle('snap37',d.pos.shelf!==undefined);
    if(d.key.startsWith('art:'))d.pos.x=frameX(d.pos.x);
    place33(d.node,d.pos);
+   if(d.key==='hearth')for(const child of layer.children){
+     const k=child.dataset.piece;
+     if(state.placement?.[k]?.shelf!==undefined)place33(child,position33(k));
+   }
  };
  layer.onpointercancel=layer.onlostpointercapture=layer.onpointerup=e=>{
    if(!drag33||drag33.id!==e.pointerId)return;
    const {key,pos,start,node}=drag33;
-   drag33=null;node.classList.remove('lifting33');
-   if(e.type==='pointerup'&&(pos.x!==start.x||pos.y!==start.y))roomAction33({type:'moveFurniture',key,x:pos.x,y:pos.y});
-   else place33(node,start);
+   drag33=null;node.classList.remove('lifting33','snap37');
+   if(e.type==='pointerup'&&(pos.x!==start.x||pos.y!==start.y)){
+     layer.dataset.stamp='';
+     roomAction33({type:'moveFurniture',key,x:pos.x,y:pos.y,shelf:pos.shelf});
+   }
+   else {
+     place33(node,start);
+     if(key==='hearth'){layer.dataset.stamp='';paintRoom33()}
+   }
  };
 }
-function place33(node,{x,y}){
+function place33(node,{x,y,shelf}){
  node.style.left=x/2.56+'%';node.style.top=y/2.56+'%';
- node.style.zIndex=node.dataset.piece==='coinRug'||furnishings[node.dataset.piece]?.group==='rug'?1:y;
+ node.style.zIndex=shelf!==undefined?250:node.dataset.piece==='coinRug'||furnishings[node.dataset.piece]?.group==='rug'?1:y;
 }
 function paintRoom33(){
  const layer=$('pieces33'),paper=$('paper33');
@@ -2050,8 +2187,9 @@ function hearth33(c){
 }
 
 // The window is drawn behind the furniture. Clip every outdoor effect to the glass.
-function vista34(d,t){
- const canvas=$('vista34'),stamp=[d.arch,d.cottage,d.panorama,d.aurora?Math.floor(t*8):0,!!d.aurora].join(':');
+function vista34(d,weather){
+ const t=weather.time;
+ const canvas=$('vista34'),stamp=[d.arch,d.cottage,d.panorama,Math.floor(t*12),!!d.aurora].join(':');
  if(canvas._stamp===stamp)return;
  canvas._stamp=stamp;
  const c=canvas.getContext('2d'),w=d.panorama?116:d.arch?70:d.cottage?92:80,l=128-w/2,r=l+w;
@@ -2067,31 +2205,7 @@ function vista34(d,t){
  c.save();c.beginPath();
  for(let x=l;x<r;x++)c.rect(x,top(x),1,114-top(x));
  c.clip();
- const sky=c.createLinearGradient(0,10,0,112);
- ['#191944','#373875','#785799','#f09584'].forEach((v,i)=>sky.addColorStop(i/3,v));
- rect(l,0,w,114,sky);
- for(let i=0;i<46;i++)rect(l+i*47%w,17+i*i*13%56,1,1,'#fffacdca');
- if(d.aurora)for(let x=l;x<r;x++){
-   const y=44+10*Math.sin(x*.078+t*.54)+4*Math.sin(x*.17-t*.4);
-   for(let j=0;j<9;j++)rect(x,y-j*3,1,3,'rgba(73,255,194,'+(.54-j*.06)+')');
-   rect(x,y,1,1,'#bdffe6');
- }
- for(let i=-7;i<=7;i++){
-   const a=Math.round(Math.sqrt(49-i*i));rect(145-a,36+i,a*2+1,1,'#fff2bf');
- }
- for(let x=l;x<r;x++){
-   const y=58+Math.abs(x-106)*.53+Math.sin(x*2)*1.5;
-   rect(x,y,1,66,'#7164a0');rect(x,y,1,Math.max(0,9-Math.abs(x-106)*.4+Math.sin(x)*3),'#d7cfef');
-   rect(x,84+9*Math.cos(x*.082),1,45,'#393763');
- }
- for(let i=0;i<24;i++){
-   const x=l+i*6,h=12+i*13%29;
-   for(let j=0;j<h;j++){
-     const a=Math.floor((j+1)*.18+j%6*.38);
-     rect(x-a,114-h+j,a*2+1,1,'#192740');
-     if(j%6===3)rect(x-a,114-h+j,a+1,1,'#728ab3');
-   }
- }
+ drawWorld37(c,rect,l,w,weather,d.aurora);
  for(let y=0;y<114;y++)rect(l+39-y*.5,y,7,1,'#d5ffff1e');
  const bar=(x,y,a,b)=>{rect(x,y,a,b,'#4b2431');rect(x,y,1,b,'#e69c62');rect(x,y,a,1,'#f7b879')};
  if(d.panorama){bar(l+20,0,3,114);bar(r-23,0,3,114)}

@@ -116,14 +116,14 @@ test('Only the saved developer identity can enter a separate test world',t=>{
  assert.equal(act('dev').state.unlimited,false);
 });
 
-test('302 resets only developer progress once and retires listed pieces',t=>{
+test('370 resets only developer progress once and retires listed pieces',t=>{
  const {db,seed,restart,act}=fixture(t);
  const id='GR-7A65C97213AD45D4';
  const s=defaults();
  Object.assign(s,{marketVersion:1,nickname:'Test',xp:500,coins:12,hearts:2,gems:5,royalChests:3,skinChests:4,clothes:{hat:true}});
  s.levels.epic=8;s.ownedSkins.legendary=true;s.inventory.gold=4;
  seed(id,s);seed('B',s);
- db.exec(`DELETE FROM changes28 WHERE version=302;
+ db.exec(`DELETE FROM changes28 WHERE version=370;
  INSERT INTO pieces VALUES(1,'legendary',1,'${id}','chest',0),(2,'legendary',2,'B','chest',0);
  INSERT INTO lots VALUES(1,1,'${id}',100,0),(2,2,'B',200,0);
  INSERT INTO bids VALUES(1,1,'B',50),(2,2,'${id}',100);
@@ -131,6 +131,8 @@ test('302 resets only developer progress once and retires listed pieces',t=>{
  INSERT INTO sales VALUES(1,2,'legendary',2,'${id}','B',200,40,0)`);
  restart();
  const data=act(id),fresh=data.state;
+ assert.equal(fresh.resetVersion,370);
+ assert.equal(JSON.parse(db.prepare("SELECT state FROM reset370_backup").get().state).xp,500);
  assert.equal(data.playerId,id);assert.equal(data.sunIssued,2);
  assert.ok(fresh.canTest&&!fresh.unlimited);
  for(const [k,v] of Object.entries(defaults()))if(k!=='lastSave')assert.deepEqual(fresh[k],v);
@@ -289,4 +291,23 @@ test('3.5 sell selected, duplicates and last copy with decimal balance',t=>{
  const empty=sell(1,1).state;
  assert.equal(empty.gems,12900.7);assert.deepEqual(empty.frame,[]);assert.equal(empty.activeSkin,'silver');
  assert.throws(()=>sell(1,1));
+});
+test('mantel has two slots, follows fireplace and releases items when removed',t=>{
+ const {act,seed,restart}=fixture(t);
+ seed('home37',{...defaults(),decorOn:{flowers:true,globe:true,books:true,chairWine:true}});
+ const put=(key,shelf)=>act('home37','moveFurniture',{key,shelf});
+ assert.throws(()=>put('flowers',0));
+ act('home37','decorate',{key:'hearth',mode:'equip'});
+ put('flowers',0);put('globe',1);
+ assert.throws(()=>put('books',1));assert.throws(()=>put('books',2));
+ assert.throws(()=>put('chairWine',0));
+ act('home37','moveFurniture',{key:'hearth',x:85,y:180});
+ restart();
+ const saved=act('home37').state.placement;
+ assert.deepEqual(saved,{flowers:{shelf:0},globe:{shelf:1},hearth:{x:85,y:180}});
+ act('home37','moveFurniture',{key:'flowers',x:100,y:170});
+ put('books',0);
+ const after=act('home37','decorate',{key:'hearth',mode:'remove'}).state;
+ assert.deepEqual(after.placement.flowers,{x:100,y:170});
+ assert.equal(after.placement.books,undefined);assert.equal(after.placement.globe,undefined);
 });

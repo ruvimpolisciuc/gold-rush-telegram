@@ -168,7 +168,25 @@ test('diagonal swipes keep the original axis after the threshold',()=>{
  vm.runInContext("let focusSkin='';"+src.slice(src.indexOf('let lastSkinTap='),src.indexOf('let nameConfirmed'))+';initCollection()',ctx);
  const at=(x,y)=>({clientX:x,clientY:y,pointerId:1,pointerType:'touch',isPrimary:true,target:el});
  events.pointerdown(at(120,180));events.pointermove(at(105,155));events.pointermove(at(15,130));events.pointerup(at(15,130));
- assert.equal(root.scrollTop,170);assert.equal(ctx.skinPage,1);
+ assert.equal(root.scrollTop,120);assert.equal(ctx.skinPage,1);
  events.pointerdown(at(120,180));events.pointermove(at(95,168));events.pointermove(at(25,40));events.pointerup(at(25,40));
- assert.equal(root.scrollTop,170);assert.equal(ctx.skinPage,2);
+ assert.equal(root.scrollTop,120);assert.equal(ctx.skinPage,2);
+});
+test('season cycle, thunder, fire route, petting and moving shelf coordinates',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const state={decorOn:{hearth:true},placement:{hearth:{x:120,y:180},flowers:{shelf:0},globe:{shelf:1}}};
+ const ctx=vm.createContext({...rules,state,$:()=>({}),reduceMotion:{matches:false}});
+ vm.runInContext(src.slice(src.indexOf('let touch37='),src.indexOf('function animateRoom('))+src.slice(src.indexOf('let drag33='),src.indexOf('async function roomAction33')),ctx);
+ assert.deepEqual([0,120,240,360,480].map(t=>ctx.weather37(t).season),[0,1,2,3,0]);
+ assert.ok(ctx.weather37(132).bolt&&ctx.weather37(380).snow&&ctx.weather37(20).rain);
+ const pet={dataset:{}},cold=ctx.weather37(380);
+ assert.equal(ctx.react37(cold,100,pet).lit,false);
+ assert.equal(ctx.react37(cold,900,pet).run,true);
+ assert.equal(ctx.react37(cold,2500,pet).lit,true);
+ vm.runInContext('touch37=2500',ctx);
+ assert.ok(ctx.react37(cold,2800,pet).tap>.9);
+ assert.equal(ctx.position33('flowers').x,102);
+ state.placement.hearth.x=160;
+ assert.equal(ctx.position33('globe').x,178);
+ assert.equal(ctx.position33('globe').y,114);
 });

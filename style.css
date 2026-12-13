@@ -672,7 +672,6 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 #loot33 figure img{display:block;width:88%;height:auto;aspect-ratio:1;object-fit:contain;margin:auto}
 #loot33 figcaption{font-size:clamp(9px,2.6vw,12px);overflow-wrap:anywhere;color:var(--rim)}
 #modal:has(#loot33:not([hidden])){width:min(94vw,420px);padding:14px}
-#pet31{pointer-events:none;cursor:default}
 #pet31 *{pointer-events:none}
 #companion #walker,#companion #chatButton{cursor:default}
 #paper33{position:absolute;inset:0 0 44.55%;background-size:26px 26px}
@@ -711,7 +710,7 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 #vista34{position:absolute;inset:0;width:100%;height:56.25%;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(2px 4px 2px #40263c55)}
 .piece33:has(canvas){filter:drop-shadow(1px 2px 0 #371f3044) drop-shadow(3px 5px 3px #331a2d52)}
 .piece33:has(canvas):before{content:"";position:absolute;inset:86% -7% -6%;background:radial-gradient(ellipse,#31122d85,transparent 70%);z-index:-1}
-#grid25,#grid25 *,#pieces33.editing33 .piece33,#pieces33.editing33 .piece33 *{touch-action:none;-webkit-touch-callout:none}
+#pieces33.editing33 .piece33,#pieces33.editing33 .piece33 *{touch-action:none;-webkit-touch-callout:none}
 #full35{flex:0 0 34px;display:grid;place-items:center;height:34px;padding:0;border:1px solid #84618f;border-radius:7px;background:#301e40;color:#ffda80}
 #full35:active{background:#563461}
 #full35 svg{pointer-events:none}
@@ -734,3 +733,13 @@ html,body{overscroll-behavior-y:none}
 #testHint36{grid-column:1/-1;text-align:center;color:#ffdd95;padding:4px}
 #grid25 img,#featured img{-webkit-user-drag:none;pointer-events:none}
 .wearArt image{image-rendering:pixelated}
+/* Vertical momentum belongs to the browser. Only furniture owns both axes. */
+#pet31{pointer-events:auto;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 1px 1px #421e4588)}
+#pieces33.editing33~#pet31{pointer-events:none}
+#pet31[data-weather=shock] .eye{scale:1.35}
+#pet31[data-weather=rain] .mouth{transform:rotate(-12deg)}
+#pet31.happy37::after{content:"";position:absolute;top:-8px;left:17px;width:2px;height:2px;color:#ff587f;box-shadow:-4px 0,0 0,-6px 2px,-4px 2px,-2px 2px,0 2px,2px 2px,-4px 4px,-2px 4px,0 4px,-2px 6px;animation:pat37 .85s steps(12) forwards}
+@keyframes pat37{from{transform:translateY(0)}to{transform:translateY(-14px);opacity:0}}
+#forecast37{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px;color:#ecd9fc;padding:6px 0}
+#audio37{color:#ffdb90;border:1px solid #82648b;background:#291e39;padding:7px;border-radius:6px}
+#pieces33 .piece33.snap37{outline:2px solid #ffda76;filter:drop-shadow(0 0 5px #ffc865)}

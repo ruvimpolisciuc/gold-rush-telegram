@@ -203,6 +203,14 @@ function applyAction(player, input, now) {
       requireThat(typeof key==='string','Выбери предмет.');
       const box=roomBounds(key);
       const enabled=key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
+      if(input.shelf!==undefined){
+        const shelf=input.shelf;
+        requireThat(enabled&&['flowers','globe','books','gems'].includes(key)&&state.decorOn?.hearth&&[0,1].includes(shelf),'Поставь камин и выбери предмет.');
+        state.placement??={};
+        requireThat(!Object.entries(state.placement).some(([k,v])=>k!==key&&state.decorOn[k]&&v.shelf===shelf),'Эта сторона полки занята.');
+        state.placement[key]={shelf};
+        return {};
+      }
       requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom,'Проверь место предмета.');
       state.placement??={};
       requireThat(!key.startsWith('art:')||frameX(x)===x,'По центру окно. Выбери место сбоку.');
@@ -231,6 +239,10 @@ function applyAction(player, input, now) {
           for(const [id,v] of Object.entries(furnishings))if(v.group===item.group)delete state.decorOn[id];
         }
         state.decorOn[key]=input.mode!=='remove';
+        if(input.mode==='remove'){
+          if(state.placement?.[key]?.shelf!==undefined)delete state.placement[key];
+          if(key==='hearth')for(const [k,v] of Object.entries(state.placement||{}))if(v.shelf!==undefined)delete state.placement[k];
+        }
       }
       return {};
     }
@@ -327,11 +339,14 @@ export function createLedger(db, transaction, sandbox=false) {
   const market=createMarket(db,requireThat,id=>decode(byPublic.get(id)),write,unlimited);
   transaction(() => {
     market.upgrade();
-    if (db.prepare('SELECT version FROM changes28 WHERE version=302').get()) return;
-    const row = byPublic.get(developerId);
+    if (db.prepare('SELECT version FROM changes28 WHERE version=370').get()) return;
+    const row = !sandbox && byPublic.get(developerId);
     if (row) {
+      db.exec('CREATE TABLE IF NOT EXISTS reset370_backup (player TEXT PRIMARY KEY,state TEXT,tap TEXT)');
+      db.prepare('INSERT OR IGNORE INTO reset370_backup VALUES(?,?,?)').run(developerId,row.state,row.tap);
+      db.prepare('DELETE FROM operations WHERE telegram_id=?').run(row.telegram_id);
       const now = Date.now();
-      const state = {...defaults(), lastSave:now, resetVersion:302};
+      const state = {...defaults(), lastSave:now, resetVersion:370};
       // Retain sales for counterparties and price charts. Retire serials without reissuing them.
       state.historyAfter = db.prepare('SELECT COALESCE(MAX(id),0) AS n FROM sales').get().n;
       db.prepare('DELETE FROM bids WHERE buyer=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(developerId,developerId);
@@ -341,7 +356,7 @@ export function createLedger(db, transaction, sandbox=false) {
       db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(developerId);
       write({...row,state,tap:{at:now,credit:3,combo:0}});
     }
-    db.prepare('INSERT INTO changes28 VALUES(302)').run();
+    db.prepare('INSERT INTO changes28 VALUES(370)').run();
   });
   function accrue(state, now) {
     const seconds = Math.min(3600, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
