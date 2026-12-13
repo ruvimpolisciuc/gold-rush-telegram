@@ -809,9 +809,9 @@ dialog #toast.show{display:block}
 #pieces33:not(.editing33) .using39{filter:drop-shadow(0 0 5px #ffe493bb)}
 #pieces33:not(.editing33) .animal38.using39{animation:play39 .8s ease-in-out infinite}
 @keyframes play39{50%{margin-top:-3%}}
-.piece33[data-turn="1"]:is(.weave33,[data-piece=tree]){scale:.75 1}
-.piece33[data-turn="2"]:is(.weave33,[data-piece=tree]){scale:-1 1}
-.piece33[data-turn="3"]:is(.weave33,[data-piece=tree]){scale:-.75 1}
+
+
+
 .weave33[data-turn="1"]:before{rotate:90deg}
 .weave33[data-turn="2"]:before{rotate:180deg}
 .weave33[data-turn="3"]:before{rotate:270deg}
@@ -824,3 +824,10 @@ dialog #toast.show{display:block}
 @keyframes shake39{25%{rotate:4deg}75%{rotate:-4deg}}
 #pet31[data-prop=star]:after{translate:12px -28px}
 #pet31 .robotBody:has(.side39) .boot{transform-origin:center top}
+
+.piece33 .fir391{position:absolute;inset:0;transform-origin:50% 100%;pointer-events:none}
+.piece33[data-turn="1"] .fir391{transform:scaleX(.82)}
+.piece33[data-turn="2"] .fir391{transform:scaleX(-1)}
+.piece33[data-turn="3"] .fir391{transform:scaleX(-.82)}
+.piece33.weave33:is([data-turn="1"],[data-turn="3"]){transform:translate(-50%,-100%) scaleX(.8)}
+#pieces33 .piece33 canvas.fire391{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

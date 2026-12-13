@@ -1,1 +1,1 @@
-{"name":"gold-rush-telegram","private":true,"version":"3.9.0","type":"module","engines":{"node":">=24"},"scripts":{"start":"node server.mjs","test":"node --test"}}
+{"name":"gold-rush-telegram","private":true,"version":"3.9.1","type":"module","engines":{"node":">=24"},"scripts":{"start":"node server.mjs","test":"node --test"}}

@@ -191,3 +191,22 @@ test('season cycle, thunder, fire route, petting and moving shelf coordinates',(
  assert.equal(ctx.position33('globe').x,178);
  assert.equal(ctx.position33('globe').y,114);
 });
+
+test('3.9.1: tree mirror stays inside anchored wrapper, fire clipped to hearth',()=>{
+ const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+ assert.doesNotMatch(css,/\.piece33\[data-turn=[^{]+\{scale:/);
+ for(const n of [1,2,3])assert.ok(css.includes('[data-turn="'+n+'"] .fir391{transform:scaleX('));
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const calls=[];
+ const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||((...args)=>calls.push([k,...args]))});
+ const env=vm.createContext({reduceMotion:{matches:false}});
+ vm.runInContext(src.slice(src.indexOf('function flame391(')),env);
+ const canvas={getContext:()=>ctx};
+ env.flame391(canvas,0,false);
+ assert.deepEqual(calls,[['clearRect',0,0,76,80]]);
+ env.flame391(canvas,1,true);
+ const clip=calls.findIndex(c=>c[0]==='clip');
+ assert.ok(clip>0&&clip<calls.findIndex(c=>c[0]==='fillRect'));
+ assert.equal(calls.at(-1)[0],'restore');
+ assert.ok(src.includes("flame.className='fire391';node.appendChild(flame)"));
+});
