@@ -134,3 +134,16 @@ test('eight identical drops each have their own thumbnail, and no pager remains'
  assert.equal(html.match(/<img /g).length,8);
  assert.doesNotMatch(readFileSync(new URL('./index.html',import.meta.url),'utf8'),/id="(prevSkin|nextSkin|pager|pageLabel)"/);
 });
+test('Telegram fullscreen toggles, disables minimize gestures and respects both insets',async()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const events={},style={},full={setAttribute(){},querySelector(){return this}};
+ let locked=false,enter=0,exit=0;
+ const app={platform:'ios',safeAreaInset:{top:45},contentSafeAreaInset:{top:44},isVersionAtLeast:()=>true,
+ disableVerticalSwipes(){locked=true},onEvent(k,f){events[k]=f},expand(){},ready(){},
+ requestFullscreen(){enter++},exitFullscreen(){exit++}};
+ const env=vm.createContext({window:{Telegram:{WebApp:app}},$:()=>full,document:{addEventListener(){},documentElement:{style:{setProperty(k,v){style[k]=v}}}}});
+ vm.runInContext(src.slice(src.indexOf('function setupTelegram()'),src.indexOf('let previous = performance.now()'))+';setupTelegram()',env);
+ assert.ok(locked);assert.equal(style['--telegram-top'],'89px');
+ await full.onclick();assert.equal(enter,1);
+ app.isFullscreen=true;events.fullscreenChanged();await full.onclick();assert.equal(exit,1);
+});

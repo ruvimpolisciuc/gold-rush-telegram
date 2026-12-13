@@ -1,9 +1,9 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
-const format = number => Math.floor(number).toLocaleString('ru-RU');
-import {art,clothesMarkup} from "./outfit.js?v=studio34";
-import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio34';
+const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
+import {art,clothesMarkup} from "./outfit.js?v=studio35";
+import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio35';
 import {createGameApi} from './online.js?v=royal30';
 let state = defaults();
 let toastTimer;
@@ -271,7 +271,15 @@ function initCollection(){
   grid.addEventListener('pointermove',e=>{
     if(!start||start.id!==e.pointerId)return;
     let dx=e.clientX-start.x;
-    if(!start.drag&&Math.abs(dx)<=Math.max(6,Math.abs(e.clientY-start.y)))return;
+    const dy=e.clientY-start.y;
+    if(!start.axis){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
+      start.axis=Math.abs(dy)>Math.abs(dx)*1.9?'y':'x';
+    }
+    if(start.axis==='y'){
+      if(e.pointerType==='touch')window.scrollBy(0,(start.lastY??start.y)-e.clientY);
+      start.lastY=e.clientY;return;
+    }
     start.drag=true;grid.dataset.drag='1';
     if((dx>0&&!skinPage)||(dx<0&&skinPage>=grid.children.length-1))dx*=.17;
     const w=grid.clientWidth;
@@ -280,8 +288,9 @@ function initCollection(){
   const finish=e=>{
     if(!start||start.id!==e.pointerId)return;
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
-    const move=e.type!=='pointercancel'&&Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.15;
-    const drag=start.drag;start=null;
+    const move=e.type!=='pointercancel'&&Math.abs(dx)>35&&(start.axis==='x'||(!start.axis&&Math.abs(dx)>Math.abs(dy)));
+    const drag=start.drag,vertical=start.axis==='y';start=null;
+    if(vertical)blockUntil=performance.now()+250;
     if(drag)delete grid.dataset.drag;
     if(move||drag){
       blockUntil=performance.now()+250;
@@ -308,9 +317,20 @@ function initCollection(){
     const b=e.target.closest('button');if(!b)return;
     if(b.hasAttribute('data-exchange')){
       const key=focusSkin,price=exchange(key),box=$('sell34');
+      const owned=1+extras(key),range=$('sellRange35');
       box.returnValue='';
-      box.querySelector('p').textContent='Продать один '+skins[key].name+' за '+price+' рубинов?'+(extras(key)?'':' Это последняя копия.');
-      box.onclose=()=>{if(box.returnValue==='yes')runAction('exchange',{key,price})};
+      $('saleName35').textContent=skins[key].name+' × '+format(owned);
+      $('quantity35').hidden=owned===1;
+      range.max=owned;range.value=1;
+      const update=()=>{
+        const n=Number(range.value);
+        box.querySelector('p').textContent='Продать '+format(n)+' из '+format(owned)+' за '+format(n*price)+' рубинов? '+(n===owned?'В коллекции не останется копий.':'Останется '+format(owned-n)+'.');
+      };
+      range.oninput=update;
+      $('duplicates35').onclick=()=>{range.value=owned-1;update()};
+      $('all35').onclick=()=>{range.value=owned;update()};
+      update();
+      box.onclose=()=>{if(box.returnValue==='yes')runAction('exchange',{key,price,count:Number(range.value),owned})};
       box.showModal();return;
     }
     if(b.hasAttribute('data-chest'))document.querySelector('[data-tab="cases"]').click();
@@ -319,7 +339,7 @@ function initCollection(){
       if(!state.ownedSkins[focusSkin]){
         const need=[];
         if(!state.unlimited&&chosen.cost>heartPreview.hearts)need.push('сердец '+(chosen.cost-heartPreview.hearts));
-        if(!state.unlimited&&chosen.gems>state.gems)need.push('рубинов '+(chosen.gems-state.gems));
+        if(!state.unlimited&&chosen.gems>state.gems)need.push('рубинов '+format(chosen.gems-state.gems));
         if(need.length)return toast('Не хватает '+need.join(', '));
       }
       if(focusSkin==='dawn'&&!state.ownedSkins.dawn)$('dawn28').showModal();
@@ -964,9 +984,37 @@ function setupTelegram() {
   const app = window.Telegram?.WebApp;
   if (!app || app.platform === 'unknown') return;
   const root = document.documentElement;
+  const full=$('full35');
+  const supports=v=>app.isVersionAtLeast?.(v);
+  if(supports('7.7'))app.disableVerticalSwipes?.();
+  function syncFull(){
+    const on=!!(app.isFullscreen||document.fullscreenElement);
+    full.title=on?'Выйти из полноэкранного режима':'На весь экран';
+    full.setAttribute('aria-label',full.title);
+    full.setAttribute('aria-pressed',String(on));
+    full.querySelector('path').setAttribute('d',on?'M3 9H9V3M15 3V9H21M21 15H15V21M9 21V15H3':'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15');
+    applyInsets();
+  }
+  function fallback(){
+    app.expand();
+    toast('Полный экран недоступен. Попробуй обновить Telegram.');
+  }
+  full.onclick=async()=>{
+    try{
+      if(app.isFullscreen)return app.exitFullscreen();
+      if(document.fullscreenElement)return await document.exitFullscreen();
+      if(supports('8.0')&&app.requestFullscreen)return app.requestFullscreen();
+      if(document.fullscreenEnabled)return await root.requestFullscreen();
+      fallback();
+    }catch{fallback()}
+  };
+  app.onEvent('fullscreenChanged',syncFull);
+  app.onEvent('fullscreenFailed',fallback);
+  document.addEventListener('fullscreenchange',syncFull);
+  syncFull();
   function applyInsets() {
     for (const edge of ['top', 'right', 'bottom', 'left']) {
-      const safe = Math.max(app.safeAreaInset?.[edge] || 0, app.contentSafeAreaInset?.[edge] || 0);
+      const safe = (app.safeAreaInset?.[edge] || 0)+(app.contentSafeAreaInset?.[edge] || 0);
       root.style.setProperty('--telegram-' + edge, safe + 'px');
     }
   }
@@ -1163,7 +1211,8 @@ function runAction(type, details) {
   enqueue(async () => {
     await flushTaps();
     if (!signedIn) return;
-    const result = await send({ type, ...details, requestId:crypto.randomUUID() });
+    const command=type==='exchange'?'exchange35':type==='upgrade'&&upgrades[details.key].stepTenths?'upgrade35':type;
+    const result = await send({ type:command, ...details, requestId:crypto.randomUUID() });
     outcome(type,result,details.key);
     if (type === 'openCases') showReward(result);
     else if (type === 'buyCases') receipt($('case-buy-'+details.key),result.count);
@@ -1292,7 +1341,7 @@ function initDress(){
    const i=itemDress();if(!i)return;
    const mode=state.outfit?.[dressSlot]===i.key?'remove':state.clothes?.[i.key]?'equip':'buy';
    if(mode==='buy'&&!state.unlimited&&i.price>(i.currency==='hearts'?heartPreview:state)[i.currency]){
-     $('dressNote').textContent='Недостаточно '+unitDress[i.currency]+'. Не хватает '+(i.price-(i.currency==='hearts'?heartPreview:state)[i.currency]);return;
+     $('dressNote').textContent='Недостаточно '+unitDress[i.currency]+'. Не хватает '+format(i.price-(i.currency==='hearts'?heartPreview:state)[i.currency]);return;
    }
    if(mode==='buy'&&!dressConfirm){dressConfirm=true;$('dressNote').textContent='Купить и надеть «'+i.name+'»?';drawDress();return}
    busyDress=true;dressConfirm=false;drawDress();
@@ -1575,6 +1624,11 @@ function showCatalog(kind){
 function setupCabin(){
   $('roomGroup').onchange=()=>{confirm31='';$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
+  for(const el of [$('grid25'),$('pieces33')]){
+    el.addEventListener('touchmove',e=>{
+      if(e.cancelable&&(el.id==='grid25'||drag33))e.preventDefault();
+    },{passive:false});
+  }
   $('wear31').onclick=()=>{confirm31='';renderCabin();openLog()};
   for(const kind of ['paint','decor'])$(kind+'31').onclick=()=>showCatalog(catalog31===kind?'':kind);
   $('catalog31').onclick=async e=>{

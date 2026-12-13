@@ -7,10 +7,10 @@ const cases = {
 const upgrades = {
   duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и сердца за касание.', base:150, scale:1, icon:'icon_1_fist' },
   tap: { cap:750, name: 'СИЛЬНЫЙ КЛИК', desc: '+0,05 монеты за нажатие', base: 2, scale: 1.3, icon: 'icon_1_fist' },
-  auto: { cap:1000, name: 'АВТОДОБЫЧА IIWII', desc: '+0,10 монеты в секунду. Кирка меняется с уровнем.', base: 5, scale: 1.35, icon: 'icon_2_robot' },
-  rhythm: { cap:500, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 3, scale: 1.3, icon: 'icon_3_rhythm' },
+  auto: { cap:450, name: 'АВТОДОБЫЧА IIWII', desc: '+0,10 монеты в секунду. Кирка меняется с уровнем.', base: 1, stepTenths: 1, icon: 'icon_2_robot' },
+  rhythm: { cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 1, icon: 'icon_3_rhythm' },
   magnet: { cap:2500, name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
-  epic: { cap:1000, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,25 монеты за нажатие', base: 25, scale: 1.4, icon: 'icon_5_press' }
+  epic: { cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,25 монеты за нажатие', base: 1, stepTenths: 1, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -45,7 +45,8 @@ function levelInfo(state) {
   return { level, remain, need };
 }
 function upgradePrice(state, key) {
-  const { base, scale } = upgrades[key];
+  const { base, scale, stepTenths, cap } = upgrades[key];
+  if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
 }
 const comboWindow = state => 420 + 280 * state.levels.rhythm / (state.levels.rhythm + 8);

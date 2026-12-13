@@ -108,11 +108,12 @@ function applyAction(player, input, now) {
       if(paid){
         requireThat(free || (state.hearts>=200 && state.gems>=2000), 'Нужно 200 сердец и 2 000 рубинов.');
         if(!free) state.hearts-=200;
-        if(!free) state.gems-=2000;
+        if(!free) state.gems=Math.round((state.gems-2000)*10)/10;
       }
       state.nickname=name;
       return {paid};
     }
+    case 'upgrade35':
     case 'upgrade': {
       requireThat(Object.hasOwn(upgrades, key), 'Улучшение не найдено.');
       const price = upgradePrice(state, key);
@@ -125,7 +126,7 @@ function applyAction(player, input, now) {
       }
       requireThat(key!=='magnet'||state.levels.magnet<10,'Достигнут максимум.');
       requireThat(free || (state.gems >= price), 'Недостаточно рубинов.');
-      if(!free) state.gems -= price;
+      if(!free) state.gems=(Math.round(state.gems*10)-Math.round(price*10))/10;
       state.levels[key]++;
       return {};
     }
@@ -156,7 +157,7 @@ function applyAction(player, input, now) {
         }
         state.inventory[kind] -= quantity;
       }
-      state.gems += gems;
+      state.gems = (Math.round(state.gems*10)+gems*10)/10;
       addCoins(state, bonus*100);
       return { total, gems, bonus };
     }
@@ -242,7 +243,7 @@ function applyAction(player, input, now) {
         requireThat(!state.clothes[key],'Уже куплено.');
         requireThat(input.price===price&&input.currency===currency,'Цена изменилась. Обнови игру.');
         requireThat(free || (state[currency]>=price), 'Недостаточно средств.');
-        if(!free) state[currency]-=price;
+        if(!free) state[currency]=Math.round((state[currency]-price)*10)/10;
         state.clothes[key]=true;
       }else{
         requireThat(state.clothes[key] && ['equip','remove'].includes(input.mode),'Предмет недоступен.');
@@ -261,7 +262,7 @@ function applyAction(player, input, now) {
         if(skin.personal){
           requireThat(free || (state.hearts>=skin.cost&&state.gems>=skin.gems), 'Нужно 100 сердец и 1 000 рубинов.');
           if(!free) state.hearts-=skin.cost;
-          if(!free) state.gems-=skin.gems;
+          if(!free) state.gems=Math.round((state.gems-skin.gems)*10)/10;
         }else if (skin.event) requireThat(holidayPhase(now) === 'open', 'Новогодняя раздача сейчас закрыта.');
         else {
           requireThat(!skin.tier, 'Этот облик выпадает из сундука.');
@@ -388,7 +389,7 @@ export function createLedger(db, transaction) {
         requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
         const drops=Array.from({length:n},()=>market.draw(player,now,royal));
         result=n===1?drops[0]:{...drops[0],drops};
-      } else if(['exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
+      } else if(['exchange35','exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
       } else {
         if(input.type==='skin' && skins[input.key]?.tier&&!skins[input.key].personal)

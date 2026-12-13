@@ -711,3 +711,12 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 #vista34{position:absolute;inset:0;width:100%;height:56.25%;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(2px 4px 2px #40263c55)}
 .piece33:has(canvas){filter:drop-shadow(1px 2px 0 #371f3044) drop-shadow(3px 5px 3px #331a2d52)}
 .piece33:has(canvas):before{content:"";position:absolute;inset:86% -7% -6%;background:radial-gradient(ellipse,#31122d85,transparent 70%);z-index:-1}
+#grid25,#grid25 *,#pieces33.editing33 .piece33,#pieces33.editing33 .piece33 *{touch-action:none;-webkit-touch-callout:none}
+#full35{flex:0 0 34px;display:grid;place-items:center;height:34px;padding:0;border:1px solid #84618f;border-radius:7px;background:#301e40;color:#ffda80}
+#full35:active{background:#563461}
+#full35 svg{pointer-events:none}
+#quantity35{margin:15px 0}
+#quantity35 input{width:100%;height:40px;accent-color:#ffca71;touch-action:none}
+#quantity35 div{display:flex;gap:6px}
+#quantity35 button{flex:1;font:inherit;padding:7px 3px;border:1px solid #87698e;color:#ffe3a9;background:#382542}
+@media(max-width:370px){.topbar h1{font-size:12px}.topbar h1 img{width:20px;height:20px}#copyPlayerId{max-width:37%}}

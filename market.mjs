@@ -158,17 +158,25 @@ export function createMarket(db,check,load,write,unlimited){
       run('DELETE FROM bids WHERE lot=?',id);run('DELETE FROM stars WHERE lot=?',id);run('DELETE FROM lots WHERE id=?',id);
     };
     if(i.type==='market')return browse(p,i,now);
-    if(i.type==='exchange'){
+    if(i.type==='exchange'||i.type==='exchange35'){
       const k=i.key,amount=typeof k==='string'&&exchange(k);
       check(amount&&s.ownedSkins[k]&&i.price===amount,'Скин недоступен для продажи.');
-      const item=get('SELECT p.id FROM pieces p LEFT JOIN lots l ON p.id=l.piece WHERE p.owner=? AND p.skin=? AND l.id IS NULL ORDER BY p.id DESC LIMIT 1',me,k);
-      check(item,'Нет свободной копии.');
-      check(Number.isSafeInteger(s.gems+amount),'Превышен баланс.');
-      run('UPDATE pieces SET owner=NULL WHERE id=?',item.id);
-      removeCopy(s,k);
-      if(s.activeSkin===k&&!s.ownedSkins[k])s.activeSkin='silver';
-      s.gems+=amount;
-      return {gems:amount};
+      const count=i.count===undefined?1:i.count,owned=1+(s.extras?.[k]||0);
+      check(Number.isSafeInteger(count)&&count>=1&&count<=owned,'Проверь количество копий.');
+      if(i.owned!==undefined)check(owned===i.owned,'Количество изменилось. Проверь продажу.');
+      const gems=amount*count, balance=Math.round(s.gems*10)+gems*10;
+      check(Number.isSafeInteger(balance),'Превышен баланс.');
+      const freeIds='SELECT p.id FROM pieces p LEFT JOIN lots l ON p.id=l.piece WHERE p.owner=? AND p.skin=? AND l.id IS NULL ORDER BY p.id DESC LIMIT ?';
+      check(get('SELECT COUNT(*) AS n FROM ('+freeIds+')',me,k,count).n===count,'Нет свободных копий.');
+      run('UPDATE pieces SET owner=NULL WHERE id IN ('+freeIds+')',me,k,count);
+      s.extras??={};
+      s.extras[k]=Math.max(0,owned-count-1);
+      if(count===owned){
+        removeCopy(s,k);
+        if(s.activeSkin===k)s.activeSkin='silver';
+      }
+      s.gems=balance/10;
+      return {gems,count};
     }
     if(i.type==='list'){
       check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 0,10 монеты.');

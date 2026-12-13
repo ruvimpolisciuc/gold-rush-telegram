@@ -136,8 +136,8 @@ test('302 resets only developer progress once and retires listed pieces',t=>{
 });
 test('upgrade prices plateau at individual caps',()=>{
  const s=defaults();
- for(const [key,cap] of Object.entries({epic:1000,auto:1000,tap:750,rhythm:500,magnet:2500,duo:150})){
-  s.levels[key]=key==='magnet'?9:100;
+ for(const [key,cap] of Object.entries({epic:450,auto:450,tap:750,rhythm:450,magnet:2500,duo:150})){
+  s.levels[key]=key==='magnet'?9:5000;
   assert.equal(upgradePrice(s,key),cap);
  }
 });
@@ -252,4 +252,32 @@ test('3.4 market migration, exchange prices, retry and ownership',t=>{
  }
  assert.equal(act('a').state.activeSkin,'silver');
  assert.equal(act('a').state.gems,1250);
+});
+test('3.5 exact tenth prices, caps and debit for all three tracks',t=>{
+ const {seed,act}=fixture(t);
+ for(const key of ['auto','epic','rhythm']){
+  const s=defaults();s.gems=3.3;seed(key,s);
+  for(const [level,price] of [[0,1],[1,1.1],[2,1.2],[4489,449.9],[4490,450],[9999,450]]){
+   s.levels[key]=level;assert.equal(upgradePrice(s,key),price);
+  }
+  for(const expected of [2.3,1.2,0])assert.equal(act(key,'upgrade35',{key}).state.gems,expected);
+  assert.throws(()=>act(key,'upgrade35',{key}));
+ }
+});
+test('3.5 sell selected, duplicates and last copy with decimal balance',t=>{
+ const {seed,act,restart,db}=fixture(t);
+ const s=defaults();s.ownedSkins.common=true;s.activeSkin='common';
+ s.gems=0.7;s.extras={common:128};s.frame=['common'];seed('batch',s);
+ const sell=(count,owned,requestId=randomUUID())=>act('batch','exchange35',{count,owned,requestId,key:'common',price:100});
+ for(const n of [0,130,1.2,-1,'3',null])assert.throws(()=>sell(n,129));
+ const id=randomUUID();
+ assert.equal(sell(10,129,id).state.gems,1000.7);restart();
+ assert.equal(sell(10,129,id).state.gems,1000.7);
+ assert.throws(()=>sell(119,129));
+ const last=sell(118,119).state;
+ assert.equal(last.gems,12800.7);assert.equal(last.activeSkin,'common');assert.equal(last.extras.common,0);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM pieces WHERE owner='batch'").get().n,1);
+ const empty=sell(1,1).state;
+ assert.equal(empty.gems,12900.7);assert.deepEqual(empty.frame,[]);assert.equal(empty.activeSkin,'silver');
+ assert.throws(()=>sell(1,1));
 });
