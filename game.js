@@ -3,9 +3,9 @@ import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=studio38";
-import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio38';
-import {createGameApi} from './online.js?v=studio38';
+import {art,clothesMarkup} from "./outfit.js?v=studio39";
+import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio39';
+import {createGameApi} from './online.js?v=studio39';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -1652,6 +1652,7 @@ function setupCabin(){
     if(e.cancelable&&drag33)e.preventDefault();
   },{passive:false});
   setupWeather37();
+  $('comfort39').onclick=()=>toast('Каждые 3 вещи дают уровень. На уровнях 2–5 Иви учится танцевать, загадывать желания, кланяться и кружиться.');
   $('wear31').onclick=()=>{confirm31='';renderCabin();openLog()};
   for(const kind of ['paint','decor'])$(kind+'31').onclick=()=>showCatalog(catalog31===kind?'':kind);
   $('choice38').onclick=e=>{
@@ -1783,16 +1784,10 @@ function setupWeather37(){
  };
  pet.onclick=pat;
  pet.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pat()}};
- const button=$('audio37');
- button.onclick=async()=>{
-   try{
-     if(!audio37)audio37=new (window.AudioContext||window.webkitAudioContext)();
-     if(button.getAttribute('aria-pressed')==='true')await audio37.suspend();
-     else await audio37.resume();
-     const on=audio37.state==='running';
-     button.setAttribute('aria-pressed',String(on));button.textContent=on?'Гром · вкл':'Гром · выкл';
-   }catch{toast('Звук недоступен на этом устройстве.')}
- };
+ document.addEventListener('pointerdown',()=>{
+   if(audio37?.state==='running')return;
+   try{audio37??=new (window.AudioContext||window.webkitAudioContext)();audio37.resume().catch(()=>{})}catch{}
+ },{passive:true});
 }
 function thunder37(){
  const a=audio37;
@@ -1801,7 +1796,7 @@ function thunder37(){
  for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1;
  const noise=a.createBufferSource(),low=a.createBiquadFilter(),volume=a.createGain(),t=a.currentTime+.35;
  noise.buffer=buffer;low.type='lowpass';low.frequency.value=185;
- volume.gain.setValueAtTime(.001,t);volume.gain.linearRampToValueAtTime(.52,t+.12);
+ volume.gain.setValueAtTime(.001,t);volume.gain.linearRampToValueAtTime(.24,t+.12);
  volume.gain.exponentialRampToValueAtTime(.001,t+1.95);
  noise.connect(low).connect(volume).connect(a.destination);noise.start(t);
 }
@@ -1809,7 +1804,7 @@ function weather37(time){
  const season=Math.floor(time/86400)%4,day=time%3600/3600,phase=time%300/5;
  const snow=season===3&&phase>=9&&phase<49;
  const rain=season!==3&&phase>=12&&phase<(season===1?29:39);
- const storm=rain&&season!==0,bolt=storm&&(phase-12)%9<.055;
+ const storm=rain,bolt=storm&&(phase-12)%5<.09;
  const sun=Math.sin(day*Math.PI*2);
  return {time,season,phase,day,sun,snow,rain,storm,bolt,cold:snow||rain||sun<-.12,
   label:['Весна','Лето','Осень','Зима'][season]+' · '+(Math.abs(sun)<.2?(day>.25&&day<.75?'Закат':'Рассвет'):sun>0?'День':'Ночь')+' · '+(snow?'Снег':storm?'Гроза':rain?'Дождь':'Ясно')};
@@ -1949,7 +1944,7 @@ function animateRoom(now){
     animal.style.translate=(Math.max(0,dx)*room.clientWidth/100*Math.sin(seconds*.52))+'px 0';
     canvas.style.transform=Math.cos(seconds*.52)<0?'scaleX(-1)':'';
   }
-  if(decor.hearth&&(reaction.lit||confirm31==='hearth')){
+  if(!state.turns39?.hearth&&decor.hearth&&(reaction.lit||confirm31==='hearth')){
     const {x,y}=position33('hearth');
     c.save();c.translate(x,y);
     light(0,-23,44+4*Math.sin(t*8),'#ff86333b');
@@ -1966,6 +1961,7 @@ function animateRoom(now){
     light(x,y,6,'#bcff5680');pixel(x,y,1,1,'#ebff96');
   }
   c.globalCompositeOperation='source-over';
+  if(room.classList)life39(now,seconds,weather,pet,room,reaction,decor);
 }
 
 function furniture34(d,p){
@@ -2074,10 +2070,10 @@ async function roomAction33(packet){
 function customMenu33(tab){
  const help=$('help33');
  help.textContent=({
-   decor:'Двигай мебель пальцем. Мелочи можно ставить на камин.',
-   paper:'Выбери оттенок и узор стены.',
+   decor:'Тяни, чтобы двигать. Коснись мебели, чтобы повернуть.',
+   window:'Перетащи окно на стене.',paper:'Выбери оттенок и узор стены.',
    rug:'Ковром может стать скин, купленный за сердца.',
-   frame:'До трёх скинов из сундуков. Рамки можно двигать по бокам окна.',
+   frame:'Две картины из сундуков. Перетаскивай их вдоль стены.',
    ornaments:'Выбери до шести монет для ёлки. Нажми ещё раз, чтобы снять.'
  })[tab]||'';
  if(['decor','paint','floor','window','pet38'].includes(tab))return '';
@@ -2104,6 +2100,8 @@ function dragSetup33(){
    if(!drag33||drag33.id!==e.pointerId)return;
    const d=drag33,b=d.start,f=256/layer.clientWidth;
    const limit=(v,a,z)=>Math.max(a,Math.min(z,Math.round(v)));
+   if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
+   d.moved=true;
    d.pos={x:limit(b.x+(e.clientX-d.x)*f,b.left,b.right),y:limit(b.y+(e.clientY-d.y)*f,b.top,b.bottom)};
    delete d.pos.shelf;
    if(state.decorOn?.hearth&&['flowers','books','gems','globe'].includes(d.key)){
@@ -2114,6 +2112,12 @@ function dragSetup33(){
    }
    d.node.classList.toggle('snap37',d.pos.shelf!==undefined);
    if(d.key.startsWith('art:'))d.pos.x=frameX(d.pos.x);
+   const center=d.key==='view39'?d.pos.x:position33('view39').x;
+   const clearance=state.decorOn?.panorama?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
+   if(d.key==='view39'&&(state.frame||[]).some(k=>Math.abs(position33('art:'+k).x-center)<clearance)){
+     d.pos.x=b.x;
+   }
+   if(d.key.startsWith('art:')&&Math.abs(d.pos.x-center)<clearance)d.pos.x=b.x;
    place33(d.node,d.pos);
    if(d.key==='hearth')for(const child of layer.children){
      const k=child.dataset.piece;
@@ -2122,8 +2126,11 @@ function dragSetup33(){
  };
  layer.onpointercancel=layer.onlostpointercapture=layer.onpointerup=e=>{
    if(!drag33||drag33.id!==e.pointerId)return;
-   const {key,pos,start,node}=drag33;
+   const {key,pos,start,node,moved}=drag33;
    drag33=null;node.classList.remove('lifting33','snap37');
+   if(e.type==='pointerup'&&!moved&&furnishings[key]&&furnishings[key].group!=='pet38'){
+     roomAction33({type:'turn39',key});return;
+   }
    if(e.type==='pointerup'&&(pos.x!==start.x||pos.y!==start.y)){
      layer.dataset.stamp='';
      roomAction33({type:'moveFurniture',key,x:pos.x,y:pos.y,shelf:pos.shelf});
@@ -2135,6 +2142,9 @@ function dragSetup33(){
  };
 }
 function place33(node,{x,y,shelf}){
+ if(node.dataset.piece==='view39'){
+   $('vista34').style.transform='translate('+((x-128)/2.56)+'%,'+((y-128)/1.44)+'%)';
+ }
  node.style.left=x/2.56+'%';node.style.top=y/2.56+'%';
  node.style.zIndex=shelf!==undefined?250:node.dataset.piece==='coinRug'||furnishings[node.dataset.piece]?.group==='rug'?1:y;
 }
@@ -2154,16 +2164,21 @@ function paintRoom33(){
  $('floor38').className=Object.keys(on).find(k=>on[k]&&furnishings[k]?.group==='floor')||'';
  const keys=Object.keys(on).filter(k=>on[k]&&roomBounds(k));
  if(state.coinRug&&state.ownedSkins[state.coinRug]&&!keys.some(k=>furnishings[k]?.group==='rug'))keys.push('coinRug');
- for(const id of state.frame||[])if(state.ownedSkins[id])keys.push('art:'+id);
- const stamp=JSON.stringify([keys,state.placement,state.coinRug,state.ornaments]);
+ for(const id of (state.frame||[]).slice(0,2))if(state.ownedSkins[id])keys.push('art:'+id);
+ const stamp=JSON.stringify([keys,state.turns39,on.arch,on.panorama,on.cottage,state.placement,state.coinRug,state.ornaments]);
  if(layer.dataset.stamp===stamp)return;
  layer.dataset.stamp=stamp;
  layer.replaceChildren();
+ const windowNode=document.createElement('div');
+ windowNode.dataset.piece='view39';windowNode.className='piece33 view39';
+ windowNode.style.width=(on.panorama?128:on.arch?82:on.cottage?104:92)/2.56+'%';windowNode.style.height='46%';
+ place33(windowNode,position33('view39'));windowNode.style.zIndex='0';layer.appendChild(windowNode);
  for(const key of keys){
    const box=position33(key),node=document.createElement('div');
    node.dataset.piece=key;node.className='piece33';place33(node,box);
    node.style.width=box.w/2.56+'%';node.style.height=box.h/2.56+'%';
    layer.appendChild(node);
+   node.dataset.turn=String(state.turns39?.[key]||0);
    if(key==='tree'){
      node.innerHTML='<img src="assets/fir33.webp" alt="Ёлка">'+(state.ornaments||[]).map((id,i)=>{
        const [x,y]=[[51,25],[39,43],[63,49],[28,65],[54,72],[75,68]][i];
@@ -2178,6 +2193,7 @@ function paintRoom33(){
    }else{
      if(furnishings[key].group==='pet38')node.classList.add('animal38');
      sprite38(node,key,box);
+     if(state.turns39?.[key])sideView39(node,key,state.turns39[key],box);
    }
  }
 }
@@ -2290,4 +2306,117 @@ function sprite38(node,key,box){
        }
      }else furniture34({[key]:true},p);
      finish34(canvas,ctx,key);
+}
+
+function sideView39(node,key,turn,box){
+ const canvas=node.firstElementChild,c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ const chair=furnishings[key].group==='chair',bed=key==='bed38',fire=key==='hearth',shelf=key==='shelf38';
+ if(turn===3)canvas.style.transform='scaleX(-1)';
+ if(!(chair||bed||fire||shelf)){
+   canvas.style.width=turn===2?'100%':'79%';canvas.style.margin='auto';
+   if(turn===2)canvas.style.transform='scaleX(-1)';
+   canvas.style.filter=turn===2?'brightness(.78)':'drop-shadow(-3px 1px #38182f88)';
+   return;
+ }
+ c.save();c.scale(w/80,h/64);c.clearRect(0,0,80,64);
+ const back=turn===2;
+ function block(x,y,a,b,col){
+   c.fillStyle='#351d30';c.fillRect(x,y,a,b);
+   c.fillStyle=col;c.fillRect(x+1,y+1,a-2,b-2);
+   c.fillStyle='#fff0ac66';c.fillRect(x+2,y+1,a-4,2);
+   c.fillStyle='#2d0f3166';c.fillRect(x+2,y+b-5,a-3,4);
+ }
+ if(fire||shelf){
+   const x=back?5:21,a=80-2*x;
+   block(x,6,a,54,fire?'#9c5842':'#8d492f');
+   for(let y=9;y<55;y+=7){
+     block(x+2,y,a-4,7,fire?'#bd7653':'#a65f43');
+     if(fire)block(x+(y%2?.32:.62)*a,y,2,7,'#663237');
+   }
+   block(x-4,2,a+8,7,'#d28a55');block(x-3,56,a+6,7,'#995338');
+ }else{
+   const cloth=bed?'#8266bd':key==='chairSky'?'#487ab2':key==='chairHoney'?'#dc9045':'#a43156';
+   for(const x of [10,62])block(x,50,8,14,'#895234');
+   block(6,32,68,24,cloth);block(10,29,60,10,bed?'#decff5':cloth);
+   if(!back&&bed)block(12,20,21,10,'#fff2de');
+   if(!back&&!bed)block(14,23,58,22,cloth);
+   block(5,5,back?70:15,51,bed?'#97523c':cloth);
+   if(back)for(let x=14;x<72;x+=12)block(x,12,5,36,bed?'#cb8250':cloth);
+   if(!back&&bed)block(65,24,10,32,'#97523c');
+ }
+ c.restore();
+}
+
+let routine39;
+function life39(now,t,w,pet,room,reaction,d){
+ const active=Object.keys(d).filter(k=>d[k]&&roomBounds(k));
+ const bed=d.bed38,night=w.sun<0,still=reduceMotion.matches;
+ const companion=active.find(k=>furnishings[k]?.group==='pet38');
+ const group=k=>furnishings[k]?.group;
+ const points=active.length+(state.frame?.length||0)+Object.values(state.outfit||{}).filter(Boolean).length+Number(!!state.coinRug);
+ const rank=1+Math.floor(points/3);
+ const comfort=$('comfort39'),mood=$('mood39');
+ const label='Уют '+rank+' · '+points%3+'/3';
+ if(comfort.textContent!==label){comfort.textContent=label;comfort.title='Три вещи дают уровень. Награды — танец, звёзды, поклон и вращение'}
+ if(!routine39||routine39.start!==roomStart||routine39.night!==night){
+   routine39={start:roomStart,night,since:now,x:routine39?.x??128,y:routine39?.y??200,last:now};
+ }
+ const r=routine39,dt=Math.min(.12,Math.max(0,(now-r.last)/1000));r.last=now;
+ const age=(now-r.since)/1000,cycle=Math.floor(age/12);
+ const tasks=[...active,...(state.frame||[]).map(k=>'art:'+k),...(state.coinRug?['coinRug']:[]),'view39','meal','idle'];
+ if(companion)tasks.unshift(companion);
+ if(d.books||d.shelf38)tasks.splice(1,0,d.books?'books':'shelf38');
+ tasks.splice(2,0,'meal');
+ if(rank>=2)tasks.splice(3,0,'dance');
+ if(rank>=3)tasks.splice(4,0,'stars');
+ if(rank>=4)tasks.splice(5,0,'bow');
+ if(rank>=5)tasks.splice(6,0,'spin');
+ const sleep=night&&bed;
+ if(!sleep)r.darkAt=null;
+ else if(!r.darkAt&&(!d.lamp38||age>6||Math.hypot(r.x-position33('lamp38').x,r.y-position33('lamp38').y)<42))r.darkAt=now+850;
+ const change=sleep&&r.darkAt&&now>=r.darkAt;
+ let k=sleep?(!change&&d.lamp38?'lamp38':'bed38'):tasks[cycle%tasks.length];
+ if(!sleep&&reaction.reach>0)k='hearth';
+ let action=({view39:'Смотрит в окно',bed38:'Отдыхает',shelf38:'Читает',books:'Читает',lamp38:'Проверяет свет',hearth:'Греется',flowers:'Поливает цветы',globe:'Встряхивает шар',gems:'Изучает кристаллы',tree:'Украшает ёлку',presents:'Проверяет подарки',meal:'Перекусывает',dance:'Танцует',bow:'Кланяется',spin:'Кружится',stars:'Загадывает желание',idle:'Гуляет'})[k]||
+ (k===companion?'Играет с питомцем':group(k)==='chair'?'Сидит в кресле':k.startsWith('art:')?'Любуется картиной':'Отдыхает на ковре');
+ const target=roomBounds(k)?position33(k):{x:128,y:202};
+ if(k===companion&&room.clientWidth){
+   const animal=room.querySelector('.animal38');
+   if(animal)target.x+=(parseFloat(animal.style.translate)||0)*256/room.clientWidth;
+ }
+ let x=target.x,y=target.y;
+ if(k===companion)x+=x>128?-34:34;
+ else if(group(k)==='chair')y-=23;
+ else if(k==='bed38'){y-=19;x+=3}
+ else if(k==='coinRug'||group(k)==='rug')y-=24;
+ else if(k==='view39'||k.startsWith('art:'))y=164;
+ else if(active.includes(k)){x+=x>128?-26:26;y+=9}
+ x=Math.max(22,Math.min(234,x));y=Math.max(130,Math.min(244,y));
+ const distance=Math.hypot(x-r.x,y-r.y),step=still?1:Math.min(1,dt*49/Math.max(.1,distance));
+ r.x+=(x-r.x)*step;r.y+=(y-r.y)*step;
+ const walking=!still&&distance>2,asleep=change&&!walking&&now-r.darkAt>1000;
+ const fun=!walking&&!sleep&&!still,reading=fun&&(k==='books'||k==='shelf38');
+ const playing=fun&&k===companion;
+ const pose=gesture36(t)||['idle',0,0,0,1,1,0];
+ const bob=still||asleep?0:walking?Math.abs(Math.sin(t*10))*1.6:playing||k==='dance'?Math.abs(Math.sin(t*5))*5:Math.sin(t*2)*.55;
+ const tap=reaction.tap;
+ pet.style.left=r.x/2.56+'%';pet.style.top=(r.y-bob-6*tap)/2.56+'%';
+ pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth/256*(.73+r.y*.0009))+')';
+ pet.dataset.rest=asleep?'yes':'no';pet.dataset.moving=walking?'walk':'idle';
+ pet.dataset.pj=change?'yes':'no';
+ const body=pet.firstElementChild;
+ body.style.rotate=((asleep?-75:fun&&k==='bow'?20*Math.abs(Math.sin(t*2)):fun&&k==='dance'?Math.sin(t*6)*15:walking?Math.sign(x-r.x)*5:reading?6:k==='idle'?pose[3]:0)+tap*12)+'deg';
+ body.style.scale=(1+.08*tap)+' '+(1-.12*tap);
+ body.style.transform='perspective(140px) rotateY('+ (walking?Math.sign(x-r.x)*26:fun&&k==='spin'?t*90:asleep?0:still?0:Math.sin(t*1.35)*9)+'deg) rotateX(-7deg)';
+ if(sleep)action=asleep?'Спит':change?'В пижаме · пора спать':'Выключает свет';
+ if(playing)pet.style.setProperty('--play39',target.x>x?'34px':'-34px');
+ const status=tap?'Рад тебе':action;
+ if(mood.textContent!==status)mood.textContent=status;
+ room.classList.toggle('dim39',!!(change||night&&!bed));
+ room.classList.toggle('flash39',night&&w.bolt&&!still);
+ const node=room.querySelector('[data-piece="'+k+'"]');
+ if(r.focus!==node){r.focus?.classList.remove('using39');r.focus=node}
+ node?.classList.toggle('using39',fun);
+ const prop=reading?'book':playing?'ball':fun&&k==='meal'?'apple':fun&&k==='flowers'?'drops':fun&&['stars','tree','presents','gems','globe'].includes(k)?'star':'';
+ pet.dataset.prop=prop;
 }

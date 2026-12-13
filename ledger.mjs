@@ -192,17 +192,31 @@ function applyAction(player, input, now) {
         const items=state[slot]??=[];
         if(items.includes(key))state[slot]=items.filter(k=>k!==key);
         else{
-          requireThat(items.length<(slot==='frame'?3:6),'Сначала сними одно украшение.');
+          requireThat(items.length<(slot==='frame'?2:6),'Сначала сними одно украшение.');
+          if(slot==='frame'){
+            state.placement??={};
+            const used=items.map(id=>state.placement['art:'+id]?.x??32);
+            const x=used.some(x=>x<128)?224:32;
+            const center=state.placement.view39?.x??128;
+            requireThat(Math.abs(center-x)>= (state.decorOn?.panorama?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69),'Сдвинь окно, чтобы освободить стену.');
+            state.placement['art:'+key]={x,y:66};
+          }
           items.push(key);
         }
       }
+      return {};
+    }
+    case 'turn39': {
+      requireThat(typeof key==='string'&&Object.hasOwn(furnishings,key)&&roomBounds(key)&&state.decorOn?.[key]&&furnishings[key].group!=='pet38','Выбери установленную мебель.');
+      state.turns39??={};
+      state.turns39[key]=((state.turns39[key]||0)+1)%4;
       return {};
     }
     case 'moveFurniture': {
       const {x,y}=input;
       requireThat(typeof key==='string','Выбери предмет.');
       const box=roomBounds(key);
-      const enabled=key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
+      const enabled=key==='view39'?true:key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
       if(input.shelf!==undefined){
         const shelf=input.shelf;
         requireThat(enabled&&['flowers','globe','books','gems'].includes(key)&&state.decorOn?.hearth&&[0,1].includes(shelf),'Поставь камин и выбери предмет.');
@@ -214,6 +228,12 @@ function applyAction(player, input, now) {
       requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom,'Проверь место предмета.');
       state.placement??={};
       requireThat(!key.startsWith('art:')||frameX(x)===x,'По центру окно. Выбери место сбоку.');
+      if(key==='view39'||key.startsWith('art:')){
+        const center=key==='view39'?x:state.placement.view39?.x??128;
+        const gap=state.decorOn?.panorama?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
+        const frames=key==='view39'?(state.frame||[]).map((id,i)=>state.placement['art:'+id]?.x??(i?224:32)):[x];
+        requireThat(frames.every(v=>Math.abs(v-center)>=gap),'Здесь картина. Сдвинь её или окно.');
+      }
       state.placement[key]={x,y};
       return {};
     }
@@ -231,6 +251,13 @@ function applyAction(player, input, now) {
       }else{
         requireThat(input.mode==='equip'||(input.mode==='remove'&&!item.paint),'Неверное действие.');
         requireThat(!item.cost||Object.hasOwn(state.decorOwned,key),'Сначала купи предмет.');
+      }
+      if(item.group==='window'&&state.frame?.length){
+        const gap=input.mode==='remove'?69:key==='panorama'?87:key==='arch'?64:75;
+        const center=state.placement?.view39?.x??128;
+        if(state.frame.some((id,i)=>Math.abs((state.placement?.['art:'+id]?.x??(i?224:32))-center)<gap)){
+          state.placement??={};state.placement.view39={x:128,y:state.placement.view39?.y??128};
+        }
       }
       if(item.paint) state.shellColor=key;
       else {
@@ -373,7 +400,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (state.economy===29 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && (!state.levels.auto || now - state.lastSave < 1000))
+        if (!(state.frame?.length>2) && state.economy===29 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && (!state.levels.auto || now - state.lastSave < 1000))
           return { sunIssued:market.supply('legendary'),playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }
@@ -389,6 +416,7 @@ export function createLedger(db, transaction, sandbox=false) {
       }
       const player = decode(row);
       player.state.ownedSkins.luck = true;
+      if(player.state.frame?.length>2)player.state.frame=player.state.frame.slice(0,2);
       market.migrate(player);
       player.state.heartCursor ||= randomInt(1, 4294967296);
       const before = player.state.coins*100+player.state.cents;

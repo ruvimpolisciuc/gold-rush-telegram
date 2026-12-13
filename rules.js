@@ -174,6 +174,7 @@ const furnitureBoxes={
  rug:[128,232,156,63],art:[32,85,46,54]
 };
 export function roomBounds(key){
+ if(key==='view39')return {x:128,y:128,w:128,h:120,left:66,right:190,top:123,bottom:137};
  const group=key.startsWith('art:')?'art':key==='coinRug'?'rug':furnishings[key]?.group||key;
  if(!Object.hasOwn(furnitureBoxes,group))return null;
  const [x,y,w,h]=furnitureBoxes[group],wall=group==='art';
