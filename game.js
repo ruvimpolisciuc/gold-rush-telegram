@@ -273,8 +273,8 @@ function initCollection(){
       const chosen=skins[focusSkin];
       if(!state.ownedSkins[focusSkin]){
         const need=[];
-        if(chosen.cost>heartPreview.hearts)need.push('сердец '+(chosen.cost-heartPreview.hearts));
-        if(chosen.gems>state.gems)need.push('рубинов '+(chosen.gems-state.gems));
+        if(!state.unlimited&&chosen.cost>heartPreview.hearts)need.push('сердец '+(chosen.cost-heartPreview.hearts));
+        if(!state.unlimited&&chosen.gems>state.gems)need.push('рубинов '+(chosen.gems-state.gems));
         if(need.length)return toast('Не хватает '+need.join(', '));
       }
       if(focusSkin==='dawn'&&!state.ownedSkins.dawn)$('dawn28').showModal();
@@ -311,7 +311,7 @@ function initName(){
     }
     if(nameBefore&&!nameConfirmed){
       nameConfirmed=true;
-      $('nameStatus').textContent='Стать «'+name+'»? Спишутся обе валюты.';
+      $('nameStatus').textContent='Стать «'+name+'»?'+(state.unlimited?'':' Спишутся обе валюты.');
       $('saveName').textContent='Подтвердить списание';return;
     }
     const request={type:'nickname',name,previous:nameBefore,confirm:nameConfirmed,requestId:crypto.randomUUID()};
@@ -331,6 +331,11 @@ function refreshHearts() {
 }
 function paintHearts() {
   const total = heartPreview?.hearts ?? state.hearts;
+  if(state.unlimited){
+    $('hearts').textContent=$('skinHearts').textContent='∞';
+    $('heartStock').textContent='Сердец в наличии · ∞';
+    return;
+  }
   $('hearts').textContent = $('skinHearts').textContent = format(total);
   $('heartStock').textContent = 'Сердец в наличии · '+format(total);
 }
@@ -339,7 +344,7 @@ function render() {
   paintOutfit();
   if($('chat26').open&&!$('dressing').hidden&&!busyDress)drawDress();
   paintBalance();
-  $('gems').textContent = format(state.gems);
+  $('gems').textContent = state.unlimited?'∞':format(state.gems);
   $('power').textContent = '+' + money26(clickPower(state));
   $('autoRate').textContent = money26(state.levels.auto*2) + ' / сек';
   paintXP();
@@ -439,6 +444,7 @@ function awake(now){
 function heartReaction(now){
   const total=heartPreview.hearts;
   companion.dataset.pulse=String(1+Number(companion.dataset.pulse||0)%2);
+  if(state.unlimited)return;
   if(total%chestPrice===0) say('ready',['Сундук скинов уже по карману!'],'excited',4);
   else if(now-lastHeart>15000){
     lastHeart=now;
@@ -455,11 +461,11 @@ function visit(tab){
   const cheap=Object.keys(upgrades).filter(k=>k!=="duo"&&(k!=="magnet"||state.levels.magnet<10)).sort((a,b)=>upgradePrice(state,a)-upgradePrice(state,b))[0];
   const missing=upgradePrice(state,cheap)-state.gems;
   const tips={
-    cases:total<chestPrice?'До сундука обликов осталось сердец: '+(chestPrice-total)+'.':'Хватит на сундуки обликов: '+Math.floor(total/chestPrice)+'.',
+    cases:state.unlimited?'Сердца ∞':total<chestPrice?'До сундука обликов осталось сердец: '+(chestPrice-total)+'.':'Хватит на сундуки обликов: '+Math.floor(total/chestPrice)+'.',
     owned:owned?'Сундуки обликов ждут отдельно. Их у нас '+owned+'.':stock?'Я насчитал сундуков: '+stock+'.':'Всё открыто. Даже крошек не осталось.',
     skins:extra?'Лишних копий: '+extra+'. Первую я берегу.':'Сейчас на монете «'+skins[state.activeSkin].name+'».',
     market:'С каждой продажи ты получишь 80% с округлением до копейки.',
-    shop:missing>0?'До ближайшего улучшения не хватает рубинов: '+format(missing)+'.':'Рубинов хватит на «'+upgrades[cheap].name+'».'
+    shop:state.unlimited?'Рубины ∞':missing>0?'До ближайшего улучшения не хватает рубинов: '+format(missing)+'.':'Рубинов хватит на «'+upgrades[cheap].name+'».'
   };
   if(tips[tab]) companionMessage('calm',tips[tab],4300,performance.now(),2);
   else {until=0;companionLine.textContent='';}
@@ -683,11 +689,11 @@ function receipt(button,n){
 }
 function buyUpgrade(key) {
   const missing=upgradePrice(state,key)-(key==='duo'?heartPreview.hearts:state.gems);
-  if(missing>0)return toast('Недостаточно '+(key==='duo'?'сердец':'рубинов')+'. Не хватает '+format(missing));
+  if(!state.unlimited&&missing>0)return toast('Недостаточно '+(key==='duo'?'сердец':'рубинов')+'. Не хватает '+format(missing));
   runAction('upgrade', { key }); }
 function buyCases(key) {
   const missing=quantity($('buy-count-'+key))*cases[key].cost*100-projectedBalance();
-  if(missing>0)return toast('Недостаточно монет. Не хватает '+money26(missing));
+  if(!state.unlimited&&missing>0)return toast('Недостаточно монет. Не хватает '+money26(missing));
   runAction('buyCases', { key, count: quantity($('buy-count-' + key)) }); }
 function openCases(counts) { runAction('openCases', { counts }); }
 let chestBusy = false;
@@ -786,9 +792,9 @@ function setup() {
     watch.observe(companion);watch.observe($('coinButton'));
   }
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;});
-  $('buyChest').addEventListener('click',()=>heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buySkinChest'));
+  $('buyChest').addEventListener('click',()=>!state.unlimited&&heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buySkinChest'));
   $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'</figcaption></figure>').join('');
-  $('buyRoyal').onclick=()=>heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buyRoyalChest');
+  $('buyRoyal').onclick=()=>!state.unlimited&&heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buyRoyalChest');
   $('openRoyal').onclick=()=>chestAction('openRoyalChest');
   $('openChest').addEventListener('click',()=>chestAction('openSkinChest'));
   $('openAll').addEventListener('click', () => openCases({ ...state.inventory }));
@@ -912,8 +918,8 @@ const pendingTaps = [];
 let pendingCoins = 0, sendingCoins = 0;
 const projectedBalance = () => state.coins*100+(state.cents||0) + pendingCoins + sendingCoins + previewAuto;
 function paintBalance() {
-  $('coins').textContent = money26(projectedBalance());
-  $('coinLabel').textContent = pendingCoins || sendingCoins || previewAuto ? 'Монеты ≈' : 'Монеты';
+  $('coins').textContent = state.unlimited?'∞':money26(projectedBalance());
+  $('coinLabel').textContent = !state.unlimited && (pendingCoins || sendingCoins || previewAuto) ? 'Монеты ≈' : 'Монеты';
 }
 const queueKey = () => 'goldrush_minute_v1_' + currentPlayerId;
 function saveQueue() {
@@ -1143,7 +1149,7 @@ function drawDress(){
  $('dummy').dataset.hat=look[0]?'yes':'no';
  $('closetCount').textContent=Object.keys(state.clothes||{}).length+' / '+closet.length;
  $('dressTitle').textContent=i?i.name:'Пока нет покупок';
- $('dressFunds').textContent=i?(have?(equipped?'Надето':'Уже куплено'):'У тебя '+format(state[i.currency])+' '+unitDress[i.currency]):'Выбери «Все вещи»';
+ $('dressFunds').textContent=i?(have?(equipped?'Надето':'Уже куплено'):'У тебя '+(state.unlimited?'∞':format(state[i.currency]))+' '+unitDress[i.currency]):'Выбери «Все вещи»';
  const btn=$('dressBuy');
  btn.disabled=busyDress||!i;
  btn.textContent=busyDress?'Сохраняю…':!i?'Нет вещей':equipped?'Снять':have?'Надеть':(dressConfirm?'Подтвердить · ':'Купить · ')+costDress(i);
@@ -1179,7 +1185,7 @@ function initDress(){
    if(busyDress||!signedIn)return;
    const i=itemDress();if(!i)return;
    const mode=state.outfit?.[dressSlot]===i.key?'remove':state.clothes?.[i.key]?'equip':'buy';
-   if(mode==='buy'&&i.price>(i.currency==='hearts'?heartPreview:state)[i.currency]){
+   if(mode==='buy'&&!state.unlimited&&i.price>(i.currency==='hearts'?heartPreview:state)[i.currency]){
      $('dressNote').textContent='Недостаточно '+unitDress[i.currency]+'. Не хватает '+(i.price-(i.currency==='hearts'?heartPreview:state)[i.currency]);return;
    }
    if(mode==='buy'&&!dressConfirm){dressConfirm=true;$('dressNote').textContent='Купить и надеть «'+i.name+'»?';drawDress();return}
@@ -1316,6 +1322,7 @@ function previewDeal(){
   $('approve26').disabled=invalid||busy26;
   $('cost26').textContent=invalid?(type==='bid'?'Цена от 0,10 и ниже цены лота.':'Минимум 0,10 монеты.') :
     type==='list'||type==='accept'?'Комиссия '+money26(Math.round(n/5))+' · получишь '+money26(n-Math.round(n/5))+' монет.':
+    state.unlimited && (type==='buy'||type==='bid')?'Баланс ∞ · цена '+money26(n)+' монет.':
     type==='buy'?'Спишется '+money26(n)+' монет.':type==='bid'?'При согласии продавца спишется '+money26(n)+' монет. До этого предложение можно отозвать.':'Подтверди действие.';
 }
 function choose26(type,r){

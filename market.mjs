@@ -4,7 +4,7 @@ const keys=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards);
 const money=n=>Math.floor(n/100).toLocaleString('ru-RU')+','+String(n%100).padStart(2,'0');
 const oldTitle={common:'закат',uncommon:'сабля',rare:'стрекоза',epic:'феникс',legendary:'огненное солнце',eye:'око'};
 const label=r=>skins[r.skin].name;
-export function createMarket(db,check,load,write){
+export function createMarket(db,check,load,write,unlimited){
   const get=(q,...p)=>db.prepare(q).get(...p);
   const all=(q,...p)=>db.prepare(q).all(...p);
   const run=(q,...p)=>db.prepare(q).run(...p);
@@ -167,7 +167,7 @@ export function createMarket(db,check,load,write){
     }
     if(i.type==='bid'){
       check(!own&&valid(i.price)&&i.price<lot.price,'Предложи от 0,10 до цены лота, не включая её.');
-      check(BigInt(s.coins)*100n+BigInt(s.cents)>=BigInt(i.price),'Недостаточно монет.');
+      check(unlimited(p)||BigInt(s.coins)*100n+BigInt(s.cents)>=BigInt(i.price),'Недостаточно монет.');
       check(!get('SELECT id FROM bids WHERE buyer=? AND lot=?',me,lot.id),'Сначала отзови старое предложение.');
       run('INSERT INTO bids(lot,buyer,amount) VALUES(?,?,?)',lot.id,me,i.price);
       const seller=load(lot.seller);note(seller,now,'За '+name+' предлагают '+money(i.price)+'. Открой «Мои сделки» → «Предложения».');write(seller);
@@ -188,7 +188,8 @@ export function createMarket(db,check,load,write){
     check(i.price===price&&buyerId!==lot.seller,'Цена изменилась. Обнови маркет.');
     const buyer=own?load(buyerId):p,seller=own?p:load(lot.seller);
     const fee=Math.round(price/5),net=price-fee;
-    adjust(buyer.state,-price);adjust(seller.state,net);
+    if(!unlimited(buyer))adjust(buyer.state,-price);
+    adjust(seller.state,net);
     const k=lot.skin,a=seller.state,b=buyer.state;
     check(a.ownedSkins[k],'Владелец изменился.');
     if(a.extras?.[k])a.extras[k]--;else delete a.ownedSkins[k];

@@ -77,3 +77,32 @@ test('Client surfaces an insufficient funds error and refuses obsolete snapshots
  globalThis.fetch.mock.mockImplementation(async()=>Response.json({state:{}}));
  await assert.rejects(api({type:'sync'}),/Обновление сервера/);
 });
+
+test('Unlimited funds depend only on the stored public ID, including market settlement',t=>{
+ const {db,act,seed,restart}=fixture(t);
+ const owner='GR-7A65C97213AD45D4';
+ seed('dev',defaults());
+ db.prepare('UPDATE players SET public_id=? WHERE telegram_id=?').run(owner,'dev');
+ seed('other', {...defaults(),ownedSkins:{silver:true,epic:true},unlimited:true});
+ const fake={playerId:owner,public_id:owner,unlimited:true,state:{unlimited:true}};
+ assert.equal(act('other','sync',fake).state.unlimited,false);
+ assert.throws(()=>act('other','buyRoyalChest',fake));
+ assert.throws(()=>act('other','upgrade',{...fake,key:'tap'}));
+ assert.throws(()=>act('other','buyCases',{...fake,key:'wood',count:1}));
+ assert.ok(act('dev').state.unlimited);
+ act('dev','buyRoyalChest');act('dev','buySkinChest');
+ act('dev','upgrade',{key:'tap'});act('dev','upgrade',{key:'duo'});
+ act('dev','skin',{key:'dawn'});
+ act('dev','buyCases',{key:'gold',count:3});
+ const item=act('other','market',{view:'stock'}).result.rows[0];
+ const {lot}=act('other','list',{piece:item.piece,price:1500}).result;
+ act('dev','bid',{lot,price:1000});
+ const bid=act('other','market',{view:'offers'}).result.rows[0].bid;
+ act('other','accept',{lot,bid,price:1000});
+ restart();
+ const s=act('dev').state;
+ assert.ok(s.unlimited&&s.ownedSkins.epic&&s.ownedSkins.dawn);
+ assert.deepEqual([s.hearts,s.coins,s.gems,s.inventory.gold],[0,0,0,3]);
+ assert.equal(act('other').state.coins,8);
+ assert.equal(act('other').state.unlimited,false);
+});
