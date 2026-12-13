@@ -67,14 +67,15 @@ export const tiers = [
   {label:'Необычный',weight:250,color:'#7ae3a4',items:{uncommon:'Сабля'}},
   {label:'Редкий',weight:150,color:'#83c7ff',items:{rare:'Стрекоза'}},
   {label:'Эпический',weight:70,color:'#dc9cff',items:{epic:'Феникс'}},
-  {label:'Легендарный',weight:25,color:'#ffd069',items:{legendary:'Огненное солнце',dawn:'Первый луч'}},
+  {label:'Легендарный',weight:25,color:'#ffd069',items:{legendary:'Огненное солнце'}},
   {label:'Мифический',weight:5,color:'#ff838a',items:{eye:'Око'}}
 ];
 for (const tier of tiers) for (const [id,name] of Object.entries(tier.items)) {
   if (Object.hasOwn(skins,id)) throw Error('Повтор ключа '+id);
   skins[id]={name,image:'skins/'+id,tier};
 }
-skins.dawn.limit=100;
+skins.legendary.limit=100;
+skins.dawn={name:'Первый луч',image:'skins/dawn',tier:tiers[4],personal:true,cost:100,gems:20000};
 export function tierForRoll(roll) {
   for (const tier of tiers) if ((roll-=tier.weight)<0) return tier;
   throw Error('Проверь сумму весов');
@@ -94,3 +95,5 @@ export function rollHeart(s) {
   }
   return false;
 }
+
+export {closet,slots} from './closet2.js';

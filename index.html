@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/heart.webp" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=26">
-  <script type="module" src="game.js?v=26"></script>
+  <link rel="stylesheet" href="style.css?v=28">
+  <script type="module" src="game.js?v=28"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -17,29 +17,36 @@
     <p id="entryMessage" role="status">Открой игру из меню бота Telegram, чтобы войти.</p>
     <button id="signInAgain" class="action" hidden>Повторить вход</button>
   </section>
-  <main class="shell" id="gameShell" hidden>
+  <main class="shell" data-home="yes" id="gameShell" hidden>
     <header class="topbar">
       <h1><img src="assets/currency.webp" alt=""> GOLD <span>RUSH</span></h1>
-      <div class="header-level"><span>Уровень</span><b id="level">1</b></div>
+      <div class="header-level"><strong id="name28"></strong><span>· Ур. <b id="level">1</b></span><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button></div>
     </header>
     <section class="stats" aria-label="Баланс и доход">
       <div class="stat stat-gold"><span class="stat-icon"><img src="assets/currency.webp" alt=""></span><div><small id="coinLabel">Монеты</small><strong id="coins">0</strong></div></div>
       <div class="stat stat-ruby"><span class="stat-icon"><img src="assets/ruby.webp" alt=""></span><div><small>Рубины</small><strong id="gems">0</strong></div></div>
-      <div class="stat stat-power"><span class="stat-icon"><img src="assets/icon_1_fist.png" alt=""></span><div><small>За клик</small><strong id="power">+1</strong></div></div>
-    </section>
+      <div class="stat stat-power"><img width="22" src="assets/heart.webp" alt="Сердца"><strong id="hearts">0</strong></div></section>
+    <nav class="dock" id="dock28" aria-label="Разделы игры">
+      <button class="tab active" data-tab="click" aria-current="page"><img src="assets/nav/play.webp" alt="">Игра</button>
+      <button class="tab" data-tab="skins"><img src="assets/nav/skins.png" alt="">Скины</button>
+      <button class="tab" id="transferTab" data-tab="market"><img src="assets/nav/market.webp" alt="">Маркет</button>
+      <button class="tab" data-tab="cases"><img src="assets/pixel_golden_chest.webp" alt="">Мои сундуки</button>
+      <button class="tab" data-tab="shop"><img src="assets/icon_2_robot.png" alt="">Улучшения</button>
+    </nav>
+    <div id="skinNav28" hidden><button class="tab" data-tab="skins">Коллекция</button><button class="tab" data-tab="market">Маркет</button></div>
     <div id="companion" class="companion" data-mood="idle">
       <div class="companion-copy"><button id="chatButton" aria-label="Сообщения IIWII">IIWII</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель золота">×1</span></div>
-      <div id="walker" role="button" tabindex="0" aria-label="Открыть сообщения IIWII"><b id="badge26"></b><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="pick"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div>
+      <div id="walker" role="button" tabindex="0" aria-label="Открыть сообщения IIWII"><span id="costume"></span><canvas id="act27" width="80" height="44"></canvas><b id="badge26"></b><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="pick"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div>
     </div>
     <section id="click" class="page active" aria-label="Игра">
       <div class="play-layout">
         <article class="arena">
           <div class="coin-area" id="coinArea">
-            <div class="halo" aria-hidden="true"></div>
+            <canvas id="aura28" width="400" height="300" aria-hidden="true"></canvas><div class="halo" aria-hidden="true"></div>
             <button id="coinButton" aria-label="Получить монеты"><img id="coinImage" src="assets/coin_02_silver.png" alt="Серебряная монета" draggable="false"></button>
             <div id="particles" aria-hidden="true"></div>
           </div>
-        </article>
+        <b class="gain">За клик <span id="power"></span></b></article>
         <aside class="play-info" aria-label="Прогресс и добыча">
           <article class="panel level">
             <div class="panel-head"><h3>Опыт</h3><small id="xpText">0 / 50 XP</small></div>
@@ -52,30 +59,27 @@
           </article>
           <article class="panel income">
             <div><i class="botIcon" aria-hidden="true"></i><span>Добыча IIWII</span><b id="autoRate">0 / сек</b></div>
-            <div><img src="assets/heart.webp" alt=""><span>Сердца</span><b id="hearts">0</b></div>
-          </article>
+            </article>
         </aside>
       </div>
     </section>
     <section id="market" class="page">
       <header class="marketHead"><img src="assets/nav/market.webp" alt=""><div><h2>Маркет</h2><p>Скины из сундуков · комиссия 20%</p></div></header>
-      <p class="notice26">Сделка проходит сразу после подтверждения сервера. Новые лоты и баланс продавца могут отображаться с задержкой до минуты при стабильной связи.</p>
-      <div class="bar26"><span id="clock26"></span><button id="refresh26">Обновить</button></div>
-      <div id="sections26" class="buttons26"></div>
-      <button id="back26" hidden>Вернуться к списку</button>
-      <form id="filter26">
+      <div id="sections26"></div>
+<div id="sub27" hidden><select id="group27" aria-label="Мои сделки"><option value="mine">Мои лоты</option><option value="offers">Предложения</option><option value="history">Покупки и продажи</option></select></div>
+<div id="search27"><input id="query27" type="search" placeholder="Найти скин" aria-label="Название скина"><button id="filterBtn">Фильтры</button></div>
+<div id="fold27" hidden><div class="buttons26"><button id="stars27">Избранное</button><button id="prices27">Цены</button></div><form id="filter26">
         <select id="kind26" aria-label="Скин"><option value="">Все скины</option></select>
         <select id="tier26" aria-label="Редкость"><option value="-1">Любая редкость</option></select>
         <div id="range26"><input id="min26" inputmode="decimal" placeholder="Цена от" aria-label="От"><input id="max26" inputmode="decimal" placeholder="До" aria-label="До"></div>
         <select id="sort26" aria-label="Порядок"><option value="new">Новые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select>
         <button type="submit">Применить</button><button type="button" id="reset26">Сбросить</button>
       </form>
-      <p id="status26" role="status"></p><div id="lots26"></div>
+      </div><p id="status26" role="status"></p><div id="lots26"></div>
       <div id="paging26" class="bar26" hidden><button id="less26">Назад</button><span id="num26"></span><button id="more26">Дальше</button></div>
-      <div class="panel player-card"><div><small>Твой ID</small><strong id="playerId"></strong></div><button id="copyPlayerId" class="action">Скопировать</button></div>
-    </section>
-    <section id="cases" class="page">
-      <header class="section-head"><h2>Сундуки</h2><p>Купленные сундуки ждут открытия в разделе «Мои сундуки».</p></header>
+      <div class="bar26"><span id="clock26"></span><button id="refresh26">Обновить</button></div><p class="notice26">Лоты и баланс могут обновляться с задержкой до минуты.</p></section>
+    <div id="chestNav" hidden><button data-tab="cases" class="tab">Купить</button><button data-tab="owned" class="tab">Открыть <span id="ownedCount"></span></button></div><section id="cases" class="page">
+      <header class="section-head"><h2>Сундуки</h2><p>Купленные сундуки ждут открытия во вкладке «Открыть».</p></header>
       <article class="case special">
         <img src="assets/skins/chest.png" alt="">
         <div><h3>Сундук скинов</h3><p>Один случайный облик монеты</p>
@@ -98,7 +102,7 @@
       <div id="featured"></div>
       <div class="progress25"><strong>Коллекция</strong><progress id="completion"></progress><b id="collected"></b></div>
       <div id="filters"><button>Все</button><button>Мои</button><button>Дубликаты</button><button>Закрытые</button></div>
-      <div id="grid25"></div>
+      <select id="rarity27" aria-label="Редкость"><option value="-1">Все редкости</option></select><div id="grid25"></div>
       <p id="noMatch" hidden></p>
       <div id="pager"><button id="prevSkin" aria-label="Назад">‹</button><span id="pageLabel"></span><button id="nextSkin" aria-label="Вперёд">›</button></div><div id="skinActions"></div>
     </section>
@@ -107,17 +111,9 @@
       <p id="equipment"></p><div id="upgrades"></div>
       <button class="action" id="editName">Имя для IIWII</button>
     </section>
-    <nav class="dock" aria-label="Разделы игры">
-      <button class="tab active" data-tab="click" aria-current="page"><img src="assets/nav/play.webp" alt="">Игра</button>
-      <button class="tab" data-tab="cases"><img src="assets/pixel_golden_chest.webp" alt="">Сундуки</button>
-      <button class="tab" data-tab="owned"><img src="assets/pixel_chest.webp" alt="">Мои сундуки <span id="ownedCount"></span></button>
-      <button class="tab" data-tab="skins"><img src="assets/nav/skins.png" alt="">Скины</button>
-      <button class="tab" data-tab="shop"><img src="assets/icon_2_robot.png" alt="">Магазин</button>
-    </nav>
-    <button id="transferTab" class="tab transfer-tab" data-tab="market">
-      <img src="assets/nav/market.webp" alt=""> Маркет
-    </button>
-  </main>
+
+    </main>
+  <dialog id="dawn28"><h2>Первый луч</h2><p>Купить и надеть за 100 сердец и 20 000 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
     <i class="botIcon"></i><h2 id="hello">Как мне тебя называть?</h2>
     <p id="namePrice"></p>
@@ -127,8 +123,15 @@
     <button class="action" id="saveName">Начать игру</button>
     <button type="button" id="later">Позже</button>
   </form></dialog>
-  <dialog id="deal26"><h2 id="title26"></h2><p id="terms26"></p><input id="amount26" maxlength="20" inputmode="decimal" placeholder="Цена от 1,00" aria-label="Цена в монетах"><p id="cost26"></p><button id="approve26" class="action"></button><button id="abort26">Отмена</button></dialog>
-  <dialog id="chat26"><div class="bar26"><i class="botIcon"></i><h2>IIWII</h2><button id="closeChat">Закрыть</button></div><div id="messages26"></div><button class="action" id="read26">Прочитать всё</button></dialog>
+  <dialog id="card27"><button id="close27">Закрыть</button><div id="detail27"></div></dialog><dialog id="deal26"><h2 id="title26"></h2><div id="quote28" hidden></div><p id="terms26"></p><input aria-label="Цена в монетах" id="amount26" maxlength="20" inputmode="decimal" placeholder="Цена от 1,00"><p id="cost26"></p><button id="approve26" class="action"></button><button id="abort26">Отмена</button></dialog>
+  <dialog id="chat26"><div class="bar26"><i class="botIcon"></i><h2>IIWII</h2><button id="closeChat">Закрыть</button></div><div id="dressTabs"><button id="logTab">Сообщения</button><button id="dressTab">Гардероб</button></div><div id="logPane"><div id="messages26"></div><button class="action" id="read26">Прочитать всё</button></div>
+    <section id="dressing" hidden>
+      <div class="bar26"><select id="dressSlot" aria-label="Категория"></select><button id="dressMine">Мои вещи</button><small id="closetCount"></small></div>
+      <div class="tryOn"><div id="dummy"><span id="dummyGear"></span><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="boot"></i><i class="boot"></i></div>
+      <div><h3 id="dressTitle"></h3><small id="dressFunds"></small></div></div>
+      <p role="status" id="dressNote"></p><div class="bar26"><button id="dressCancel" hidden>Отмена</button><button class="action" id="dressBuy"></button></div>
+      <div id="dressGrid"></div>
+    </section></dialog>
   <div id="toast" role="status"></div>
   <dialog id="modal" class="hidden" aria-labelledby="rewardTitle">
     <img id="chest26" src="assets/skins/chest.png" alt=""><img id="rewardIcon" src="assets/ruby.webp" alt="">
