@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {skins,tiers,royalCards} from './rules.js';
+import {skins,tiers,royalCards,royalForRoll} from './rules.js';
 const keys=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards);
 const money=n=>Math.floor(n/100).toLocaleString('ru-RU')+','+String(n%100).padStart(2,'0');
 const oldTitle={common:'закат',uncommon:'сабля',rare:'стрекоза',epic:'феникс',legendary:'огненное солнце',eye:'око'};
@@ -68,15 +68,18 @@ export function createMarket(db,check,load,write,unlimited){
       for(let i=0;i<1+(s.extras?.[k]||0);i++)mint(p.public_id,k,0,true);
     }
   }
+  function treasureDrop(){
+    const pools=tiers.map(t=>({weight:t.weight,ids:Object.keys(t.items).filter(k=>!skins[k].limit||supply(k)<skins[k].limit)})).filter(t=>t.ids.length);
+    check(pools.length,'Тиражи закончились. Сундук сохранён.');
+    let roll=randomInt(pools.reduce((n,t)=>n+t.weight,0));
+    const pool=pools.find(t=>(roll-=t.weight)<0);
+    return pool.ids[randomInt(pool.ids.length)];
+  }
   function draw(p,now,royal=false){
     const s=p.state;
     const stock=royal?'royalChests':'skinChests';
     check(s[stock]>0,'Сундук отсутствует.');
-    const pools=royal?[{weight:1,ids:royalCards}]:tiers.map(t=>({weight:t.weight,ids:Object.keys(t.items).filter(k=>!skins[k].limit||supply(k)<skins[k].limit)})).filter(t=>t.ids.length);
-    check(pools.length,'Тиражи закончились. Сундук сохранён.');
-    let roll=randomInt(pools.reduce((n,t)=>n+t.weight,0));
-    const pool=pools.find(t=>(roll-=t.weight)<0);
-    const id=pool.ids[randomInt(pool.ids.length)];
+    const id=royal?royalForRoll(randomInt(1000)):treasureDrop();
     const serial=mint(p.public_id,id,now),duplicate=!!s.ownedSkins[id];
     s[stock]--;s.extras??={};
     if(duplicate)s.extras[id]=(s.extras[id]||0)+1;

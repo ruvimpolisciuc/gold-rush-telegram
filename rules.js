@@ -76,7 +76,13 @@ for (const tier of tiers) for (const [id,name] of Object.entries(tier.items)) {
   if (Object.hasOwn(skins,id)) throw Error('Повтор ключа '+id);
   skins[id]={name,image:'skins/'+id,tier};
 }
-export const royalCards = ['ember','frost','venom','eclipse','royal'];
+// Per thousand. Split the middle two Treasure tiers equally and merge the next two.
+export const royalWeights = {venom:500, frost:200, ember:200, eclipse:95, royal:5};
+export const royalCards = Object.keys(royalWeights);
+export function royalForRoll(roll) {
+  for (const id of royalCards) if ((roll-=royalWeights[id])<0) return id;
+  throw Error('Проверь сумму весов Royal Chest');
+}
 for(const [key,tint,rays] of [
   ['ember','#ff7325',15],['frost','#75e4ff',6],['venom','#76ff59',9],
   ['eclipse','#ca86ff',8],['royal','#ffd359',16]

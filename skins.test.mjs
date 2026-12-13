@@ -168,3 +168,14 @@ test('Listing one copy leaves the other in Sell',t=>{
  req('list',{piece:a.piece,price:10});
  assert.deepEqual(stock().map(r=>r.piece),[b.piece]);
 });
+
+test('Royal Chest odds match the preview across all 1,000 possible rolls',async()=>{
+ const {royalForRoll,royalWeights}=await import('./rules.js');
+ const counts={};
+ for(let roll=0;roll<1000;roll++){
+  const id=royalForRoll(roll);
+  counts[id]=(counts[id]||0)+1;
+ }
+ assert.deepEqual(counts,{venom:500,frost:200,ember:200,eclipse:95,royal:5});
+ assert.deepEqual(counts,royalWeights);
+});

@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const format = number => Math.floor(number).toLocaleString('ru-RU');
 import {art,clothesMarkup} from "./outfit.js?v=29";
-import {closet,slots,rollHeart,tiers,royalCards,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=dev302';
+import {closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=royal303';
 import {createGameApi} from './online.js?v=royal30';
 let state = defaults();
 let toastTimer;
@@ -798,7 +798,7 @@ function setup() {
   }
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;});
   $('buyChest').addEventListener('click',()=>!state.unlimited&&heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buySkinChest'));
-  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'</figcaption></figure>').join('');
+  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+(royalWeights[k]/10).toLocaleString('ru-RU')+'%</strong></figcaption></figure>').join('');
   $('buyRoyal').onclick=()=>!state.unlimited&&heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buyRoyalChest');
   $('openRoyal').onclick=()=>chestAction('openRoyalChest');
   $('openChest').addEventListener('click',()=>chestAction('openSkinChest'));
