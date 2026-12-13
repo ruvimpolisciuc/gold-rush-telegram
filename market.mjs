@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {skins,tiers,royalCards,royalForRoll} from './rules.js';
+import {exchange,tradable,skins,tiers,royalCards,royalForRoll} from './rules.js';
 const keys=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards);
 const money=n=>Math.floor(n/100).toLocaleString('ru-RU')+','+String(n%100).padStart(2,'0');
 const oldTitle={common:'закат',uncommon:'сабля',rare:'стрекоза',epic:'феникс',legendary:'огненное солнце',eye:'око'};
@@ -29,6 +29,13 @@ export function createMarket(db,check,load,write,unlimited){
   `);
   function upgrade(){
     upgrade28();
+    if(!get('SELECT version FROM changes28 WHERE version=34')){
+      const allowed=keys.filter(tradable);
+      const ids='SELECT l.id FROM lots l JOIN pieces p ON p.id=l.piece WHERE p.skin NOT IN ('+allowed.map(()=>'?').join(',')+')';
+      for(const table of ['bids','stars'])run('DELETE FROM '+table+' WHERE lot IN ('+ids+')',...allowed);
+      run('DELETE FROM lots WHERE id IN ('+ids+')',...allowed);
+      run('INSERT INTO changes28 VALUES(34)');
+    }
     if(get('SELECT version FROM changes28 WHERE version=29'))return;
     run('CREATE TABLE lots29_backup AS SELECT * FROM lots');
     run('CREATE TABLE bids29_backup AS SELECT * FROM bids');
@@ -121,7 +128,11 @@ export function createMarket(db,check,load,write,unlimited){
       FROM bids b JOIN lots l ON b.lot=l.id JOIN pieces p ON l.piece=p.id WHERE l.seller=? OR b.buyer=? ORDER BY b.id DESC`,me,me);
     const stock=i.view==='stock';
     const params=[me],where=["p.skin<>'dawn'"];
-    if(stock)where.push('l.id IS NULL');
+    if(stock){
+      const allowed=keys.filter(tradable);
+      where.push('l.id IS NULL','p.skin IN ('+allowed.map(()=>'?').join(',')+')');
+      params.push(...allowed);
+    }
     if(stock||i.view==='mine'){where.push('p.owner=?');params.push(me)}
     if(i.view==='favorites')where.push('f.lot IS NOT NULL');
     if(i.query){
@@ -147,10 +158,22 @@ export function createMarket(db,check,load,write,unlimited){
       run('DELETE FROM bids WHERE lot=?',id);run('DELETE FROM stars WHERE lot=?',id);run('DELETE FROM lots WHERE id=?',id);
     };
     if(i.type==='market')return browse(p,i,now);
+    if(i.type==='exchange'){
+      const k=i.key,amount=typeof k==='string'&&exchange(k);
+      check(amount&&s.ownedSkins[k]&&i.price===amount,'Скин недоступен для продажи.');
+      const item=get('SELECT p.id FROM pieces p LEFT JOIN lots l ON p.id=l.piece WHERE p.owner=? AND p.skin=? AND l.id IS NULL ORDER BY p.id DESC LIMIT 1',me,k);
+      check(item,'Нет свободной копии.');
+      check(Number.isSafeInteger(s.gems+amount),'Превышен баланс.');
+      run('UPDATE pieces SET owner=NULL WHERE id=?',item.id);
+      removeCopy(s,k);
+      if(s.activeSkin===k&&!s.ownedSkins[k])s.activeSkin='silver';
+      s.gems+=amount;
+      return {gems:amount};
+    }
     if(i.type==='list'){
       check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 0,10 монеты.');
       const item=get('SELECT * FROM pieces WHERE id=? AND owner=?',i.piece,me);
-      check(item&&keys.includes(item.skin)&&!get('SELECT id FROM lots WHERE piece=?',i.piece),'Экземпляр недоступен.');
+      check(item&&tradable(item.skin)&&!get('SELECT id FROM lots WHERE piece=?',i.piece),'Экземпляр недоступен.');
       run('INSERT INTO lots(piece,seller,price,created) VALUES(?,?,?,?)',item.id,me,i.price,now);
       if(s.activeSkin===item.skin&&!free(me,item.skin))s.activeSkin='silver';
       note(p,now,label(item)+' на маркете за '+money(i.price)+'.');
@@ -194,11 +217,7 @@ export function createMarket(db,check,load,write,unlimited){
     if(!unlimited(buyer))adjust(buyer.state,-price);
     adjust(seller.state,net);
     const k=lot.skin,a=seller.state,b=buyer.state;
-    check(a.ownedSkins[k],'Владелец изменился.');
-    if(a.extras?.[k])a.extras[k]--;else {
-      delete a.ownedSkins[k];
-      for(const field of ['frame','ornaments'])if(a[field])a[field]=a[field].filter(id=>id!==k);
-    }
+    removeCopy(a,k);
     b.extras??={};if(b.ownedSkins[k])b.extras[k]=(b.extras[k]||0)+1;
     b.ownedSkins[k]=true;
     run('UPDATE pieces SET owner=? WHERE id=?',buyerId,lot.piece);
@@ -212,4 +231,12 @@ export function createMarket(db,check,load,write,unlimited){
   }
   const free=(id,k)=>!!get('SELECT p.id FROM pieces p LEFT JOIN lots l ON p.id=l.piece WHERE p.owner=? AND p.skin=? AND l.id IS NULL LIMIT 1',id,k);
   return {migrate,draw,act,free,upgrade,supply};
+}
+
+function removeCopy(a,k){
+    if(!a.ownedSkins[k])throw Error('Владелец изменился.');
+    if(a.extras?.[k])a.extras[k]--;else {
+      delete a.ownedSkins[k];
+      for(const field of ['frame','ornaments'])if(a[field])a[field]=a[field].filter(id=>id!==k);
+    }
 }

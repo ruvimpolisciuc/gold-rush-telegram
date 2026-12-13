@@ -2,8 +2,8 @@
 
 const $ = id => document.getElementById(id);
 const format = number => Math.floor(number).toLocaleString('ru-RU');
-import {art,clothesMarkup} from "./outfit.js?v=studio33";
-import {roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio33';
+import {art,clothesMarkup} from "./outfit.js?v=studio34";
+import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio34';
 import {createGameApi} from './online.js?v=royal30';
 let state = defaults();
 let toastTimer;
@@ -176,7 +176,7 @@ function paintXP(animate=false){
 }
 function paintTool(){
   const n=state.levels.auto, tool=gear(n), next=tools25.find(t=>t[0]>n);
-  $('equipment').textContent=(tool?tool[1]+' кирка · '+money26(n*2)+' монет/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
+  $('equipment').textContent=(tool?tool[1]+' кирка · '+money26(n*autoCents)+' монет/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
     (next?' · '+next[1]+' с ур. '+next[0]:'');
   if(tool) companion.style.setProperty?.('--ore',tool[2]);
 }
@@ -198,7 +198,7 @@ function mineIdle(now){
   companion.dataset.rest=rest?'on':'off';
   if(!rest && now-lastMine>=1000){
     lastMine=now;
-    $('yield').textContent='+'+money26(state.levels.auto*2);
+    $('yield').textContent='+'+money26(state.levels.auto*autoCents);
     companion.dataset.strike=String(1+Number(companion.dataset.strike||0)%2);
   }
   return true;
@@ -224,10 +224,14 @@ function drawSkins(){
   $('completion').max=skinList.length;$('completion').value=n;
   $('collected').textContent=n+' / '+skinList.length+' · '+Math.round(n*100/skinList.length)+'%';
   [...$('filters').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===skinFilter)));
-  $('grid25').innerHTML=part.map(k=>{
+  const grid=$('grid25');
+  const markup=Array.from({length:pages},(_,i)=>'<div class="sheet34">'+list.slice(i*6,i*6+6).map(k=>{
     const s=skins[k],have=state.ownedSkins[k],count=extras(k);
     return `<button class="tile25 ${have?'':'locked'} ${s.tier?.weight<=25 && have?'foil':''}" data-id="${k}" aria-pressed="${k===focusSkin}" style="--edge:${s.tier?.color||'#88739d'}">${skinImg(k)}<b>${s.name}</b>${k===active?'<i class="check" aria-label="Выбран"></i>':''}${!have?'<i class="lock" aria-label="Закрыт"></i>':count?'<em>×'+(1+count)+'</em>':''}</button>`;
-  }).join('');
+  }).join('')+'</div>').join('');
+  if(grid._markup!==markup){grid.innerHTML=markup;grid._markup=markup}
+  if(!grid.dataset.drag)grid.style.transform='translate3d('+(-100*skinPage)+'%,0,0)';
+  [...grid.children].forEach((sheet,i)=>sheet.inert=i!==skinPage);
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
@@ -241,7 +245,8 @@ function drawSkins(){
     else if(s.event) action=phase==='open'?'<button class="action" data-use>Забрать бесплатно</button>':'<span>'+(phase==='ended'?'Событие завершено':'До начала '+countdown(holidayStart,serverTime()))+'</span>';
     else action='<button class="action" data-use '+(xpNow().level<s.level?'disabled':'')+'>Купить за '+s.cost+' сердец</button>';
   }
-  if(t&&have&&!s.personal)action+='<button class="action" data-sell>На маркет</button>';
+  if(have&&exchange(k))action+=`<button class="action" data-exchange>Продать за ${exchange(k)} рубинов</button>`;
+  if(have&&tradable(k))action+='<button class="action" data-sell>На маркет</button>';
   $('skinActions').innerHTML=part.length?action:'';
 }
 // Cards are recreated on selection, so track the skin key across clicks.
@@ -255,24 +260,36 @@ function initCollection(){
   let start=null,blockUntil=-1;
   const turn=dir=>{
     lastSkinTap=null;
-    const old=skinPage;
     skinPage+=dir;drawSkins();
-    if(old!==skinPage&&!reduceMotion.matches)grid.animate?.([{transform:'translateX('+(dir*18)+'%)',opacity:.35},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
   };
   grid.addEventListener('dragstart',e=>e.preventDefault());
   grid.addEventListener('pointerdown',e=>{
-    start=e.isPrimary?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
-    if(start)e.target.setPointerCapture?.(e.pointerId);
+    if(!e.isPrimary)return;
+    start={x:e.clientX,y:e.clientY,id:e.pointerId};
+    e.target.setPointerCapture?.(e.pointerId);
   });
-  grid.addEventListener('pointercancel',()=>{start=null});
-  grid.addEventListener('pointerup',e=>{
+  grid.addEventListener('pointermove',e=>{
+    if(!start||start.id!==e.pointerId)return;
+    let dx=e.clientX-start.x;
+    if(!start.drag&&Math.abs(dx)<=Math.max(6,Math.abs(e.clientY-start.y)))return;
+    start.drag=true;grid.dataset.drag='1';
+    if((dx>0&&!skinPage)||(dx<0&&skinPage>=grid.children.length-1))dx*=.17;
+    const w=grid.clientWidth;
+    grid.style.transform='translate3d('+(-skinPage*w+Math.max(-w,Math.min(w,dx)))+'px,0,0)';
+  });
+  const finish=e=>{
     if(!start||start.id!==e.pointerId)return;
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
-    start=null;
-    if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.35){
-      blockUntil=performance.now()+300;turn(dx<0?1:-1);
+    const move=e.type!=='pointercancel'&&Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.15;
+    const drag=start.drag;start=null;
+    if(drag)delete grid.dataset.drag;
+    if(move||drag){
+      blockUntil=performance.now()+250;
+      turn(move?(dx<0?1:-1):0);
     }
-  });
+  };
+  grid.addEventListener('pointercancel',finish);
+  grid.addEventListener('pointerup',finish);
   grid.addEventListener('keydown',e=>{
     if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();turn(e.key==='ArrowRight'?1:-1);grid.focus()}
   });
@@ -289,6 +306,13 @@ function initCollection(){
   };
   $('skinActions').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-exchange')){
+      const key=focusSkin,price=exchange(key),box=$('sell34');
+      box.returnValue='';
+      box.querySelector('p').textContent='Продать один '+skins[key].name+' за '+price+' рубинов?'+(extras(key)?'':' Это последняя копия.');
+      box.onclose=()=>{if(box.returnValue==='yes')runAction('exchange',{key,price})};
+      box.showModal();return;
+    }
     if(b.hasAttribute('data-chest'))document.querySelector('[data-tab="cases"]').click();
     if(b.hasAttribute('data-use')){
       const chosen=skins[focusSkin];
@@ -368,7 +392,7 @@ function render() {
   paintBalance();
   $('gems').textContent = state.unlimited?'∞':format(state.gems);
   $('power').textContent = '+' + money26(clickPower(state));
-  $('autoRate').textContent = money26(state.levels.auto*2) + ' / сек';
+  $('autoRate').textContent = money26(state.levels.auto*autoCents) + ' / сек';
   paintXP();
   paintHearts();
   paintTool();
@@ -610,7 +634,7 @@ function updateCompanion(now){
   if(!sleeping && now-lastActivity>39000){
     sleeping=true;
     say('idle',['Свернусь на минутку.','Ставлю антенну на зарядку.'],'sleep',1,
-      state.levels.auto?'Я добываю '+money26(state.levels.auto*2)+' в секунду.':'');
+      state.levels.auto?'Я добываю '+money26(state.levels.auto*autoCents)+' в секунду.':'');
     companion.dataset.moving='no';
   }
   if(sleeping || reduceMotion.matches) return;
@@ -973,7 +997,7 @@ function tick(now) {
 requestAnimationFrame(tick);
 setInterval(() => {
   if(!signedIn || document.hidden)return;
-  previewAuto=Math.min(3600,Math.max(0,Math.floor((serverTime()-state.lastSave)/1000)))*state.levels.auto*2;
+  previewAuto=Math.min(3600,Math.max(0,Math.floor((serverTime()-state.lastSave)/1000)))*state.levels.auto*autoCents;
   paintBalance();
   if(page==='skins' && skins[focusSkin]?.event && !state.ownedSkins[focusSkin]){
     const timer=$('skinActions').querySelector('span');
@@ -1144,6 +1168,7 @@ function runAction(type, details) {
     if (type === 'openCases') showReward(result);
     else if (type === 'buyCases') receipt($('case-buy-'+details.key),result.count);
     else if (type === 'skin') toast('Выбрана монета: ' + result.name);
+    else if(type==='exchange')toast('Получено '+result.gems+' рубинов');
     else if (type === 'upgrade') toast('Улучшение куплено!');
   }).catch(report);
 }
@@ -1297,7 +1322,7 @@ function draw26(result){
       r.price?money26(r.price):'Выставить';
     return '<article class="tile27">'+(star?'<button class="star27" aria-label="Избранное" aria-pressed="'+!!r.favorite+'" data-n="'+j+'" data-do="star">'+(r.favorite?'★':'☆')+'</button>':'')+
       '<button class="item27" data-do="details" data-n="'+j+'"><img src="assets/'+s.image+'.png" alt=""><strong>'+s.name+'</strong><small style="color:'+s.tier.color+'">'+s.tier.label+'</small><b>'+price+'</b></button></article>';
-  }).join('')||'<p class="empty26">'+(view26==='stock'?'Нет свободных скинов. Выставленные лоты находятся в «Моих сделках».':'Здесь пока пусто.')+'</p>';
+  }).join('')||'<p class="empty26">'+(view26==='stock'?'Нет свободных легендарных или мифических скинов. Остальные скины из сундуков можно продать за рубины в коллекции.':'Здесь пока пусто.')+'</p>';
   $('more26').disabled=!result.more;$('less26').disabled=!sheet26;
   $('num26').textContent='Страница '+(sheet26+1);
   $('paging26').hidden=!sheet26&&!result.more;
@@ -1447,8 +1472,8 @@ function initMarket(){
   $('read26').onclick=()=>{log26.forEach(m=>m.read=true);persistLog()};
   $('sections26').innerHTML=Object.entries(sections26).map(([v,label])=>'<button data-view="'+v+'">'+label+'</button>').join('');
   $('sections26').onclick=e=>{if(e.target.dataset.view){reset26();switch26(e.target.dataset.view)}};
-  $('tier26').innerHTML+=tiers.map((t,i)=>'<option value="'+i+'">'+t.label+'</option>').join('');
-  $('kind26').innerHTML+=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards).map(k=>'<option value="'+k+'">'+skins[k].name+'</option>').join('');
+  $('tier26').innerHTML+=tiers.slice(4).map((t,i)=>'<option value="'+(i+4)+'">'+t.label+'</option>').join('');
+  $('kind26').innerHTML+=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards).filter(tradable).map(k=>'<option value="'+k+'">'+skins[k].name+'</option>').join('');
   $('rarity27').innerHTML+=tiers.map((t,i)=>'<option value="'+i+'">'+t.label+'</option>').join('');
   $('rarity27').onchange=()=>{lastSkinTap=null;skinPage=0;drawSkins()};
   $('group27').onchange=()=>switch26($('group27').value);
@@ -1656,10 +1681,7 @@ function animateRoom(now){
     const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');
     pixel(x-r,y-r,r*2,r*2,g);
   };
-  if(decor.aurora)for(let x=0;x<256;x++){
-    const y=24+8*Math.sin(x*.08+t*.45)+2*Math.cos(x*.3+t);
-    pixel(x,y-13,1,14,'#48ffc750');pixel(x,y,1,3,'#a5ffdd82');
-  }
+  vista34(decor,t);
   if(decor.hearth){
     const {x,y}=position33('hearth');
     c.save();c.translate(x,y);
@@ -1679,7 +1701,7 @@ function animateRoom(now){
   c.globalCompositeOperation='source-over';
 }
 
-function furniture32(d,p,t){
+function furniture34(d,p){
  const dark='#30162b',gold='#edaf50',cream='#ffe69c';
  const oval=(x,y,a,b,col)=>{
    for(let j=-b;j<=b;j++){
@@ -1693,6 +1715,10 @@ function furniture32(d,p,t){
  const chair=d.chairWine?['#50162d','#a52d46','#e36462']:d.chairSky?['#182646','#365ba0','#77bee1']:d.chairHoney?['#6e3322','#b8642a','#ffbf65']:null;
  if(chair){
    const [shade,base,hi]=chair;
+   // Scalloped carved crest and upholstered wings.
+   for(const [x,y,r] of [[36,104,5],[19,106,4],[53,106,4]]){
+     oval(x,y,r,r,dark);oval(x,y,r-1,r-1,gold);diamond(x,y,2,shade);
+   }
    for(const x of [13,57]){p(x,152,8,14,dark);p(x+1,153,4,11,'#995637');p(x+1,155,2,7,gold)}
    oval(32,115,29,16,dark);p(4,113,56,41,dark);
    oval(32,116,27,15,hi);p(6,115,52,34,base);
@@ -1708,6 +1734,13 @@ function furniture32(d,p,t){
      oval(x+7,136,6,5,base);p(x+4,132,7,2,hi);p(x+3,142,2,9,hi);
      diamond(x+7,136,2,gold);
    }
+   for(const x of [9,63]){
+     oval(x,117,8,14,dark);oval(x,117,6,13,shade);
+     oval(x-1,115,5,10,base);oval(x-2,112,3,6,hi);
+     p(x-5,122,10,6,shade);p(x-4,122,2,5,gold);
+     for(const y of [110,116,122])p(x+2,y,1,1,cream);
+   }
+   for(let i=-3;i<=3;i++)diamond(38+i*6,154,2,i%2?base:hi);
    p(29,124,22,14,shade);p(30,123,20,13,cream);p(31,124,18,11,'#e69d49');
    diamond(40,129,5,shade);diamond(40,129,2,cream);
  }
@@ -1731,7 +1764,7 @@ function furniture32(d,p,t){
  if(d.globe){
    oval(103,96,9,9,'#bbeeff');oval(103,96,8,8,'#336496');oval(103,101,6,2,'#e3faff');
    diamond(103,97,4,'#194559');p(97,93,2,3,'white');p(102,91,1,1,cream);
-   for(let i=0;i<7;i++)p(98+(i*7)%11,92+(i*3+t*3)%8,1,1,'white');
+   for(let i=0;i<7;i++)p(98+(i*7)%11,92+(i*3)%8,1,1,'white');
    p(96,103,15,4,dark);p(97,103,13,2,gold);
  }
  if(d.cat){
@@ -1746,8 +1779,14 @@ function furniture32(d,p,t){
 let drag33=null;
 function position33(key){
  const base=roomBounds(key);
- if(key.startsWith('art:'))base.x=128+([0,-68,68][state.frame?.indexOf(key.slice(4))]||0);
- return {...base,...state.placement?.[key],...(drag33?.key===key?drag33.pos:{})};
+ const art=key.startsWith('art:');
+ if(art){
+   const i=state.frame.indexOf(key.slice(4));
+   base.x=i===1?224:32;base.y=i===2?127:64;
+ }
+ const pos={...base,...state.placement?.[key],...(drag33?.key===key?drag33.pos:{})};
+ if(art)pos.x=frameX(pos.x);
+ return pos;
 }
 async function roomAction33(packet){
  if(busy31)return;
@@ -1766,7 +1805,7 @@ function customMenu33(tab){
    decor:'Перетаскивай предметы в комнате. Нажми на название для примерки.',
    paper:'Выбери оттенок и узор стены.',
    rug:'Ковром может стать скин, купленный за сердца.',
-   frame:'До трёх скинов из сундуков. Рамки можно двигать по стене.',
+   frame:'До трёх скинов из сундуков. Рамки можно двигать по бокам окна.',
    ornaments:'Выбери до шести монет для ёлки. Нажми ещё раз, чтобы снять.'
  })[tab]||'';
  if(tab==='decor'||tab==='paint')return '';
@@ -1794,6 +1833,7 @@ function dragSetup33(){
    const d=drag33,b=d.start,f=256/layer.clientWidth;
    const limit=(v,a,z)=>Math.max(a,Math.min(z,Math.round(v)));
    d.pos={x:limit(b.x+(e.clientX-d.x)*f,b.left,b.right),y:limit(b.y+(e.clientY-d.y)*f,b.top,b.bottom)};
+   if(d.key.startsWith('art:'))d.pos.x=frameX(d.pos.x);
    place33(d.node,d.pos);
  };
  layer.onpointercancel=layer.onlostpointercapture=layer.onpointerup=e=>{
@@ -1854,7 +1894,8 @@ function paintRoom33(){
        for(const [x,h,col] of [[5,12,'#9c75ed'],[12,21,'#42cdea'],[19,14,'#7becc5']]){
          for(let j=0;j<h;j++){const w=Math.min(4,j+1,h-j+1);ctx.fillStyle=col;ctx.fillRect(x-w,22-h+j,w*2,1);ctx.fillStyle='#ffffff90';ctx.fillRect(x-w,22-h+j,w,1)}
        }
-     }else furniture32({[key]:true},p,0);
+     }else furniture34({[key]:true},p);
+     finish34(canvas,ctx,key);
    }
  }
 }
@@ -1866,8 +1907,112 @@ function hearth33(c){
    const w=Math.min(70,21+x*16-y%2*8)-left;
    if(w>0){r(left,22+y*9,w,8,['#a95f48','#985146','#b97056'][(x*y+y)%3]);r(left,22+y*9,w,1,'#df9572')}
  }
- r(16,41,44,32,'#402439');r(20,38,36,32,'#402439');r(20,46,36,24,'#231323');
+ for(let x=-24;x<=24;x++){
+   const y=54-Math.round(Math.sqrt(576-x*x));
+   r(38+x,y,1,72-y,'#512436');
+   r(38+x,y+1,1,5,(Math.floor(Math.atan2(54-y,x)*5)%2)?'#cd7750':'#e49760');
+   if(Math.abs(x)<=19){
+     const inside=55-Math.round(Math.sqrt(361-x*x));
+     r(38+x,inside,1,72-inside,'#231323');
+     for(let j=0;j<4;j++)r(38+x,inside+j,1,1,['#572839','#903e34','#592537','#351827'][j]);
+   }
+ }
+ r(34,28,8,9,'#8f463b');r(35,28,6,7,'#ffd285');r(37,30,2,4,'#a63329');
+ for(const x of [4,64]){r(x,23,8,48,'#613343');r(x+1,25,6,44,'#ab5b42');r(x+2,25,2,44,'#dd945f')}
+ for(let x=16;x<61;x+=5){r(x,68,4,3,'#7a3021');r(x,67,2,1,'#fc9839')}
  r(0,14,76,9,'#643442');r(0,14,76,3,'#ebaa62');r(3,18,70,2,'#b36140');
  r(0,71,76,9,'#512b36');r(0,71,76,3,'#db8862');
  for(const x of [9,16,60]){r(x,6,4,8,'#ffe29b');r(x+1,1,2,5,'#ff9b22')}
+}
+
+// The window is drawn behind the furniture. Clip every outdoor effect to the glass.
+function vista34(d,t){
+ const canvas=$('vista34'),stamp=[d.arch,d.cottage,d.panorama,d.aurora?Math.floor(t*8):0,!!d.aurora].join(':');
+ if(canvas._stamp===stamp)return;
+ canvas._stamp=stamp;
+ const c=canvas.getContext('2d'),w=d.panorama?116:d.arch?70:d.cottage?92:80,l=128-w/2,r=l+w;
+ const rect=(x,y,a,b,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),a,b)};
+ const top=x=>d.arch?Math.round(48-Math.sqrt(Math.max(0,35**2-(x-128)**2))):d.panorama?22:16;
+ c.clearRect(0,0,256,144);
+ for(let x=l-6;x<r+6;x++){
+   const h=top(Math.max(l,Math.min(r-1,x)));
+   rect(x,h-6,1,128-h,'#492138');
+   rect(x,h-5,1,124-h,(x-l+6)%4?'#99523b':'#713340');
+   rect(x,h-5,1,2,'#ffbd78');rect(x,h-2,1,2,'#602c36');
+ }
+ c.save();c.beginPath();
+ for(let x=l;x<r;x++)c.rect(x,top(x),1,114-top(x));
+ c.clip();
+ const sky=c.createLinearGradient(0,10,0,112);
+ ['#191944','#373875','#785799','#f09584'].forEach((v,i)=>sky.addColorStop(i/3,v));
+ rect(l,0,w,114,sky);
+ for(let i=0;i<46;i++)rect(l+i*47%w,17+i*i*13%56,1,1,'#fffacdca');
+ if(d.aurora)for(let x=l;x<r;x++){
+   const y=44+10*Math.sin(x*.078+t*.54)+4*Math.sin(x*.17-t*.4);
+   for(let j=0;j<9;j++)rect(x,y-j*3,1,3,'rgba(73,255,194,'+(.54-j*.06)+')');
+   rect(x,y,1,1,'#bdffe6');
+ }
+ for(let i=-7;i<=7;i++){
+   const a=Math.round(Math.sqrt(49-i*i));rect(145-a,36+i,a*2+1,1,'#fff2bf');
+ }
+ for(let x=l;x<r;x++){
+   const y=58+Math.abs(x-106)*.53+Math.sin(x*2)*1.5;
+   rect(x,y,1,66,'#7164a0');rect(x,y,1,Math.max(0,9-Math.abs(x-106)*.4+Math.sin(x)*3),'#d7cfef');
+   rect(x,84+9*Math.cos(x*.082),1,45,'#393763');
+ }
+ for(let i=0;i<24;i++){
+   const x=l+i*6,h=12+i*13%29;
+   for(let j=0;j<h;j++){
+     const a=Math.floor((j+1)*.18+j%6*.38);
+     rect(x-a,114-h+j,a*2+1,1,'#192740');
+     if(j%6===3)rect(x-a,114-h+j,a+1,1,'#728ab3');
+   }
+ }
+ for(let y=0;y<114;y++)rect(l+39-y*.5,y,7,1,'#d5ffff1e');
+ const bar=(x,y,a,b)=>{rect(x,y,a,b,'#4b2431');rect(x,y,1,b,'#e69c62');rect(x,y,a,1,'#f7b879')};
+ if(d.panorama){bar(l+20,0,3,114);bar(r-23,0,3,114)}
+ else{bar(126,0,4,114);bar(l, d.arch?49:65,w,4)}
+ if(d.cottage)for(const x of [103,150])bar(x,0,3,114);
+ c.restore();
+ for(const [y,h,color] of [[114,3,'#ffce87'],[117,4,'#ac5e3d'],[121,2,'#502438']])rect(l-10,y,w+20,h,color);
+}
+
+// Two subpixels per source pixel for wood grain, piping, bevels and occlusion.
+function finish34(canvas,c,key){
+ const w=canvas.width,h=canvas.height;
+ const data=c.getImageData(0,0,w,h).data;
+ canvas.width=w*2;canvas.height=h*2;
+ const out=c.createImageData(w*2,h*2);
+ const solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&data[(y*w+x)*4+3];
+ for(let y=0;y<h*2;y++)for(let x=0;x<w*2;x++){
+   const i=x>>1,j=y>>1,k=(j*w+i)*4,m=(y*w*2+x)*4;
+   if(!solid(i,j))continue;
+   const grain=((x*17+y*41+x*y*7)%19-9)*.009;
+   const hi=(!(y%2)&&(!solid(i,j-1)||data[k-4*w]+28<data[k]))||(!(x%2)&&!solid(i-1,j));
+   const shade=(y%2&&!solid(i,j+1))||(x%2&&!solid(i+1,j));
+   const v=1.12-.17*j/h-.12*i/w+grain+(hi ? .27 : shade ? -.31 : 0);
+   for(let n=0;n<3;n++)out.data[m+n]=data[k+n]*v+(hi?14:0);
+   out.data[m+3]=255;
+ }
+ c.putImageData(out,0,0);
+ const p=(x,y,a,b,col)=>{c.fillStyle=col;c.fillRect(x,y,a,b)};
+ if(key.startsWith('chair')){
+   for(let y=26;y<50;y++)for(let x=32;x<92;x++){
+     const dx=(x+60)%22-11,dy=(y+2)%18-9;
+     const dist=Math.abs(dx)+Math.abs(dy);
+     if(dist===10||dist===11)p(x,y,1,1,dy<0?'#ffdc9959':'#230b3659');
+     if(dist<3)p(x,y,1,1,dy<0?'#ffe6a4':'#a55a29');
+   }
+   for(let x=39;x<101;x+=6)p(x,102,2,2,'#ffdc87');
+   for(const x of [20,118])for(let y=83;y<107;y+=4)p(x,y,2,2,'#ffc56d');
+ }
+ if(key==='hearth'){
+   for(let y=45;y<138;y+=18)for(const x of [14,119]){
+     p(x,y,19,2,'#ffcd8c88');p(x+1,y+11,17,3,'#3d153766');
+     p(x+3,y+4,4,2,'#ffda835c');
+   }
+   for(let x=9;x<143;x+=6)p(x,38,3,2,'#ffdb93');
+ }
+ if(key==='books')for(let j=0;j<4;j++)p(23,13+j*10,29,1,'#a96850aa');
+ if(key==='flowers')for(let x=17;x<36;x+=5)p(x,39,2,6,'#ffce825c');
 }

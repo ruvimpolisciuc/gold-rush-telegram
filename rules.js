@@ -6,11 +6,11 @@ const cases = {
 };
 const upgrades = {
   duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и сердца за касание.', base:150, scale:1, icon:'icon_1_fist' },
-  tap: { cap:50000, name: 'СИЛЬНЫЙ КЛИК', desc: '+0,05 монеты за нажатие', base: 3, scale: 1.65, icon: 'icon_1_fist' },
-  auto: { cap:100000, name: 'АВТОДОБЫЧА IIWII', desc: '+0,02 монеты в секунду. Кирка меняется с уровнем.', base: 10, scale: 1.8, icon: 'icon_2_robot' },
-  rhythm: { cap:25000, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 5, scale: 1.65, icon: 'icon_3_rhythm' },
+  tap: { cap:750, name: 'СИЛЬНЫЙ КЛИК', desc: '+0,05 монеты за нажатие', base: 2, scale: 1.3, icon: 'icon_1_fist' },
+  auto: { cap:1000, name: 'АВТОДОБЫЧА IIWII', desc: '+0,10 монеты в секунду. Кирка меняется с уровнем.', base: 5, scale: 1.35, icon: 'icon_2_robot' },
+  rhythm: { cap:500, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 3, scale: 1.3, icon: 'icon_3_rhythm' },
   magnet: { cap:2500, name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
-  epic: { cap:250000, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,25 монеты за нажатие', base: 50, scale: 2, icon: 'icon_5_press' }
+  epic: { cap:1000, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,25 монеты за нажатие', base: 25, scale: 1.4, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -122,6 +122,9 @@ export const furnishings = {
   gold:{name:'Золото',paint:'#c47820',edge:'#ffe488',cost:1200},
   sparks:{name:'Светлячки',cost:450},
   gems:{name:'Кристаллы',cost:900},
+  panorama:{group:'window',name:'Панорамное окно',cost:0},
+  arch:{group:'window',name:'Арочное окно',cost:0},
+  cottage:{group:'window',name:'Окно с переплётом',cost:0},
   aurora:{name:'Северное сияние',cost:1800}
 };
 
@@ -164,7 +167,7 @@ const furnitureBoxes={
  chair:[42,177,72,68],hearth:[216,156,76,80],tree:[58,153,114,120],
  books:[211,193,32,25],flowers:[161,156,26,25],cat:[197,221,52,26],
  globe:[132,156,22,25],presents:[68,179,40,28],gems:[107,157,24,22],
- rug:[128,232,156,63],art:[128,85,54,62]
+ rug:[128,232,156,63],art:[32,85,46,54]
 };
 export function roomBounds(key){
  const group=key.startsWith('art:')?'art':key==='coinRug'?'rug':furnishings[key]?.group||key;
@@ -172,3 +175,11 @@ export function roomBounds(key){
  const [x,y,w,h]=furnitureBoxes[group],wall=group==='art';
  return {x,y,w,h,left:w/2,right:256-w/2,top:wall?h+2:group==='rug'?218:153,bottom:wall?139:group==='rug'?253:244};
 }
+
+export const autoCents=10;
+export function exchange(key){
+ if(!Object.hasOwn(skins,key)||skins[key].personal)return 0;
+ return [100,200,350,500][tiers.indexOf(skins[key].tier)]||0;
+}
+export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;
+export const frameX=x=>x<128?Math.min(x,35):Math.max(x,221);

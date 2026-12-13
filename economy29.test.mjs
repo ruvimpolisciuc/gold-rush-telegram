@@ -25,13 +25,13 @@ test('2.8 migration, offline seller payment, offer, snapshots and restart',t=>{
  const s=defaults();delete s.economy;delete s.ownedSkins.luck;delete s.levels.duo;
  Object.assign(s,{coins:200000,cents:59,hearts:1001,gems:20001,activeSkin:'silver',marketVersion:1});
  seed('B',s);
- s.ownedSkins.epic=true;seed('A',s);
+ s.ownedSkins.eye=true;seed('A',s);
  db.exec(`DELETE FROM changes28 WHERE version=29;
  DROP TABLE lots29_backup;DROP TABLE bids29_backup;DROP TABLE sales29_backup;
- INSERT INTO pieces VALUES(1,'epic',1,'A','chest',0);
+ INSERT INTO pieces VALUES(1,'eye',1,'A','chest',0);
  INSERT INTO lots VALUES(1,1,'A',200,0);
  INSERT INTO bids VALUES(1,1,'B',100);
- INSERT INTO sales VALUES(1,1,'epic',1,'X','A',200,40,0)`);
+ INSERT INTO sales VALUES(1,1,'eye',1,'X','A',200,40,0)`);
  restart();
  const b=act('B').state;
  assert.deepEqual([b.coins,b.cents,b.hearts,b.gems,b.activeSkin],[20000,6,201,1001,'silver']);
@@ -83,7 +83,7 @@ test('Unlimited funds depend only on the stored public ID, including market sett
  const owner='GR-7A65C97213AD45D4';
  seed('dev',defaults());
  db.prepare('UPDATE players SET public_id=? WHERE telegram_id=?').run(owner,'dev');
- seed('other', {...defaults(),ownedSkins:{silver:true,epic:true},unlimited:true});
+ seed('other', {...defaults(),ownedSkins:{silver:true,eye:true},unlimited:true});
  const fake={playerId:owner,public_id:owner,unlimited:true,state:{unlimited:true}};
  assert.equal(act('other','sync',fake).state.unlimited,false);
  assert.throws(()=>act('other','buyRoyalChest',fake));
@@ -101,7 +101,7 @@ test('Unlimited funds depend only on the stored public ID, including market sett
  act('other','accept',{lot,bid,price:1000});
  restart();
  const s=act('dev').state;
- assert.ok(s.unlimited&&s.ownedSkins.epic&&s.ownedSkins.dawn);
+ assert.ok(s.unlimited&&s.ownedSkins.eye&&s.ownedSkins.dawn);
  assert.deepEqual([s.hearts,s.coins,s.gems,s.inventory.gold],[0,0,0,3]);
  assert.equal(act('other').state.coins,8);
  assert.equal(act('other').state.unlimited,false);
@@ -136,7 +136,7 @@ test('302 resets only developer progress once and retires listed pieces',t=>{
 });
 test('upgrade prices plateau at individual caps',()=>{
  const s=defaults();
- for(const [key,cap] of Object.entries({epic:250000,auto:100000,tap:50000,rhythm:25000,magnet:2500,duo:150})){
+ for(const [key,cap] of Object.entries({epic:1000,auto:1000,tap:750,rhythm:500,magnet:2500,duo:150})){
   s.levels[key]=key==='magnet'?9:100;
   assert.equal(upgradePrice(s,key),cap);
  }
@@ -213,8 +213,8 @@ test('room ownership, positioning, frame removal on sale and save across restart
  assert.deepEqual(show('frame','epic').frame,['epic']);
  show('ornaments','epic');show('ornaments','copper');
  const move=(key,x,y)=>act('room','moveFurniture',{key,x,y});
- move('tree',160,162);move('art:epic',50,90);move('coinRug',120,232);
- assert.throws(()=>move('art:epic',50,185));
+ move('tree',160,162);move('art:epic',32,90);move('coinRug',120,232);
+ assert.throws(()=>move('art:epic',32,185));
  assert.throws(()=>move('books',120,170));
  assert.throws(()=>move('tree',0,0));
  act('room','wallpaper',{key:'mint'});restart();
@@ -223,10 +223,33 @@ test('room ownership, positioning, frame removal on sale and save across restart
  assert.deepEqual(room.placement.tree,{x:160,y:162});
  assert.deepEqual(room.ornaments,['epic','copper']);
  assert.equal(room.coins,800);
- const {piece}=act('room','market',{view:'stock'}).result.rows[0];
- const {lot}=act('room','list',{piece,price:100}).result;
- act('visitor','buy',{price:100,lot});
+ assert.throws(()=>move('art:epic',128,85));
+ assert.equal(act('room','exchange',{key:'epic',price:500}).result.gems,500);
  assert.deepEqual(act('room').state.frame,[]);
  assert.deepEqual(act('room').state.ornaments,['copper']);
  assert.equal(act('visitor').state.placement,undefined);
+});
+test('3.4 market migration, exchange prices, retry and ownership',t=>{
+ const {db,seed,act,restart}=fixture(t);
+ const s=defaults();
+ Object.assign(s.ownedSkins,{common:true,uncommon:true,rare:true,epic:true,eye:true,legendary:true,dawn:true,copper:true});
+ s.extras={common:1};s.activeSkin='common';
+ seed('a',s);act('a');
+ const piece=db.prepare("SELECT id FROM pieces WHERE skin='common'").get().id;
+ db.exec("DELETE FROM changes28 WHERE version=34; INSERT INTO lots(piece,seller,price) SELECT id,owner,50 FROM pieces WHERE skin='common'");
+ restart();
+ assert.equal(db.prepare('SELECT count(*) n FROM lots').get().n,0);
+ assert.deepEqual(act('a','market',{view:'stock'}).result.rows.map(i=>i.skin).sort(),['eye','legendary']);
+ assert.throws(()=>act('a','list',{piece,price:200}));
+ for(const key of ['eye','legendary','dawn','copper','silver','common'])assert.throws(()=>act('a','exchange',{key,price:500}));
+ const op={requestId:randomUUID(),key:'common',price:100};
+ act('a','exchange',op);restart();
+ assert.equal(act('a','exchange',op).state.gems,100);
+ assert.equal(act('a').state.activeSkin,'common');
+ for(const [key,price] of Object.entries({common:100,uncommon:200,rare:350,epic:500})){
+  act('a','exchange',{key,price});
+  assert.throws(()=>act('a','exchange',{key,price}));
+ }
+ assert.equal(act('a').state.activeSkin,'silver');
+ assert.equal(act('a').state.gems,1250);
 });

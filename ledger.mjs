@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  autoCents, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -203,6 +203,7 @@ function applyAction(player, input, now) {
       const enabled=key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
       requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom,'Проверь место предмета.');
       state.placement??={};
+      requireThat(!key.startsWith('art:')||frameX(x)===x,'По центру окно. Выбери место сбоку.');
       state.placement[key]={x,y};
       return {};
     }
@@ -343,7 +344,7 @@ export function createLedger(db, transaction) {
   function accrue(state, now) {
     const seconds = Math.min(3600, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;
-    addCoins(state, seconds * state.levels.auto * 2);
+    addCoins(state, seconds * state.levels.auto * autoCents);
     state.lastSave += Math.floor((now - state.lastSave) / 1000) * 1000;
   }
   function act(telegramId, input, now = Date.now()) {
@@ -387,7 +388,7 @@ export function createLedger(db, transaction) {
         requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
         const drops=Array.from({length:n},()=>market.draw(player,now,royal));
         result=n===1?drops[0]:{...drops[0],drops};
-      } else if(['market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
+      } else if(['exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
       } else {
         if(input.type==='skin' && skins[input.key]?.tier&&!skins[input.key].personal)

@@ -73,7 +73,7 @@ test('Double tap requires two quick taps on the same owned, inactive skin',()=>{
 
 test('IIWII cabin animates at phone widths, with clothing and each decoration',()=>{
  const els=new Map();
- const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
+ const ctx=new Proxy({getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
  const get=id=>{
    if(!els.has(id))els.set(id,{style:{},dataset:{},firstElementChild:{style:{}},querySelectorAll:()=>[],getContext:()=>ctx,setAttribute(){}});
    return els.get(id);
@@ -112,12 +112,14 @@ test('wardrobe contains two full legendary sets and stable unique keys',()=>{
 
 test('swipe turns the skin page without selecting a skin or interfering with vertical scroll',()=>{
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
- const events={},el={children:[],addEventListener(k,f){events[k]=f}};
+ const events={},el={style:{},dataset:{},clientWidth:350,children:[{},{},{},{}],addEventListener(k,f){events[k]=f}};
  const ctx=vm.createContext({$:id=>id==='grid25'?el:{children:[],addEventListener(){}},
   performance:{now:()=>500},reduceMotion:{matches:true},drawSkins(){},skinPage:1});
  vm.runInContext("let focusSkin='';"+src.slice(src.indexOf('let lastSkinTap='),src.indexOf('let nameConfirmed'))+';initCollection()',ctx);
  const swipe=(x,y)=>{
   events.pointerdown({isPrimary:true,target:el,clientX:100,clientY:50,pointerId:1});
+  events.pointermove({clientX:x,clientY:y,pointerId:1});
+  if(x===30)assert.equal(el.style.transform,'translate3d(-420px,0,0)');
   events.pointerup({clientX:x,clientY:y,pointerId:1});
  };
  swipe(30,55);assert.equal(ctx.skinPage,2);

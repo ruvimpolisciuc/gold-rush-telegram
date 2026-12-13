@@ -95,7 +95,7 @@ test('All four new prices, unchanged stock and one hour automatic income cap',t=
   assert.equal(r.state.coins,balance);assert.equal(r.state.inventory[key],1);
  }
  const r=store.act('9',{type:'sync'},now+7200000);
- assert.equal(r.mined,57600);assert.equal(r.state.coins,balance+576);
+ assert.equal(r.mined,288000);assert.equal(r.state.coins,balance+2880);
  assert.equal(store.act('9',{type:'sync'},now+7200000).state.coins,r.state.coins);
 });
 test('2.9 chest rewards and bonus bases',async()=>{
@@ -130,7 +130,7 @@ test('Equip-only requests never purchase a missing skin, even with enough funds'
  assert.deepEqual([after.hearts,after.gems,after.ownedSkins.dawn],[500,3000,undefined]);
 });
 
-test('Royal chest is separate, costs 30 hearts and awards one tradable card per request',async t=>{
+test('Royal chest is separate, costs 30 hearts and awards one exchangeable card per request',async t=>{
  const {royalCards}=await import('./rules.js');
  const {store,state,save,act}=setup(t);
  state.hearts=29;state.skinChests=1;save();
@@ -150,20 +150,16 @@ test('Royal chest is separate, costs 30 hearts and awards one tradable card per 
  assert.equal(act('skin',first.result.id).state.activeSkin,first.result.id);
  const request=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args});
  const rows=view=>request('market',{view,skin:first.result.id}).result.rows;
- const piece=rows('stock')[0].piece;
- const {lot}=request('list',{piece,price:100}).result;
  assert.equal(rows('stock').length,0);
- assert.equal(rows('mine')[0].lot,lot);
+ assert.equal(request('exchange',{key:first.result.id,price:500}).result.gems,500);
  assert.throws(()=>act('skin',first.result.id));
- request('cancel',{lot});
- assert.equal(rows('stock')[0].piece,piece);
  for(const id of royalCards)assert.ok(existsSync(new URL('./assets/'+skins[id].glow,import.meta.url)));
 });
 test('Listing one copy leaves the other in Sell',t=>{
  const {state,save,store}=setup(t);
- state.ownedSkins.frost=true;state.extras={frost:1};delete state.marketVersion;save();
+ state.ownedSkins.eye=true;state.extras={eye:1};delete state.marketVersion;save();
  const req=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args}).result;
- const stock=()=>req('market',{view:'stock',skin:'frost'}).rows;
+ const stock=()=>req('market',{view:'stock',skin:'eye'}).rows;
  const [a,b]=stock();
  req('list',{piece:a.piece,price:10});
  assert.deepEqual(stock().map(r=>r.piece),[b.piece]);
