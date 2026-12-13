@@ -3,8 +3,8 @@
 const $ = id => document.getElementById(id);
 const format = number => Math.floor(number).toLocaleString('ru-RU');
 import {art,clothesMarkup} from "./outfit.js?v=29";
-import {closet,slots,rollHeart,tiers,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=29econ';
-import {createGameApi} from './online.js?v=29';
+import {closet,slots,rollHeart,tiers,royalCards,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=royal30';
+import {createGameApi} from './online.js?v=royal30';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -27,9 +27,34 @@ function quantity(input) {
   return Number.isSafeInteger(count) && count > 0 ? count : 0;
 }
 const glow28={rank:0,color:'#f9f4ff',key:'',last:-1000,frame:-1000,heat:0};
+function drawCardRays(ctx,a,t,hit,power){
+  const n=skins[a.key].rays, fire=a.key==='ember',ice=a.key==='frost',
+    snake=a.key==='venom',moon=a.key==='eclipse';
+  ctx.rotate(ice?Math.PI/6:moon?t*.25:snake?-t*.4:0);
+  for(let i=0;i<n;i++){
+    ctx.rotate(2*Math.PI/n);
+    const wave=Math.sin(i*4+t*(fire?7:2.5));
+    const length=113+wave*9+(hit+power*.5)*(ice?51:35)+(i%2?0:10);
+    const bend=snake?wave*27:moon?13:0;
+    const width=(fire?8:ice?4:6)+hit*4;
+    ctx.fillStyle=a.color;
+    ctx.globalAlpha=.17+.06*wave+hit*.48;
+    ctx.beginPath();ctx.moveTo(69,-width);
+    ctx.lineTo(length,bend);ctx.lineTo(69,width);ctx.fill();
+    if(ice){
+      ctx.beginPath();ctx.moveTo(length-18,-10);ctx.lineTo(length-9,0);ctx.lineTo(length-18,10);ctx.stroke();
+    }
+    const u=(t*(fire?1.3:.54)+i*.618)%1;
+    const x=96+u*48+hit*18,y=bend+wave*6;
+    ctx.globalAlpha=(1-u)*(.62+hit*.38);
+    ctx.fillStyle=i%2?a.color:'#fff7d3';
+    ctx.fillRect(x,y,fire?7:3,3);
+    if(moon||a.key==='royal'){ctx.fillRect(x-3,y,9,3);ctx.fillRect(x,y-3,3,9)}
+  }
+}
 function setAura28(key){
  const r=Math.max(0,tiers.indexOf(skins[key].tier));
- Object.assign(glow28,{rank:r,key,color:['#fff4ff','#6aff9e','#55d5ff','#c271ff','#ffbf32','#ff3845'][r],heat:0,last:-1000});
+ Object.assign(glow28,{rank:r,key,color:skins[key].tint||['#fff4ff','#6aff9e','#55d5ff','#c271ff','#ffbf32','#ff3845'][r],heat:0,last:-1000});
  $('coinArea').style.setProperty('--aura',glow28.color);
  $('coinArea').dataset.rank=String(r);
  $('aura28').getContext?.('2d')?.clearRect(0,0,400,300);
@@ -50,6 +75,9 @@ function drawAura28(now){
  halo.addColorStop(0,a.color);halo.addColorStop(1,'transparent');
  ctx.globalAlpha=.2+r*.045+hit*.22+power*.2;ctx.fillStyle=halo;ctx.fillRect(-190,-150,380,300);
  ctx.fillStyle=ctx.strokeStyle=a.color;ctx.lineWidth=2;
+ if(skins[a.key]?.card){
+   drawCardRays(ctx,a,t,hit,power);ctx.restore();return;
+ }
  if(r===4){
    const sun=a.key==='legendary';
    ctx.rotate(t*(sun?.19:.07));
@@ -206,7 +234,7 @@ function drawSkins(){
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
-  const source=s.personal?'100 сердец + 1 000 рубинов · только для себя':t?'Из сундука за 30 сердец':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' сердец':'Стартовый скин';
+  const source=s.card?'Королевский сундук · 30 сердец':s.personal?'100 сердец + 1 000 рубинов · только для себя':t?'Из сундука за 30 сердец':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' сердец':'Стартовый скин';
   $('featured').innerHTML=`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source}</p>${s.limit?'<p>Лимит · '+s.limit+'</p>':''}</div>`;
   let action='';
   if(k!==active){
@@ -337,7 +365,12 @@ function render() {
     buy.disabled = !price;
     buy.innerHTML = price ? 'КУПИТЬ · ' + format(price) + ' <img class="heart-icon" src="assets/currency.webp" alt="монет">' : 'ВЫБЕРИ КОЛИЧЕСТВО';
     const stock = state.inventory[key];
-    total += stock;
+    const count=state.royalChests||0;
+  $('royalStock').hidden=!count;
+  $('royalCount').textContent='В наличии · '+count;
+  $('openRoyal').disabled=!count||chestBusy;
+  $('buyRoyal').disabled=chestBusy;
+  total += stock+count;
     $('owned-' + key).hidden = stock === 0;
     $('stock-' + key).textContent = 'В наличии: ' + format(stock);
     const openCount = $('open-count-' + key);
@@ -352,7 +385,12 @@ function render() {
   $('openChest').disabled = !stock || chestBusy;
   $('stockLabel').textContent = 'В наличии · '+stock;
   $('openAll').hidden = total === 0;
-  total += stock;
+  const count=state.royalChests||0;
+  $('royalStock').hidden=!count;
+  $('royalCount').textContent='В наличии · '+count;
+  $('openRoyal').disabled=!count||chestBusy;
+  $('buyRoyal').disabled=chestBusy;
+  total += stock+count;
   $('ownedCount').textContent = total ? '(' + format(total) + ')' : '';
   $('emptyCases').hidden = total > 0;
 }
@@ -411,7 +449,7 @@ function heartReaction(now){
 function visit(tab){
   lastSkinTap=null;
   page=tab; layoutDirty=true; awake(performance.now());
-  const total=heartPreview.hearts, owned=state.skinChests||0;
+  const total=heartPreview.hearts, owned=(state.skinChests||0)+(state.royalChests||0);
   const extra=Object.values(state.extras||{}).reduce((a,b)=>a+b,0);
   const stock=Object.values(state.inventory).reduce((a,b)=>a+b,0);
   const cheap=Object.keys(upgrades).filter(k=>k!=="duo"&&(k!=="magnet"||state.levels.magnet<10)).sort((a,b)=>upgradePrice(state,a)-upgradePrice(state,b))[0];
@@ -662,10 +700,12 @@ async function chestAction(type,key) {
       await flushTaps();
       if (!signedIn) return;
       const result = await send({ type,key,requestId:crypto.randomUUID() });
-      if(type!=='openSkinChest')outcome(type,result,key);
+      if(type==='buyRoyalChest')return receipt($('buyRoyal'),1);
+      if(type==='buySkinChest')outcome(type,result,key);
       if(type==='buySkinChest') return receipt($('buyChest'),1);
       const skin = skins[result.id];
-      $('rewardIcon').src='assets/'+skin.image+'.png';
+      $('royalOpen').hidden=!skin.card;
+      $('rewardIcon').src=skinSource(skin,'glow');
       $('rewardTitle').textContent=skin.name;
       $('rewardText').textContent=skin.tier.label+' · '+(result.duplicate?'Ещё один экземпляр для маркета.':'Добавлен в коллекцию.');
       $('modal').style.setProperty('--shine',skin.tier.color);
@@ -673,57 +713,17 @@ async function chestAction(type,key) {
       $('modal').classList.add('reveal26');
       $('modal').classList.remove('hidden');
       $('modal').showModal();
-      spinSkin(result);
+      $('wear29').hidden=state.activeSkin===result.id;
+      $('wear29').onclick=()=>{$('modal').close();runAction('skin',{key:result.id,equipOnly:true})};
+      $('closeModal').focus();
+      outcome('openSkinChest',result);
     });
   } catch(error) { report(error); }
   finally { chestBusy=false; render(); }
 }
-function spinSkin(result){
-  const modal=$('modal'), strip=$('strip29'), win=skins[result.id];
-  const pool=tiers.flatMap(t=>Object.keys(t.items)).filter(k=>k!=='legendary'||sun28<100||result.id===k);
-  const finish=()=>{
-    modal.classList.remove('spinning29');
-    $('spin29').hidden=true;
-    $('wear29').hidden=state.activeSkin===result.id;
-    $('wear29').onclick=()=>{modal.close();runAction('skin',{key:result.id})};
-    $('closeModal').focus();
-    outcome('openSkinChest',result);
-    if(!reduceMotion.matches)$('rewardIcon').animate([
-      {opacity:0,transform:'scale(.68)'},{opacity:1,transform:'scale(1.12)'},{transform:'scale(1)'}
-    ],{duration:380});
-    if(!reduceMotion.matches&&win.tier.weight<=25){
-      for(let i=0;i<18;i++){
-        const spark=document.createElement('i');
-        spark.className='spark29';modal.append(spark);
-        const a=Math.PI*i/9;
-        spark.animate([{transform:'translate(0,0)'},{transform:'translate('+Math.cos(a)*135+'px,'+Math.sin(a)*95+'px)',opacity:0}],{duration:700,delay:i*10}).onfinish=()=>spark.remove();
-      }
-    }
-  };
-  if(reduceMotion.matches||!strip.animate){finish();return}
-  const target=4, start=38;
-  strip.innerHTML=Array.from({length:start+5},(_,i)=>{
-    const k=i===target?result.id:pool[Math.floor(Math.random()*pool.length)];
-    return '<div style="--edge:'+skins[k].tier.color+'">'+skinImg(k)+'</div>';
-  }).join('');
-  modal.classList.add('spinning29');
-  $('spin29').hidden=false;
-  $('skip29').focus();
-  const at=i=>'translateX('+(-i*76-38)+'px)';
-  const reel=strip.animate([{transform:at(start)},{transform:at(target)}],
-    {delay:720,duration:5000,easing:'cubic-bezier(.14,.61,.14,1)',fill:'both'});
-  $('skip29').onclick=()=>reel.finish();
-  const stop=()=>{reel.onfinish=null;reel.cancel();$('spin29').hidden=true;modal.classList.remove('spinning29')};
-  modal.addEventListener('close',stop,{once:true});
-  reel.onfinish=()=>{
-    setTimeout(()=>{
-      if(!modal.open||reel.playState!=='finished')return;
-      modal.removeEventListener('close',stop);stop();finish();
-    },180);
-  };
-}
 function showReward({ total, gems, bonus }) {
   $('wear29').hidden=true;
+  $('royalOpen').hidden=true;
   $('modal').classList.remove('reveal26');
   $('rewardIcon').src='assets/ruby.webp';
   $('rewardTitle').textContent='Награда';
@@ -749,6 +749,7 @@ function setup() {
   document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
   $('buyDawn28').onclick=()=>{$('dawn28').close();runAction('skin',{key:'dawn'})};
   $('cancelDawn28').onclick=()=>$('dawn28').close();
+  $("walker").addEventListener("animationend",e=>{if(e.animationName==="jump25"||e.animationName==="jump26")delete companion.dataset.party});
   initDress();
   initMarket();
   initCollection();
@@ -786,6 +787,9 @@ function setup() {
   }
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;});
   $('buyChest').addEventListener('click',()=>heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buySkinChest'));
+  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'</figcaption></figure>').join('');
+  $('buyRoyal').onclick=()=>heartPreview.hearts<chestPrice?toast('Недостаточно сердец. Не хватает '+(chestPrice-heartPreview.hearts)):chestAction('buyRoyalChest');
+  $('openRoyal').onclick=()=>chestAction('openRoyalChest');
   $('openChest').addEventListener('click',()=>chestAction('openSkinChest'));
   $('openAll').addEventListener('click', () => openCases({ ...state.inventory }));
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
@@ -1084,7 +1088,7 @@ const date26=at=>new Date(at).toLocaleString('ru-RU',{dateStyle:'short',timeStyl
 let log26=[],mailCursor=0;
 function persistLog(){
   try{localStorage.setItem('iiwii26-'+currentPlayerId,JSON.stringify({log26,mailCursor}))}catch{}
-  $('badge26').textContent=log26.filter(x=>!x.read).length||'';
+
   if($('chat26').open&&!$('logPane').hidden){
     const box=$('messages26'),bottom=box.scrollHeight-box.clientHeight-box.scrollTop<32,pos=box.scrollTop;
     showLog();box.scrollTop=bottom?box.scrollHeight:pos;
@@ -1206,7 +1210,7 @@ function draw26(result){
       r.price?money26(r.price):'Выставить';
     return '<article class="tile27">'+(star?'<button class="star27" aria-label="Избранное" aria-pressed="'+!!r.favorite+'" data-n="'+j+'" data-do="star">'+(r.favorite?'★':'☆')+'</button>':'')+
       '<button class="item27" data-do="details" data-n="'+j+'"><img src="assets/'+s.image+'.png" alt=""><strong>'+s.name+'</strong><small style="color:'+s.tier.color+'">'+s.tier.label+'</small><b>'+price+'</b></button></article>';
-  }).join('')||'<p class="empty26">'+(view26==='stock'?'Для продажи нужны скины из сундука за 30 сердец.':'Здесь пока пусто.')+'</p>';
+  }).join('')||'<p class="empty26">'+(view26==='stock'?'Нет свободных скинов. Выставленные лоты находятся в «Моих сделках».':'Здесь пока пусто.')+'</p>';
   $('more26').disabled=!result.more;$('less26').disabled=!sheet26;
   $('num26').textContent='Страница '+(sheet26+1);
   $('paging26').hidden=!sheet26&&!result.more;
@@ -1253,6 +1257,7 @@ async function refresh26(){
       const d=await api(query);applySnapshot(d);return d;
     });
     if(!data||ticket!==request26||page!=='market')return;
+    if(view26==="stock"&&sheet26>0&&!data.result.rows.length){switch26("stock",sheet26-1);return}
     draw26(data.result);last26=Date.now();
   }catch(e){if(ticket===request26)$('status26').textContent=e.message;if(e.status===401)report(e)}
 }
@@ -1357,7 +1362,7 @@ function initMarket(){
   $('sections26').innerHTML=Object.entries(sections26).map(([v,label])=>'<button data-view="'+v+'">'+label+'</button>').join('');
   $('sections26').onclick=e=>{if(e.target.dataset.view){reset26();switch26(e.target.dataset.view)}};
   $('tier26').innerHTML+=tiers.map((t,i)=>'<option value="'+i+'">'+t.label+'</option>').join('');
-  $('kind26').innerHTML+=tiers.flatMap(t=>Object.keys(t.items)).map(k=>'<option value="'+k+'">'+skins[k].name+'</option>').join('');
+  $('kind26').innerHTML+=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards).map(k=>'<option value="'+k+'">'+skins[k].name+'</option>').join('');
   $('rarity27').innerHTML+=tiers.map((t,i)=>'<option value="'+i+'">'+t.label+'</option>').join('');
   $('rarity27').onchange=()=>{lastSkinTap=null;skinPage=0;drawSkins()};
   $('group27').onchange=()=>switch26($('group27').value);

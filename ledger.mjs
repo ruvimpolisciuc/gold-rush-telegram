@@ -154,10 +154,12 @@ function applyAction(player, input, now) {
       addCoins(state, bonus*100);
       return { total, gems, bonus };
     }
+    case 'buyRoyalChest':
     case 'buySkinChest': {
       requireThat(state.hearts >= chestPrice, 'Нужно 30 сердец.');
       state.hearts -= chestPrice;
-      state.skinChests = (state.skinChests || 0) + 1;
+      const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
+      state[stock]=(state[stock]||0)+1;
       return {};
     }
     case 'dress': {
@@ -293,8 +295,8 @@ export function createLedger(db, transaction) {
       if (prior) {
         requireThat(prior.payload === payload, 'Номер операции уже использован.', 409);
         result = JSON.parse(prior.result);
-      } else if(input.type==='openSkinChest'){
-        result=market.draw(player,now);
+      } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'){
+        result=market.draw(player,now,input.type==='openRoyalChest');
       } else if(['market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
       } else {

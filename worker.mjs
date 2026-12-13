@@ -61,7 +61,7 @@ export default {
       return Response.json(object, { status, headers });
     }
     const path = new URL(request.url).pathname;
-    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:29, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
+    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:30, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
     if (path !== '/api/game') return json({ error:'Страница не найдена.' }, 404);
     if (origin !== env.PAGES_ORIGIN) return json({ error:'Открой игру через кнопку бота Telegram.' }, 403);
     headers.set('Access-Control-Allow-Origin', origin);
@@ -98,6 +98,8 @@ export default {
       try { input = JSON.parse(text); } catch { throw new ApiError(400,'Некорректный запрос.'); }
       requireThat(input?.economy===29 || input?.type==='tapMinute','Игра обновлена. Закрой и заново открой Gold Rush.',409);
       if(input?.economy===29)delete input.economy;
+      if(input?.type==='market')requireThat(input.client===30,'Обнови игру, чтобы увидеть королевские карты.',409);
+      if(input?.client===30)delete input.client;
       const response = await env.GAME_LEDGER.getByName('gold-rush-ledger-v1').fetch('https://ledger.internal/action', {
         method:'POST', body:JSON.stringify({ identity, input })
       });

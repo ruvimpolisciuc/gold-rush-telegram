@@ -76,6 +76,14 @@ for (const tier of tiers) for (const [id,name] of Object.entries(tier.items)) {
   if (Object.hasOwn(skins,id)) throw Error('Повтор ключа '+id);
   skins[id]={name,image:'skins/'+id,tier};
 }
+export const royalCards = ['ember','frost','venom','eclipse','royal'];
+for(const [key,tint,rays] of [
+  ['ember','#ff7325',15],['frost','#75e4ff',6],['venom','#76ff59',9],
+  ['eclipse','#ca86ff',8],['royal','#ffd359',16]
+]){
+  const image='royal/'+key;
+  skins[key]={name:key[0].toUpperCase()+key.slice(1),image,tier:tiers[3],card:true,tint,rays,glow:image+'.gif',glint:image+'.gif'};
+}
 skins.legendary.limit=100;
 skins.dawn={name:'First Ray',image:'skins/dawn',tier:tiers[4],personal:true,cost:100,gems:1000};
 export function tierForRoll(roll) {

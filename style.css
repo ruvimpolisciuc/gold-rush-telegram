@@ -336,7 +336,7 @@ h1 { font-size:clamp(1.25rem,6vw,1.85rem); }
 .boot+.boot {left:22px}
 [data-moving=walk] .boot {animation:stride .38s steps(3) infinite}
 [data-moving=walk] .boot+.boot {animation-delay:-.19s}
-[data-moving=walk] .companion-face {animation:bob .19s steps(2) infinite!important}
+[data-moving=walk] .robotBody {animation:bob .19s steps(2) infinite!important}
 [data-moving=fly] .boot {box-shadow:0 4px #70ecf3,0 7px #6b9bfc;animation:jet .16s steps(2) infinite}
 [data-mood=sleep] .antenna {opacity:.4}
 [data-mood=sleep] .spark::before {content:'z';font:bold 13px monospace;color:#dec4ff;position:absolute;top:-8px;right:0;animation:nap 2s steps(8) infinite}
@@ -418,8 +418,8 @@ h1 { font-size:clamp(1.25rem,6vw,1.85rem); }
 @keyframes swing25{0%,100%{transform:rotate(100deg)}55%{transform:rotate(12deg)}80%{transform:rotate(108deg)}}
 @keyframes ore25{0%,75%{opacity:0}80%{opacity:1}100%{transform:translate(7px,-12px);opacity:0}}
 @keyframes rise25{0%{opacity:1}100%{transform:translateY(-15px);opacity:0}}
-[data-party="1"] .companion-face{animation:jump25 .55s steps(9) 2!important}
-[data-party="2"] .companion-face{animation:jump26 .55s steps(9) 2!important}
+[data-party="1"] .robotBody{animation:jump25 .55s steps(9) 2!important}
+[data-party="2"] .robotBody{animation:jump26 .55s steps(9) 2!important}
 @keyframes jump25{50%{translate:0 -8px;rotate:-9deg}}
 @keyframes jump26{50%{translate:0 -8px;rotate:9deg}}
 @media(prefers-reduced-motion:reduce){.foil:after{display:none}#levelBar{transition:none}}
@@ -432,8 +432,6 @@ h1 { font-size:clamp(1.25rem,6vw,1.85rem); }
 #companion #walker,#companion #chatButton {pointer-events:auto;touch-action:manipulation;cursor:pointer}
 #chatButton {font:bold .9rem monospace;border:0;color:#e1c4ff;background:transparent;padding:6px 2px}
 #walker:before{content:'';position:absolute;inset:-7px}
-#badge26 {position:absolute;z-index:4;right:-9px;top:-11px;background:#ad2342;color:white;border:1px solid #ffabb7;border-radius:10px;padding:1px 4px;font-size:10px}
-#badge26:empty {display:none}
 #market,#chat26,#deal26 {font-size:14px}
 .marketHead,.head26,.bar26,.buttons26 {display:flex;align-items:center;gap:9px}
 .marketHead {background:linear-gradient(110deg,#462b29,#241a2d);padding:6px 9px;border:2px solid #c38b49}
@@ -467,14 +465,8 @@ h1 { font-size:clamp(1.25rem,6vw,1.85rem); }
 #messages26 article {margin:6px 3px 10px;border-left:3px solid #c79ce9;background:#352443;padding:9px}
 #messages26 p {color:#fff6de;margin:4px 0}
 #messages26 small {color:#dcbaff}
-#chest26 {display:none}
 #modal.reveal26 {border-color:var(--shine);box-shadow:0 0 32px color-mix(in srgb,var(--shine) 46%,transparent)}
-#modal.reveal26 #chest26 {display:block;position:absolute;top:20px;left:calc(50% - 54px);width:108px;animation:unlock26 .74s steps(9) forwards}
 #modal.reveal26 #rewardIcon {width:104px;height:104px;filter:drop-shadow(0 0 12px var(--shine))}
-#modal.reveal26 :not(#chest26) {animation:reveal26 1.05s steps(14) both}
-@keyframes unlock26 {0%,40%{transform:rotate(-8deg)}20%,55%{transform:rotate(8deg)}85%{transform:scale(1.2);filter:brightness(2)}100%{opacity:0;visibility:hidden}}
-@keyframes reveal26 {0%,62%{opacity:0;transform:translateY(10px) scale(.84)}100%{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#modal.reveal26 #chest26{display:none}#modal.reveal26 :not(#chest26){animation:none}}
 #odds>div{grid-template-columns:1fr auto} #odds span:nth-child(3){grid-column:1/-1;text-align:left}
 /* 2.7 */
 html,body,#gameShell,dialog{touch-action:pan-y;-webkit-text-size-adjust:100%}
@@ -598,20 +590,17 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
   aspect-ratio:1; object-fit:cover; object-position:center bottom;
   scale:1.3; transform-origin:50% 72%; pointer-events:none;
 }
-#dressTabs[hidden],#spin29[hidden],#wear29[hidden]{display:none}
+#dressTabs[hidden],#wear29[hidden]{display:none}
 .receipt29{position:fixed;z-index:99;pointer-events:none;font-size:12px;color:#efce88;animation:receipt29 1s both}
 @keyframes receipt29{from{opacity:.85;transform:translateX(-50%)}to{opacity:0;transform:translate(-50%,-16px)}}
-#modal.reveal26 :not(#chest26){animation:none}
-#modal.reveal26 #chest26{pointer-events:none;z-index:2}
-#modal.reveal26:not(.spinning29) #chest26{display:none}
-#modal.spinning29{width:min(94vw,420px);overflow:hidden;--shine:#fcd87a!important}
-#modal.spinning29>:not(#chest26,#spin29){display:none}
-#modal.spinning29 #spin29{animation:fade29 .2s .62s both}
-@keyframes fade29{from{opacity:0}to{opacity:1}}
-.track29{height:108px;position:relative;overflow:hidden;background:#120e1c;border-block:2px solid #71506f;margin:4px 0 16px}
-.track29:after,.track29:before{content:'';position:absolute;left:50%;transform:translateX(-50%);border:10px solid transparent;border-top:11px solid #ffdc73;z-index:1;top:0}
-.track29:after{transform:translateX(-50%) rotate(180deg);top:auto;bottom:0}
-#strip29{position:absolute;left:50%;top:18px;display:flex}
-#strip29 div{box-sizing:border-box;width:68px;height:68px;flex:none;margin:0 4px;border:2px solid var(--edge);background:#21182f;box-shadow:inset 0 0 14px color-mix(in srgb,var(--edge) 28%,transparent)}
-#strip29 div img{width:100%;height:100%;object-fit:contain}
-.spark29{position:absolute;left:50%;top:30%;background:var(--shine);width:5px;height:5px;pointer-events:none}
+.robotBody{position:absolute;inset:0;isolation:isolate;transform-origin:50% 85%}
+#costume{position:absolute;inset:0;pointer-events:none}
+#walker .robotBody .companion-face{animation:none!important}
+.royalBox{background:linear-gradient(120deg,#451327,#221325 75%);border-color:#bd8348;margin:12px 0}
+#royalPreview{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#royalPreview figure{margin:0;text-align:center;font-size:clamp(10px,3vw,13px);color:#ffe2ae}
+#royalPreview img{display:block;width:100%;height:auto}
+#modal #royalOpen:not([hidden]){display:inline-block;width:84px;height:84px;vertical-align:middle;margin-right:8px;object-fit:contain}
+#royalOpen[hidden]{display:none}
+#modal #rewardIcon{vertical-align:middle;object-fit:contain}
+#coinButton img[src*="royal/"]{filter:drop-shadow(0 0 7px var(--aura))}

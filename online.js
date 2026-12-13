@@ -7,7 +7,7 @@ export function createGameApi(initData) {
           : '/api/game', {
           method: 'POST',
           headers: { Authorization: 'Telegram ' + initData, 'Content-Type': 'application/json' },
-          body: JSON.stringify({...payload,economy:29}),
+          body: JSON.stringify({...payload,economy:29,client:30}),
           cache: 'no-store',
           keepalive: payload.type === "tapMinute",
           signal: AbortSignal.timeout(6500)

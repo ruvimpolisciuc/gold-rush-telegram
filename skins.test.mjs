@@ -129,3 +129,42 @@ test('Equip-only requests never purchase a missing skin, even with enough funds'
  const after=act('sync').state;
  assert.deepEqual([after.hearts,after.gems,after.ownedSkins.dawn],[500,3000,undefined]);
 });
+
+test('Royal chest is separate, costs 30 hearts and awards one tradable card per request',async t=>{
+ const {royalCards}=await import('./rules.js');
+ const {store,state,save,act}=setup(t);
+ state.hearts=29;state.skinChests=1;save();
+ assert.throws(()=>act('buyRoyalChest'));
+ assert.throws(()=>act('openRoyalChest'));
+ state.hearts=30;save();
+ const purchase=randomUUID(),open=randomUUID();
+ for(let n=0;n<2;n++){
+  const s=act('buyRoyalChest',undefined,purchase).state;
+  assert.deepEqual([s.hearts,s.royalChests,s.skinChests],[0,1,1]);
+ }
+ const first=act('openRoyalChest',undefined,open);
+ assert.ok(royalCards.includes(first.result.id));
+ assert.deepEqual(act('openRoyalChest',undefined,open).result,first.result);
+ assert.throws(()=>act('openRoyalChest'));
+ assert.ok(!royalCards.includes(act('openSkinChest').result.id));
+ assert.equal(act('skin',first.result.id).state.activeSkin,first.result.id);
+ const request=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args});
+ const rows=view=>request('market',{view,skin:first.result.id}).result.rows;
+ const piece=rows('stock')[0].piece;
+ const {lot}=request('list',{piece,price:100}).result;
+ assert.equal(rows('stock').length,0);
+ assert.equal(rows('mine')[0].lot,lot);
+ assert.throws(()=>act('skin',first.result.id));
+ request('cancel',{lot});
+ assert.equal(rows('stock')[0].piece,piece);
+ for(const id of royalCards)assert.ok(existsSync(new URL('./assets/'+skins[id].glow,import.meta.url)));
+});
+test('Listing one copy leaves the other in Sell',t=>{
+ const {state,save,store}=setup(t);
+ state.ownedSkins.frost=true;state.extras={frost:1};delete state.marketVersion;save();
+ const req=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args}).result;
+ const stock=()=>req('market',{view:'stock',skin:'frost'}).rows;
+ const [a,b]=stock();
+ req('list',{piece:a.piece,price:10});
+ assert.deepEqual(stock().map(r=>r.piece),[b.piece]);
+});

@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto';
-import {skins,tiers} from './rules.js';
-const keys=tiers.flatMap(t=>Object.keys(t.items));
+import {skins,tiers,royalCards} from './rules.js';
+const keys=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards);
 const money=n=>Math.floor(n/100).toLocaleString('ru-RU')+','+String(n%100).padStart(2,'0');
 const oldTitle={common:'закат',uncommon:'сабля',rare:'стрекоза',epic:'феникс',legendary:'огненное солнце',eye:'око'};
 const label=r=>skins[r.skin].name;
@@ -68,16 +68,17 @@ export function createMarket(db,check,load,write){
       for(let i=0;i<1+(s.extras?.[k]||0);i++)mint(p.public_id,k,0,true);
     }
   }
-  function draw(p,now){
+  function draw(p,now,royal=false){
     const s=p.state;
-    check(s.skinChests>0,'Нет сундука скинов.');
-    const pools=tiers.map(t=>({weight:t.weight,ids:Object.keys(t.items).filter(k=>!skins[k].limit||supply(k)<skins[k].limit)})).filter(t=>t.ids.length);
+    const stock=royal?'royalChests':'skinChests';
+    check(s[stock]>0,'Сундук отсутствует.');
+    const pools=royal?[{weight:1,ids:royalCards}]:tiers.map(t=>({weight:t.weight,ids:Object.keys(t.items).filter(k=>!skins[k].limit||supply(k)<skins[k].limit)})).filter(t=>t.ids.length);
     check(pools.length,'Тиражи закончились. Сундук сохранён.');
     let roll=randomInt(pools.reduce((n,t)=>n+t.weight,0));
     const pool=pools.find(t=>(roll-=t.weight)<0);
     const id=pool.ids[randomInt(pool.ids.length)];
     const serial=mint(p.public_id,id,now),duplicate=!!s.ownedSkins[id];
-    s.skinChests--;s.extras??={};
+    s[stock]--;s.extras??={};
     if(duplicate)s.extras[id]=(s.extras[id]||0)+1;
     s.ownedSkins[id]=true;
     return {id,serial,duplicate};
@@ -117,6 +118,7 @@ export function createMarket(db,check,load,write){
       FROM bids b JOIN lots l ON b.lot=l.id JOIN pieces p ON l.piece=p.id WHERE l.seller=? OR b.buyer=? ORDER BY b.id DESC`,me,me);
     const stock=i.view==='stock';
     const params=[me],where=["p.skin<>'dawn'"];
+    if(stock)where.push('l.id IS NULL');
     if(stock||i.view==='mine'){where.push('p.owner=?');params.push(me)}
     if(i.view==='favorites')where.push('f.lot IS NOT NULL');
     if(i.query){
@@ -127,7 +129,7 @@ export function createMarket(db,check,load,write){
     }
     if(i.skin){check(keys.includes(i.skin),'Нет такого скина.');where.push('p.skin=?');params.push(i.skin)}
     if(Number.isInteger(i.tier)&&tiers[i.tier]){
-      const ks=Object.keys(tiers[i.tier].items);where.push('p.skin IN ('+ks.map(()=>'?').join(',')+')');params.push(...ks);
+      const ks=keys.filter(k=>skins[k].tier===tiers[i.tier]);where.push('p.skin IN ('+ks.map(()=>'?').join(',')+')');params.push(...ks);
     }
     for(const [v,op] of [[i.min,'>='],[i.max,'<=']])if(Number.isSafeInteger(v)){where.push('l.price'+op+'?');params.push(v)}
     const order=i.sort==='low'?'l.price ASC,l.id DESC':i.sort==='high'?'l.price DESC,l.id DESC':stock?'p.id DESC':'l.id DESC';
