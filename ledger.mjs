@@ -43,7 +43,8 @@ const publicIdPattern = /^GR-[A-F0-9]{16}$/;
 const requestIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
 // Only the persisted identity resolved from verified Telegram data grants this privilege.
-const unlimited = row => row.public_id === 'GR-7A65C97213AD45D4';
+const developerId = 'GR-7A65C97213AD45D4';
+const unlimited = row => row.public_id === developerId;
 const snapshot = (row,state) => ({...state,unlimited:unlimited(row)});
 function applyAction(player, input, now) {
   const free=unlimited(player);
@@ -258,7 +259,24 @@ export function createLedger(db, transaction) {
   };
   const write = player => update.run(JSON.stringify(player.state), JSON.stringify(player.tap), player.telegram_id);
   const market=createMarket(db,requireThat,id=>decode(byPublic.get(id)),write,unlimited);
-  transaction(market.upgrade);
+  transaction(() => {
+    market.upgrade();
+    if (db.prepare('SELECT version FROM changes28 WHERE version=302').get()) return;
+    const row = byPublic.get(developerId);
+    if (row) {
+      const now = Date.now();
+      const state = {...defaults(), lastSave:now, resetVersion:302};
+      // Retain sales for counterparties and price charts. Retire serials without reissuing them.
+      state.historyAfter = db.prepare('SELECT COALESCE(MAX(id),0) AS n FROM sales').get().n;
+      db.prepare('DELETE FROM bids WHERE buyer=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(developerId,developerId);
+      db.prepare('DELETE FROM stars WHERE account=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(developerId,developerId);
+      db.prepare('DELETE FROM lots WHERE seller=?').run(developerId);
+      db.prepare('UPDATE pieces SET owner=NULL WHERE owner=?').run(developerId);
+      db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(developerId);
+      write({...row,state,tap:{at:now,credit:3,combo:0}});
+    }
+    db.prepare('INSERT INTO changes28 VALUES(302)').run();
+  });
   function accrue(state, now) {
     const seconds = Math.min(3600, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;

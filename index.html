@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/heart.webp" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=royal30">
-  <script type="module" src="game.js?v=dev301"></script>
+  <link rel="stylesheet" href="style.css?v=dev302">
+  <script type="module" src="game.js?v=dev302"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -82,14 +82,14 @@
       <header class="section-head"><h2>Сундуки</h2><p>Купленные сундуки ждут открытия во вкладке «Открыть».</p></header>
       <article class="case special">
         <img src="assets/skins/chest.png" alt="">
-        <div><h3>Сундук скинов</h3><p>Один случайный скин</p>
+        <div><h3>Treasure Chest</h3><p>Один случайный скин</p>
         <button id="buyChest">Купить за 30 <img class="heart-icon" src="assets/heart.webp" alt="сердец"></button>
         <p id="heartStock"></p></div>
         <details><summary>Шансы выпадения по редкости</summary><div id="odds"></div></details>
       </article>
       <article class="case special royalBox">
         <img src="assets/royal/chest0.webp" alt="">
-        <div><h3>Королевский сундук</h3><p>Одна из пяти карт · шанс каждой 20%</p>
+        <div><h3>Royal Chest</h3><p>Одна из пяти карт · шанс каждой 20%</p>
         <button id="buyRoyal">Купить за 30 <img class="heart-icon" src="assets/heart.webp" alt="сердец"></button></div>
         <div id="royalPreview"></div>
       </article>
@@ -98,11 +98,11 @@
     <section id="owned" class="page">
       <header class="section-head"><h2>Мои сундуки</h2><button id="openAll" class="action" hidden>Открыть все рубиновые</button></header>
       <article class="case special" id="chestStock" hidden><img src="assets/skins/chest.png" alt="">
-        <div><h3>Сундук скинов</h3><p id="stockLabel"></p><button id="openChest">Открыть один</button></div>
+        <div><h3>Treasure Chest</h3><p id="stockLabel"></p><button id="openChest">Открыть один</button></div>
       </article>
       <article class="case special royalBox" id="royalStock" hidden>
         <img src="assets/royal/chest0.webp" alt="">
-        <div><h3>Королевский сундук</h3><p id="royalCount"></p><button id="openRoyal">Открыть один</button></div>
+        <div><h3>Royal Chest</h3><p id="royalCount"></p><button id="openRoyal">Открыть один</button></div>
       </article>
       <p id="emptyCases" class="panel empty">Пока нет сундуков. Купить их можно в разделе «Сундуки».</p>
       <div id="caseInventory" class="case-grid"></div>

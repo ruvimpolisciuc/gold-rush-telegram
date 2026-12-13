@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const format = number => Math.floor(number).toLocaleString('ru-RU');
 import {art,clothesMarkup} from "./outfit.js?v=29";
-import {closet,slots,rollHeart,tiers,royalCards,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=royal30';
+import {closet,slots,rollHeart,tiers,royalCards,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=dev302';
 import {createGameApi} from './online.js?v=royal30';
 let state = defaults();
 let toastTimer;
@@ -234,7 +234,7 @@ function drawSkins(){
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
-  const source=s.card?'Королевский сундук · 30 сердец':s.personal?'100 сердец + 1 000 рубинов · только для себя':t?'Из сундука за 30 сердец':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' сердец':'Стартовый скин';
+  const source=s.card?'Royal Chest · 30 сердец':s.personal?'100 сердец + 1 000 рубинов · только для себя':t?'Treasure Chest · 30 сердец':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' сердец':'Стартовый скин';
   $('featured').innerHTML=`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source}</p>${s.limit?'<p>Лимит · '+s.limit+'</p>':''}</div>`;
   let action='';
   if(k!==active){
@@ -370,12 +370,7 @@ function render() {
     buy.disabled = !price;
     buy.innerHTML = price ? 'КУПИТЬ · ' + format(price) + ' <img class="heart-icon" src="assets/currency.webp" alt="монет">' : 'ВЫБЕРИ КОЛИЧЕСТВО';
     const stock = state.inventory[key];
-    const count=state.royalChests||0;
-  $('royalStock').hidden=!count;
-  $('royalCount').textContent='В наличии · '+count;
-  $('openRoyal').disabled=!count||chestBusy;
-  $('buyRoyal').disabled=chestBusy;
-  total += stock+count;
+    total += stock;
     $('owned-' + key).hidden = stock === 0;
     $('stock-' + key).textContent = 'В наличии: ' + format(stock);
     const openCount = $('open-count-' + key);
@@ -384,17 +379,17 @@ function render() {
     $('case-open-' + key).disabled = !quantity(openCount) || quantity(openCount) > stock;
   }
   const stock = state.skinChests || 0;
-  $('buyChest').disabled = chestBusy;
+  $('buyChest').disabled = chestBusy.has('buySkinChest');
 
   $('chestStock').hidden = !stock;
-  $('openChest').disabled = !stock || chestBusy;
+  $('openChest').disabled = !stock || chestBusy.has('open');
   $('stockLabel').textContent = 'В наличии · '+stock;
   $('openAll').hidden = total === 0;
   const count=state.royalChests||0;
   $('royalStock').hidden=!count;
   $('royalCount').textContent='В наличии · '+count;
-  $('openRoyal').disabled=!count||chestBusy;
-  $('buyRoyal').disabled=chestBusy;
+  $('openRoyal').disabled=!count||chestBusy.has('open');
+  $('buyRoyal').disabled=chestBusy.has('buyRoyalChest');
   total += stock+count;
   $('ownedCount').textContent = total ? '(' + format(total) + ')' : '';
   $('emptyCases').hidden = total > 0;
@@ -445,7 +440,7 @@ function heartReaction(now){
   const total=heartPreview.hearts;
   companion.dataset.pulse=String(1+Number(companion.dataset.pulse||0)%2);
   if(state.unlimited)return;
-  if(total%chestPrice===0) say('ready',['Сундук скинов уже по карману!'],'excited',4);
+  if(total%chestPrice===0) say('ready',['Treasure Chest уже по карману!'],'excited',4);
   else if(now-lastHeart>15000){
     lastHeart=now;
     say('heart',['Поймал сигнал сердца!','Вот и розовая искра.'],'happy',1,
@@ -679,6 +674,15 @@ function mine(event, factor=1) {
   pressCoin(Math.max(-1, Math.min(1, 2 * x / Math.max(1, area.width) - 1)));
 }
 function receipt(button,n){
+  if(button.closest('.special')){
+    button.querySelector('.receipt29')?.remove();
+    const badge=document.createElement('span');
+    badge.className='receipt29';
+    badge.textContent='Куплено ×'+n;
+    button.append(badge);
+    setTimeout(()=>badge.remove(),1050);
+    return;
+  }
   const rect=button.getBoundingClientRect();
   if(!rect.width)return;
   const note=document.createElement('span');
@@ -696,10 +700,11 @@ function buyCases(key) {
   if(!state.unlimited&&missing>0)return toast('Недостаточно монет. Не хватает '+money26(missing));
   runAction('buyCases', { key, count: quantity($('buy-count-' + key)) }); }
 function openCases(counts) { runAction('openCases', { counts }); }
-let chestBusy = false;
+const chestBusy = new Set();
 async function chestAction(type,key) {
-  if (!signedIn || chestBusy) return;
-  chestBusy = true;
+  const action=type.startsWith('open')?'open':type;
+  if (!signedIn || chestBusy.has(action)) return;
+  chestBusy.add(action);
   render();
   try {
     await enqueue(async()=>{
@@ -725,7 +730,7 @@ async function chestAction(type,key) {
       outcome('openSkinChest',result);
     });
   } catch(error) { report(error); }
-  finally { chestBusy=false; render(); }
+  finally { chestBusy.delete(action); render(); }
 }
 function showReward({ total, gems, bonus }) {
   $('wear29').hidden=true;
@@ -775,11 +780,11 @@ function setup() {
   for (const [key, entry] of Object.entries(cases)) {
     const title = `<img class="case-art" src="assets/${entry.image}" alt="" width="512" height="512"><h3>${entry.name.toUpperCase()}</h3><p>${format(entry.min)}–${format(entry.max)} ${rubyIcon} за сундук</p>`;
     $('caseStore').insertAdjacentHTML('beforeend', `<article class="case">${title}
-      <label class="quantity">Сколько купить<input aria-label="Сколько купить: ${entry.name} сундук" id="buy-count-${key}" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+      <label class="quantity">Сколько купить<input aria-label="Сколько купить: ${entry.name}" id="buy-count-${key}" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
       <button id="case-buy-${key}"></button></article>`);
     $('caseInventory').insertAdjacentHTML('beforeend', `<article class="case" id="owned-${key}">${title}
       <p class="stock" id="stock-${key}"></p>
-      <label class="quantity">Сколько открыть<input aria-label="Сколько открыть: ${entry.name} сундук" id="open-count-${key}" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+      <label class="quantity">Сколько открыть<input aria-label="Сколько открыть: ${entry.name}" id="open-count-${key}" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
       <button id="case-open-${key}">ОТКРЫТЬ ВЫБРАННОЕ</button></article>`);
     $('buy-count-' + key).addEventListener('input', render);
     $('open-count-' + key).addEventListener('input', render);
@@ -921,7 +926,8 @@ function paintBalance() {
   $('coins').textContent = state.unlimited?'∞':money26(projectedBalance());
   $('coinLabel').textContent = !state.unlimited && (pendingCoins || sendingCoins || previewAuto) ? 'Монеты ≈' : 'Монеты';
 }
-const queueKey = () => 'goldrush_minute_v1_' + currentPlayerId;
+const localPlayerKey = () => currentPlayerId + (state.resetVersion ? '_reset'+state.resetVersion : '');
+const queueKey = () => 'goldrush_minute_v1_' + localPlayerKey();
 function saveQueue() {
   try {
     if (!pendingTaps.length && !outstanding) localStorage.removeItem(queueKey());
@@ -1093,7 +1099,7 @@ const serial26=n=>'№'+String(n).padStart(6,'0');
 const date26=at=>new Date(at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
 let log26=[],mailCursor=0;
 function persistLog(){
-  try{localStorage.setItem('iiwii26-'+currentPlayerId,JSON.stringify({log26,mailCursor}))}catch{}
+  try{localStorage.setItem('iiwii26-'+localPlayerKey(),JSON.stringify({log26,mailCursor}))}catch{}
 
   if($('chat26').open&&!$('logPane').hidden){
     const box=$('messages26'),bottom=box.scrollHeight-box.clientHeight-box.scrollTop<32,pos=box.scrollTop;
@@ -1103,7 +1109,7 @@ function persistLog(){
 function restoreLog(){
   log26=[];mailCursor=0;
   try{
-    const saved=JSON.parse(localStorage.getItem('iiwii26-'+currentPlayerId));
+    const saved=JSON.parse(localStorage.getItem('iiwii26-'+localPlayerKey()));
     if(Array.isArray(saved?.log26)){log26=saved.log26;mailCursor=saved.mailCursor||0}
   }catch{}
 }

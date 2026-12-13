@@ -1,16 +1,16 @@
 const cases = {
-  wood: { name: 'Деревянный', image: 'pixel_chest.webp', cost: 50, bonusBase: 5, min: 1, max: 5 },
-  gold: { name: 'Золотой', image: 'pixel_golden_chest.webp', cost: 150, bonusBase: 15, min: 5, max: 20 },
-  myth: { name: 'Мифический', image: 'pixel_mythic_chest.webp', cost: 500, bonusBase: 50, min: 20, max: 75 },
-  obsidian: { name: 'Обсидиановый', image: 'pixel_lava_chest.webp', cost: 1500, bonusBase: 150, min: 75, max: 250 }
+  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, bonusBase: 5, min: 1, max: 5 },
+  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 150, bonusBase: 15, min: 5, max: 20 },
+  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 500, bonusBase: 50, min: 20, max: 75 },
+  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1500, bonusBase: 150, min: 75, max: 250 }
 };
 const upgrades = {
-  duo: { name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и сердца за касание.', base:150, scale:1, icon:'icon_1_fist' },
-  tap: { name: 'СИЛЬНЫЙ КЛИК', desc: '+0,05 монеты за нажатие', base: 3, scale: 1.65, icon: 'icon_1_fist' },
-  auto: { name: 'АВТОДОБЫЧА IIWII', desc: '+0,02 монеты в секунду. Кирка меняется с уровнем.', base: 10, scale: 1.8, icon: 'icon_2_robot' },
-  rhythm: { name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 5, scale: 1.65, icon: 'icon_3_rhythm' },
-  magnet: { name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
-  epic: { name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,25 монеты за нажатие', base: 50, scale: 2, icon: 'icon_5_press' }
+  duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и сердца за касание.', base:150, scale:1, icon:'icon_1_fist' },
+  tap: { cap:50000, name: 'СИЛЬНЫЙ КЛИК', desc: '+0,05 монеты за нажатие', base: 3, scale: 1.65, icon: 'icon_1_fist' },
+  auto: { cap:100000, name: 'АВТОДОБЫЧА IIWII', desc: '+0,02 монеты в секунду. Кирка меняется с уровнем.', base: 10, scale: 1.8, icon: 'icon_2_robot' },
+  rhythm: { cap:25000, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 5, scale: 1.65, icon: 'icon_3_rhythm' },
+  magnet: { cap:2500, name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
+  epic: { cap:250000, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,25 монеты за нажатие', base: 50, scale: 2, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -46,7 +46,7 @@ function levelInfo(state) {
 }
 function upgradePrice(state, key) {
   const { base, scale } = upgrades[key];
-  return Math.min(1000000, Math.ceil(base * scale ** state.levels[key]));
+  return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
 }
 const comboWindow = state => 420 + 280 * state.levels.rhythm / (state.levels.rhythm + 8);
 const comboMultiplier = combo => combo >= 60 ? 2 : combo >= 20 ? 1.5 : 1;

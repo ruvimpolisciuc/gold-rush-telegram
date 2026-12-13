@@ -3,7 +3,7 @@ import test from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {createLedger} from './ledger.mjs';
-import {defaults,heartChance,heartGuarantee,closet} from './rules.js';
+import {defaults,upgradePrice,heartChance,heartGuarantee,closet} from './rules.js';
 import {createGameApi} from './online.js';
 
 function fixture(t){
@@ -105,4 +105,39 @@ test('Unlimited funds depend only on the stored public ID, including market sett
  assert.deepEqual([s.hearts,s.coins,s.gems,s.inventory.gold],[0,0,0,3]);
  assert.equal(act('other').state.coins,8);
  assert.equal(act('other').state.unlimited,false);
+});
+
+test('302 resets only developer progress once and retires listed pieces',t=>{
+ const {db,seed,restart,act}=fixture(t);
+ const id='GR-7A65C97213AD45D4';
+ const s=defaults();
+ Object.assign(s,{marketVersion:1,nickname:'Test',xp:500,coins:12,hearts:2,gems:5,royalChests:3,skinChests:4,clothes:{hat:true}});
+ s.levels.epic=8;s.ownedSkins.legendary=true;s.inventory.gold=4;
+ seed(id,s);seed('B',s);
+ db.exec(`DELETE FROM changes28 WHERE version=302;
+ INSERT INTO pieces VALUES(1,'legendary',1,'${id}','chest',0),(2,'legendary',2,'B','chest',0);
+ INSERT INTO lots VALUES(1,1,'${id}',100,0),(2,2,'B',200,0);
+ INSERT INTO bids VALUES(1,1,'B',50),(2,2,'${id}',100);
+ INSERT INTO stars VALUES('B',1),('${id}',2);
+ INSERT INTO sales VALUES(1,2,'legendary',2,'${id}','B',200,40,0)`);
+ restart();
+ const data=act(id),fresh=data.state;
+ assert.equal(data.playerId,id);assert.equal(data.sunIssued,2);
+ assert.ok(fresh.unlimited);
+ for(const [k,v] of Object.entries(defaults()))if(k!=='lastSave')assert.deepEqual(fresh[k],v);
+ for(const k of ['clothes','nickname','skinChests','royalChests'])assert.equal(fresh[k],undefined);
+ assert.equal(act('B').state.xp,500);
+ assert.equal(act('B','market',{view:'mine'}).result.rows.length,1);
+ assert.equal(act('B','market',{view:'history'}).result.rows.length,1);
+ assert.equal(act(id,'market',{view:'history'}).result.rows.length,0);
+ for(const table of ['bids','stars'])assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
+ act(id,'upgrade',{key:'epic'});restart();
+ assert.equal(act(id).state.levels.epic,1);
+});
+test('upgrade prices plateau at individual caps',()=>{
+ const s=defaults();
+ for(const [key,cap] of Object.entries({epic:250000,auto:100000,tap:50000,rhythm:25000,magnet:2500,duo:150})){
+  s.levels[key]=key==='magnet'?9:100;
+  assert.equal(upgradePrice(s,key),cap);
+ }
 });

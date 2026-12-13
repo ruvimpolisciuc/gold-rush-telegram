@@ -111,7 +111,7 @@ export function createMarket(db,check,load,write,unlimited){
       const rows=all(sql+' LIMIT 13 OFFSET ?',...args,offset);
       return {rows:rows.slice(0,12),more:rows.length>12};
     };
-    if(i.view==='history')return page('SELECT * FROM sales WHERE seller=? OR buyer=? ORDER BY id DESC',me,me);
+    if(i.view==='history')return page('SELECT * FROM sales WHERE (seller=? OR buyer=?) AND id>? ORDER BY id DESC',me,me,p.state.historyAfter||0);
     check(i.view!=='trail','История владельцев недоступна.');
     if(i.view==='stats')return {rows:keys.map(k=>quote(k,now))};
     if(i.view==='offers') return page(`SELECT b.id AS bid,b.buyer,b.amount,l.id AS lot,l.price,l.seller,p.skin,p.serial,p.id AS piece

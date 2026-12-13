@@ -604,3 +604,6 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 #royalOpen[hidden]{display:none}
 #modal #rewardIcon{vertical-align:middle;object-fit:contain}
 #coinButton img[src*="royal/"]{filter:drop-shadow(0 0 7px var(--aura))}
+
+.special button{position:relative}
+.special button .receipt29{position:absolute;left:50%;top:-2px;white-space:nowrap;background:#241629e6;border-radius:5px;padding:2px 6px}
