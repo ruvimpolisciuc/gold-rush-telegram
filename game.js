@@ -1,10 +1,11 @@
 'use strict';
+import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=studio37";
-import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio37';
-import {createGameApi} from './online.js?v=studio37';
+import {art,clothesMarkup} from "./outfit.js?v=studio38";
+import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio38';
+import {createGameApi} from './online.js?v=studio38';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -16,6 +17,8 @@ const rubyIcon = '<img class="ruby-icon" src="assets/ruby.webp" alt="рубин�
 
 function toast(message) {
   const element = $('toast');
+  const host=document.querySelector?.('dialog[open]')||document.body;
+  if(host?.appendChild&&element.parentElement!==host)host.appendChild(element);
   element.textContent = message;
   element.style.color=/недостаточно|не хватает|нужно/i.test(message)?'#ff9797':'';
   element.classList.add('show');
@@ -243,7 +246,7 @@ function drawSkins(){
     else if(s.personal) action='<button class="action" data-use>Купить за 100 сердец и 1 000 рубинов</button>';
     else if(t) action='<button class="action" data-chest>К сундукам</button>';
     else if(s.event) action=phase==='open'?'<button class="action" data-use>Забрать бесплатно</button>':'<span>'+(phase==='ended'?'Событие завершено':'До начала '+countdown(holidayStart,serverTime()))+'</span>';
-    else action='<button class="action" data-use '+(xpNow().level<s.level?'disabled':'')+'>Купить за '+s.cost+' сердец</button>';
+    else action='<button class="action" data-use '+(xpNow().level<s.level?'data-locked':'')+'>Купить за '+s.cost+' сердец</button>';
   }
   if(have&&exchange(k))action+=`<button class="action" data-exchange>Продать за ${exchange(k)} рубинов</button>`;
   if(have&&tradable(k))action+='<button class="action" data-sell>На маркет</button>';
@@ -336,6 +339,7 @@ function initCollection(){
     if(b.hasAttribute('data-use')){
       const chosen=skins[focusSkin];
       if(!state.ownedSkins[focusSkin]){
+        if(chosen.level>xpNow().level)return toast('Нужен уровень '+chosen.level+' · сейчас '+xpNow().level);
         const need=[];
         if(!state.unlimited&&chosen.cost>heartPreview.hearts)need.push('сердец '+(chosen.cost-heartPreview.hearts));
         if(!state.unlimited&&chosen.gems>state.gems)need.push('рубинов '+format(chosen.gems-state.gems));
@@ -384,7 +388,7 @@ function initName(){
       await enqueue(async()=>{await flushTaps();await send(request)});
       $('intro').close();
       companionMessage('happy',name+', теперь я тебя запомнил!',4400);
-    } catch(err){resetName();$('nameStatus').textContent=err.message;}
+    } catch(err){resetName();$('nameStatus').textContent=err.message;toast(err.message);}
     finally{$('saveName').disabled=$('nickname').disabled=$('later').disabled=false;}
   };
 }
@@ -1340,7 +1344,7 @@ function initDress(){
    const i=itemDress();if(!i)return;
    const mode=state.outfit?.[dressSlot]===i.key?'remove':state.clothes?.[i.key]?'equip':'buy';
    if(mode==='buy'&&!state.unlimited&&i.price>(i.currency==='hearts'?heartPreview:state)[i.currency]){
-     $('dressNote').textContent='Недостаточно '+unitDress[i.currency]+'. Не хватает '+format(i.price-(i.currency==='hearts'?heartPreview:state)[i.currency]);return;
+     $('dressNote').textContent='Недостаточно '+unitDress[i.currency]+'. Не хватает '+format(i.price-(i.currency==='hearts'?heartPreview:state)[i.currency]);toast($('dressNote').textContent);return;
    }
    if(mode==='buy'&&!dressConfirm){dressConfirm=true;$('dressNote').textContent='Купить и надеть «'+i.name+'»?';drawDress();return}
    busyDress=true;dressConfirm=false;drawDress();
@@ -1348,7 +1352,7 @@ function initDress(){
     await enqueue(async()=>{await flushTaps();if(!signedIn)throw Error('Войди заново');
       await send({type:'dress',mode,key:i.key,currency:i.currency,price:i.price,requestId:crypto.randomUUID()})});
     $('dressNote').textContent=mode==='remove'?'Снято · вещь остаётся у тебя':mode==='buy'?'Куплено и надето':'Надето';
-   }catch(e){$('dressNote').textContent=e.message;if(e.status===401)report(e)}
+   }catch(e){$('dressNote').textContent=e.message;toast(e.message);if(e.status===401)report(e)}
    finally{busyDress=false;drawDress()}
  };
 }
@@ -1650,6 +1654,10 @@ function setupCabin(){
   setupWeather37();
   $('wear31').onclick=()=>{confirm31='';renderCabin();openLog()};
   for(const kind of ['paint','decor'])$(kind+'31').onclick=()=>showCatalog(catalog31===kind?'':kind);
+  $('choice38').onclick=e=>{
+    if(e.target.closest('[data-back]')){confirm31='';renderCabin();return}
+    if(e.target.closest('[data-buy]')&&confirm31)choose38(confirm31,true);
+  };
   $('catalog31').onclick=async e=>{
     const custom=e.target.closest('[data-room]');
     if(custom){
@@ -1657,15 +1665,18 @@ function setupCabin(){
       return roomAction33(room==='paper'?{type:'wallpaper',key}:{type:'displaySkin',slot:room,key});
     }
     const key=e.target.closest('[data-item]')?.dataset.item;
+    return choose38(key,false);
+  };
+  async function choose38(key,buy){
     if(!key||busy31)return;
     const item=furnishings[key];
     const owned=!item.cost||state.decorOwned?.[key];
     const mode=!owned?'buy':state.decorOn?.[key]?'remove':'equip';
     if(!owned){
       const shortage=item.cost*100-projectedBalance();
-      if(confirm31!==key){
+      if(!buy||confirm31!==key){
         confirm31=key;renderCabin();
-        if(!state.unlimited&&shortage>0)toast('Недостаточно монет. Не хватает '+money26(shortage));
+        $('room31').scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'});
         return;
       }
       if(!state.unlimited&&shortage>0)return toast('Недостаточно монет. Не хватает '+money26(shortage));
@@ -1694,17 +1705,27 @@ function renderCabin(){
   }
   paintRoom33();
   $('studio33').hidden=catalog31!=='decor';
+  $('choice38').hidden=!preview;
+  if(preview)$('choice38').innerHTML='<button data-back aria-label="Отмена">×</button><b>'+preview.name+'</b><button data-buy>Купить · '+format(preview.cost)+' <img src="assets/currency.webp" alt="монет"></button>';
   if(!catalog31)return;
   $('catalog31').classList.toggle('palette32',catalog31==='paint');
   const tab=catalog31==='paint'?'paint':$('roomGroup').value;
   const prefix=customMenu33(tab);
-  $('catalog31').innerHTML=prefix+Object.entries(furnishings).filter(([,v])=>tab===(v.paint?'paint':v.group==='rug'?'rug':'decor')).map(([key,v])=>{
+  $('catalog31').innerHTML=prefix+Object.entries(furnishings).filter(([key,v])=>tab===(v.paint?'paint':['rug','floor','pet38','window'].includes(v.group)?v.group:['aurora','sparks'].includes(key)?'window':'decor')).map(([key,v])=>{
     const owned=!v.cost||state.decorOwned?.[key], active=v.paint?(state.shellColor||'lilac')===key:state.decorOn?.[key];
     const text=owned?(active?(v.paint?'Выбран':'Убрать'):(v.paint?'Выбрать':'Включить')):
-      (confirm31===key?'Купить за ':'')+format(v.cost)+' <img src="assets/currency.webp" alt="монет">';
+      format(v.cost)+' <img src="assets/currency.webp" alt="монет">';
     const swatch=v.paint?'<i style="--body31:'+v.paint+';--edge31:'+v.edge+'"></i>':'';
-    return '<button data-item="'+key+'" class="'+(confirm31===key?'confirm31':'')+'" '+(busy31||active&&v.paint?'disabled':'')+'>'+swatch+v.name+'<small>'+text+'</small></button>';
+    return '<button data-item="'+key+'" class="'+(confirm31===key?'confirm31':'')+'" '+(busy31||active&&v.paint?'disabled':'')+'>'+(swatch||'<span class="thumb38"></span>')+v.name+'<small>'+text+'</small></button>';
   }).join('');
+
+  for(const slot of $('catalog31').querySelectorAll('.thumb38')){
+    const k=slot.parentElement.dataset.item, box=roomBounds(k);
+    if(k==='tree')slot.innerHTML='<img src="assets/fir33.webp" alt="">';
+    else if(furnishings[k].group==='rug')slot.innerHTML='<span class="weave33 '+k+'"></span>';
+    else if(box)sprite38(slot,k,box);
+    else slot.classList.add(k,'sample38');
+  }
 }
 const poses31=[
   // seconds, horizontal position, feet, scale, tilt, activity
@@ -1785,21 +1806,20 @@ function thunder37(){
  noise.connect(low).connect(volume).connect(a.destination);noise.start(t);
 }
 function weather37(time){
- const season=Math.floor(time/120)%4,phase=time%60,day=phase/60;
+ const season=Math.floor(time/86400)%4,day=time%3600/3600,phase=time%300/5;
  const snow=season===3&&phase>=9&&phase<49;
  const rain=season!==3&&phase>=12&&phase<(season===1?29:39);
- const storm=rain&&season!==0,bolt=storm&&(phase-12)%9<.33;
+ const storm=rain&&season!==0,bolt=storm&&(phase-12)%9<.055;
  const sun=Math.sin(day*Math.PI*2);
  return {time,season,phase,day,sun,snow,rain,storm,bolt,cold:snow||rain||sun<-.12,
   label:['Весна','Лето','Осень','Зима'][season]+' · '+(Math.abs(sun)<.2?(day>.25&&day<.75?'Закат':'Рассвет'):sun>0?'День':'Ночь')+' · '+(snow?'Снег':storm?'Гроза':rain?'Дождь':'Ясно')};
 }
 function react37(w,now,pet){
- const note=$('sky37');
- if(note.textContent!==w.label)note.textContent=w.label;
+
  const still=reduceMotion.matches;
  if(w.bolt&&w.time-lastThunder37>3){lastThunder37=w.time;thunder37()}
  const fire=!!state.decorOn?.hearth;
- const cycle=fire&&w.cold?String(Math.floor(w.time/60)):'';
+ const cycle=fire&&w.cold?String(Math.floor(w.time/300)):'';
  if(cycle!==fireCycle37){
    fireCycle37=cycle;fireStart37=cycle?now:-Infinity;
  }
@@ -1852,6 +1872,7 @@ function drawWorld37(c,rect,l,w,weather,aurora){
      if(j%6<4)rect(x-a+sway,114-h+j,a+1,1,palette[j%6===2?2:1]);
    }
  }
+ village38(rect,l,w,t,night,s);
  if(night)rect(l,55,w,60,'rgba(14,15,58,'+light*.51+')');
  if(!rain&&!snow&&!night)for(let i=0;i<3;i++){
    const x=l+(t*8+i*7)%w,y=47+i*3+Math.sin(t+i)*3;
@@ -1920,6 +1941,14 @@ function animateRoom(now){
     pixel(x-r,y-r,r*2,r*2,g);
   };
   vista34(decor,weather);
+  const animal=$('pieces33').querySelector('.animal38');
+  if(animal){
+    const canvas=animal.firstElementChild;
+    animal38(canvas.getContext('2d'),animal.dataset.piece,seconds);
+    const dx=Math.min(16,Number.parseFloat(animal.style.left)-11,89-Number.parseFloat(animal.style.left));
+    animal.style.translate=(Math.max(0,dx)*room.clientWidth/100*Math.sin(seconds*.52))+'px 0';
+    canvas.style.transform=Math.cos(seconds*.52)<0?'scaleX(-1)':'';
+  }
   if(decor.hearth&&(reaction.lit||confirm31==='hearth')){
     const {x,y}=position33('hearth');
     c.save();c.translate(x,y);
@@ -2045,13 +2074,13 @@ async function roomAction33(packet){
 function customMenu33(tab){
  const help=$('help33');
  help.textContent=({
-   decor:'Перетащи вазон, шар, книги или кристаллы на левую или правую сторону каминной полки.',
+   decor:'Двигай мебель пальцем. Мелочи можно ставить на камин.',
    paper:'Выбери оттенок и узор стены.',
    rug:'Ковром может стать скин, купленный за сердца.',
    frame:'До трёх скинов из сундуков. Рамки можно двигать по бокам окна.',
    ornaments:'Выбери до шести монет для ёлки. Нажми ещё раз, чтобы снять.'
  })[tab]||'';
- if(tab==='decor'||tab==='paint')return '';
+ if(['decor','paint','floor','window','pet38'].includes(tab))return '';
  if(tab==='paper')return Object.entries(wallpapers).map(([k,[name,color]])=>
    '<button data-room="paper" data-key="'+k+'"><i style="--body31:'+color+';--edge31:#fff9"></i>'+name+((state.wallpaper||'lilac')===k?'<small>Выбрано</small>':'')+'</button>').join('');
  if(tab==='ornaments'&&!state.decorOn?.tree)return '<p>Поставь ёлку в разделе «Мебель и декор».</p>';
@@ -2122,6 +2151,7 @@ function paintRoom33(){
    if(group)for(const k of Object.keys(on))if(furnishings[k]?.group===group)delete on[k];
    on[confirm31]=true;
  }
+ $('floor38').className=Object.keys(on).find(k=>on[k]&&furnishings[k]?.group==='floor')||'';
  const keys=Object.keys(on).filter(k=>on[k]&&roomBounds(k));
  if(state.coinRug&&state.ownedSkins[state.coinRug]&&!keys.some(k=>furnishings[k]?.group==='rug'))keys.push('coinRug');
  for(const id of state.frame||[])if(state.ownedSkins[id])keys.push('art:'+id);
@@ -2146,17 +2176,8 @@ function paintRoom33(){
    }else if(furnishings[key].group==='rug'){
      node.classList.add('weave33',key);
    }else{
-     const canvas=document.createElement('canvas');canvas.width=box.w;canvas.height=box.h;node.appendChild(canvas);
-     const ctx=canvas.getContext('2d');
-     const [cx,cy]=({presents:[87,161],cat:[204,220],books:[217,167],flowers:[154,108],globe:[103,108]})[key]||[37,167];
-     const p=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(Math.round(x-cx+box.w/2),Math.round(y-cy+box.h),w,h)};
-     if(key==='hearth')hearth33(ctx);
-     else if(key==='gems'){
-       for(const [x,h,col] of [[5,12,'#9c75ed'],[12,21,'#42cdea'],[19,14,'#7becc5']]){
-         for(let j=0;j<h;j++){const w=Math.min(4,j+1,h-j+1);ctx.fillStyle=col;ctx.fillRect(x-w,22-h+j,w*2,1);ctx.fillStyle='#ffffff90';ctx.fillRect(x-w,22-h+j,w,1)}
-       }
-     }else furniture34({[key]:true},p);
-     finish34(canvas,ctx,key);
+     if(furnishings[key].group==='pet38')node.classList.add('animal38');
+     sprite38(node,key,box);
    }
  }
 }
@@ -2253,4 +2274,20 @@ function finish34(canvas,c,key){
  }
  if(key==='books')for(let j=0;j<4;j++)p(23,13+j*10,29,1,'#a96850aa');
  if(key==='flowers')for(let x=17;x<36;x+=5)p(x,39,2,6,'#ffce825c');
+}
+
+function sprite38(node,key,box){
+     const canvas=document.createElement('canvas');canvas.width=box.w;canvas.height=box.h;node.appendChild(canvas);
+     const ctx=canvas.getContext('2d');
+     const [cx,cy]=({presents:[87,161],cat:[204,220],books:[217,167],flowers:[154,108],globe:[103,108]})[key]||[37,167];
+     const p=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(Math.round(x-cx+box.w/2),Math.round(y-cy+box.h),w,h)};
+     if(furnishings[key].group==='pet38'){animal38(ctx,key,0);return}
+     if(['bed38','lamp38','shelf38'].includes(key))furniture38(key,ctx);
+     else if(key==='hearth')hearth33(ctx);
+     else if(key==='gems'){
+       for(const [x,h,col] of [[5,12,'#9c75ed'],[12,21,'#42cdea'],[19,14,'#7becc5']]){
+         for(let j=0;j<h;j++){const w=Math.min(4,j+1,h-j+1);ctx.fillStyle=col;ctx.fillRect(x-w,22-h+j,w*2,1);ctx.fillStyle='#ffffff90';ctx.fillRect(x-w,22-h+j,w,1)}
+       }
+     }else furniture34({[key]:true},p);
+     finish34(canvas,ctx,key);
 }

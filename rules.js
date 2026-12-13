@@ -140,7 +140,10 @@ for(const [key,name,paint,edge] of [
 Object.assign(furnishings,{
  tree:{name:'Новогодняя ёлка',cost:1200},presents:{name:'Подарки',cost:300},
  flowers:{name:'Вазон с маками',cost:280},books:{name:'Стопка книг',cost:180},
- cat:{name:'Спящий кот',cost:850},globe:{name:'Снежный шар',cost:480},
+ cat:{name:'Кот',group:'pet38',cost:850},
+ goose38:{name:'Гусь',group:'pet38',cost:650},frog38:{name:'Лягушка',group:'pet38',cost:350},dog38:{name:'Пёс',group:'pet38',cost:850},
+ bed38:{name:'Кровать',cost:1100},shelf38:{name:'Книжный шкаф',cost:750},lamp38:{name:'Торшер',cost:320},
+ walnut38:{name:'Орех',group:'floor',cost:0},ash38:{name:'Ясень',group:'floor',cost:0},oak38:{name:'Светлый дуб',group:'floor',cost:0},smoke38:{name:'Графит',group:'floor',cost:0},globe:{name:'Снежный шар',cost:480},
  rugBlue:{name:'Лунный круг',group:'rug',cost:700},
  rugPine:{name:'Лесная звезда',group:'rug',cost:700},
  rugLilac:{name:'Цветок сирени',group:'rug',cost:750},
@@ -166,7 +169,7 @@ export function roomSkins(key){
 // Centre, baseline, sprite width and height in room pixels.
 const furnitureBoxes={
  chair:[42,177,72,68],hearth:[216,156,76,80],tree:[58,153,114,120],
- books:[211,193,32,25],flowers:[161,156,26,25],cat:[197,221,52,26],
+ books:[211,193,32,25],flowers:[161,156,26,25],pet38:[197,221,52,36],bed38:[62,194,86,54],shelf38:[32,155,54,72],lamp38:[170,159,32,60],
  globe:[132,156,22,25],presents:[68,179,40,28],gems:[107,157,24,22],
  rug:[128,232,156,63],art:[32,85,46,54]
 };

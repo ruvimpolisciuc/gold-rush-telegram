@@ -1,3 +1,4 @@
+import * as studio38 from "./studio38.js";
 import {art,clothesMarkup} from './outfit.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -75,12 +76,12 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
  const els=new Map();
  const ctx=new Proxy({getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
  const get=id=>{
-   if(!els.has(id))els.set(id,{style:{},dataset:{},firstElementChild:{style:{}},querySelectorAll:()=>[],getContext:()=>ctx,setAttribute(){}});
+   if(!els.has(id))els.set(id,{style:{},dataset:{},firstElementChild:{style:{}},querySelector:()=>null,querySelectorAll:()=>[],getContext:()=>ctx,setAttribute(){}});
    return els.get(id);
  };
  const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true,chairWine:true,rugBlue:true,tree:true,presents:true,flowers:true,books:true,cat:true,globe:true}};
  const source=readFileSync(new URL('./game.js',import.meta.url),'utf8').split('// A single clock drives')[1];
- const env=vm.createContext({...rules,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
+ const env=vm.createContext({...rules,...studio38,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
  const pieces=[];
  Object.assign(get('pieces33'),{replaceChildren(){pieces.length=0},classList:{toggle(){}},appendChild(node){pieces.push(node)}});
  get('costume').dataset.stamp=JSON.stringify(state.outfit);
@@ -177,9 +178,9 @@ test('season cycle, thunder, fire route, petting and moving shelf coordinates',(
  const state={decorOn:{hearth:true},placement:{hearth:{x:120,y:180},flowers:{shelf:0},globe:{shelf:1}}};
  const ctx=vm.createContext({...rules,state,$:()=>({}),reduceMotion:{matches:false}});
  vm.runInContext(src.slice(src.indexOf('let touch37='),src.indexOf('function animateRoom('))+src.slice(src.indexOf('let drag33='),src.indexOf('async function roomAction33')),ctx);
- assert.deepEqual([0,120,240,360,480].map(t=>ctx.weather37(t).season),[0,1,2,3,0]);
- assert.ok(ctx.weather37(132).bolt&&ctx.weather37(380).snow&&ctx.weather37(20).rain);
- const pet={dataset:{}},cold=ctx.weather37(380);
+ assert.deepEqual([0,86400,172800,259200,345600].map(t=>ctx.weather37(t).season),[0,1,2,3,0]);
+ assert.ok(ctx.weather37(86460).bolt&&ctx.weather37(259300).snow&&ctx.weather37(100).rain);
+ const pet={dataset:{}},cold=ctx.weather37(259300);
  assert.equal(ctx.react37(cold,100,pet).lit,false);
  assert.equal(ctx.react37(cold,900,pet).run,true);
  assert.equal(ctx.react37(cold,2500,pet).lit,true);

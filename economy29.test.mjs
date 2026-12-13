@@ -311,3 +311,17 @@ test('mantel has two slots, follows fireplace and releases items when removed',t
  assert.deepEqual(after.placement.flowers,{x:100,y:170});
  assert.equal(after.placement.books,undefined);assert.equal(after.placement.globe,undefined);
 });
+
+test('3.8: pet and floor swaps, furniture, persistence and rejected purchases',t=>{
+ const {seed,act,restart}=fixture(t);
+ seed('studio',{...defaults(),coins:4900});
+ const pick=(key,price)=>act('studio','decorate',{mode:price?'buy':'equip',key,price}).state;
+ pick('ash38');pick('cat',850);pick('dog38',850);pick('goose38',650);pick('frog38',350);
+ pick('bed38',1100);pick('lamp38',320);pick('shelf38',750);pick('oak38');
+ restart();
+ const state=pick('cat');
+ assert.deepEqual(state.decorOn,{bed38:true,lamp38:true,shelf38:true,oak38:true,cat:true});
+ assert.equal(state.coins,30);
+ assert.throws(()=>pick('tree',1200),/Недостаточно/);
+ assert.equal(pick('frog38').coins,30);
+});
