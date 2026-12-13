@@ -141,3 +141,26 @@ test('upgrade prices plateau at individual caps',()=>{
   assert.equal(upgradePrice(s,key),cap);
  }
 });
+
+test('cabin purchases validate cost, persist across restarts and do not change production',t=>{
+ const {seed,act,restart}=fixture(t);
+ seed('home',{...defaults(),coins:810,cents:34,lastSave:100000});
+ const change=(key,mode,price,requestId=randomUUID())=>act('home','decorate',{key,mode,price,requestId}).state;
+ assert.throws(()=>change('mint','equip'));
+ assert.throws(()=>change('mint','buy',0));
+ assert.throws(()=>change('constructor','buy',0));
+ assert.throws(()=>change('aurora','buy',1800));
+ const id=randomUUID();
+ for(let i=0;i<2;i++)assert.equal(change('mint','buy',350,id).coins,460);
+ assert.throws(()=>change('mint','buy',350));
+ change('sparks','buy',450);
+ restart();
+ const s=act('home').state;
+ assert.deepEqual([s.coins,s.cents,s.shellColor,s.decorOn.sparks],[10,34,'mint',true]);
+ assert.deepEqual(s.levels,defaults().levels);
+ assert.equal(change('lilac','equip').shellColor,'lilac');
+ assert.equal(change('mint','equip').coins,10);
+ assert.equal(change('sparks','remove').decorOn.sparks,false);
+ assert.equal(change('sparks','equip').coins,10);
+ assert.equal(act('other').state.decorOwned,undefined);
+});

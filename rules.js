@@ -113,3 +113,14 @@ export function rollHeart(s) {
 }
 
 export {closet,slots} from './closet2.js?v=29';
+
+// Cosmetic purchases only. Prices are whole coins.
+export const furnishings = {
+  lilac:{name:'Сирень',paint:'#8059ac',edge:'#c19ae9',cost:0},
+  mint:{name:'Мята',paint:'#188579',edge:'#80ffcf',cost:350},
+  berry:{name:'Вишня',paint:'#ae3455',edge:'#ff98ac',cost:600},
+  gold:{name:'Золото',paint:'#c47820',edge:'#ffe488',cost:1200},
+  sparks:{name:'Светлячки',cost:450},
+  gems:{name:'Кристаллы',cost:900},
+  aurora:{name:'Северное сияние',cost:1800}
+};

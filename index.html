@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/heart.webp" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=dev302">
-  <script type="module" src="game.js?v=royal303"></script>
+  <link rel="stylesheet" href="style.css?v=home31">
+  <script type="module" src="game.js?v=home31"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -28,6 +28,7 @@
       <div class="stat stat-power"><img width="22" src="assets/heart.webp" alt="Сердца"><strong id="hearts">0</strong></div></section>
     <nav class="dock" id="dock28" aria-label="Разделы игры">
       <button class="tab active" data-tab="click" aria-current="page"><img src="assets/nav/game-29.webp" alt="">Игра</button>
+      <button class="tab" data-tab="cabin"><svg viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffce74" d="M14 1h5v4h-5zM16 5h1v4h-1z"/><path fill="#6c489b" stroke="#cdabfc" stroke-width="2" d="M4 9h24v17H4zM7 28h5v1H7zm13 0h5v1h-5z"/><path fill="#211135" d="M7 12h18v11H7z"/><path fill="#f2d9ff" d="M10 15h3v4h-3zm9 0h3v4h-3zm-5 5h4v1h-4z"/></svg>IIWII</button>
       <button class="tab" data-tab="skins"><img src="assets/nav/skins-29.webp" alt="">Скины</button>
       <button class="tab" id="transferTab" data-tab="market"><img src="assets/nav/market-29.webp" alt="">Маркет</button>
       <button class="tab" data-tab="cases"><img src="assets/nav/chests-29.webp" alt="">Мои сундуки</button>
@@ -62,6 +63,16 @@
             </article>
         </aside>
       </div>
+    </section>
+    <section id="cabin" class="page" aria-label="Дом IIWII">
+      <div id="room31">
+        <canvas id="weather31" width="256" height="256" aria-hidden="true"></canvas>
+        <button id="pet31" aria-label="Примерить одежду и амулеты IIWII">
+          <span class="robotBody"><span id="gear31"></span><span class="companion-face"><i class="antenna"></i><span class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></span></span><i class="boot"></i><i class="boot"></i></span>
+        </button>
+      </div>
+      <div class="menu31"><button id="wear31">Гардероб</button><button id="paint31" aria-expanded="false">Корпус</button><button id="decor31" aria-expanded="false">Уют</button></div>
+      <div id="catalog31" hidden></div>
     </section>
     <section id="market" class="page">
       <header class="marketHead"><img src="assets/nav/market-29.webp" alt=""><div><h2>Маркет</h2><p>Скины из сундуков · комиссия 20%</p></div></header>
@@ -122,7 +133,7 @@
       <button class="action" id="editName">Ваше имя</button>
     </section>
 
-      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 3.0.3</small>
+      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 3.1</small>
   </main>
   <dialog id="dawn28"><h2>First Ray</h2><p>Купить и надеть за 100 сердец и 1 000 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">

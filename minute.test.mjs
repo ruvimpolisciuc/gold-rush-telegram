@@ -70,3 +70,29 @@ test('Double tap requires two quick taps on the same owned, inactive skin',()=>{
  tap('silver');tap('silver');
  assert.deepEqual(calls,[['skin','silver',true]]);
 });
+
+test('IIWII cabin animates at phone widths, with clothing and each decoration',()=>{
+ const els=new Map();
+ const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
+ const get=id=>{
+   if(!els.has(id))els.set(id,{style:{},dataset:{},firstElementChild:{style:{}},querySelectorAll:()=>[],getContext:()=>ctx,setAttribute(){}});
+   return els.get(id);
+ };
+ const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true}};
+ const source=readFileSync(new URL('./game.js',import.meta.url),'utf8').split('// A single clock drives')[1];
+ const env=vm.createContext({...rules,clothesMarkup,state,$:get,document:{},reduceMotion:{matches:false},page:'cabin'});
+ get('costume').dataset.stamp=JSON.stringify(state.outfit);
+ vm.runInContext(source.slice(source.indexOf('let roomStart'))+';renderCabin()',env);
+ assert.match(get('gear31').innerHTML,/svg/);
+ const pet=get('pet31');
+ for(const width of [300,355,440]){
+   get('room31').clientWidth=width;
+   vm.runInContext('roomFrame=-100',env);
+   for(const time of [0,9000,24000,40000,54000]){
+     vm.runInContext('animateRoom('+time+')',env);
+     assert.ok(!pet.style.transform.includes('NaN'));
+     assert.equal(pet.dataset.rest,time===40000?'yes':'no');
+     assert.ok(parseFloat(pet.style.left)>=16&&parseFloat(pet.style.left)<=69);
+   }
+ }
+});

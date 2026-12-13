@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -166,6 +166,25 @@ function applyAction(player, input, now) {
       if(!free) state.hearts -= chestPrice;
       const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
       state[stock]=(state[stock]||0)+1;
+      return {};
+    }
+    case 'decorate': {
+      requireThat(Object.hasOwn(furnishings,key),'Предмет не найден.');
+      const item=furnishings[key];
+      state.decorOwned??={};
+      state.decorOn??={};
+      if(input.mode==='buy'){
+        requireThat(item.cost && !Object.hasOwn(state.decorOwned,key),'Уже куплено.');
+        requireThat(input.price===item.cost,'Цена изменилась. Обнови игру.');
+        requireThat(free || state.coins>=item.cost,'Недостаточно монет.');
+        if(!free) state.coins-=item.cost;
+        state.decorOwned[key]=true;
+      }else{
+        requireThat(input.mode==='equip'||(input.mode==='remove'&&!item.paint),'Неверное действие.');
+        requireThat(!item.cost||Object.hasOwn(state.decorOwned,key),'Сначала купи предмет.');
+      }
+      if(item.paint) state.shellColor=key;
+      else state.decorOn[key]=input.mode!=='remove';
       return {};
     }
     case 'dress': {

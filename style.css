@@ -607,3 +607,33 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 
 .special button{position:relative}
 .special button .receipt29{position:absolute;left:50%;top:-2px;white-space:nowrap;background:#241629e6;border-radius:5px;padding:2px 6px}
+
+/* IIWII's cabin */
+#dock28{grid-template-columns:repeat(6,minmax(0,1fr))}
+[data-home=no] #dock28{grid-template-columns:repeat(5,minmax(0,1fr))}
+#dock28 .tab svg{width:clamp(32px,9vw,42px);height:clamp(32px,9vw,42px)}
+@media(max-width:465px){[data-home=yes] #dock28 .tab{font-size:clamp(9px,2.35vw,11px);letter-spacing:-.25px}}
+#room31{width:100%;aspect-ratio:1;position:relative;overflow:hidden;isolation:isolate;background:#261630 url(assets/cabin31.webp) center/cover;box-shadow:inset 0 0 0 2px #c78a56;margin:8px auto;container-type:inline-size}
+#weather31{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+#pet31{position:absolute;left:50%;top:80%;width:36px;height:36px;min-height:0;min-width:0;padding:0;border:0;background:none;box-shadow:none;transform-origin:50% 100%;touch-action:manipulation;cursor:pointer;isolation:isolate}
+#pet31:before{content:'';position:absolute;inset:28px -7px -4px;background:radial-gradient(ellipse,#210e25bb,transparent 68%)}
+#pet31 .companion-face{margin:0;width:36px;height:28px;animation:none;border-width:2px;box-shadow:inset 0 -4px #30163777,-2px 0 #25182f,2px 0 #25182f,0 2px #100b18}
+#pet31 .screen{width:27px;height:17px;padding-bottom:3px}
+#pet31 .eye{width:4px;height:6px}
+#pet31 .mouth{bottom:2px;width:7px;height:2px}
+#pet31 .antenna{height:5px}
+#pet31[data-rest=yes] .eye{height:1px;animation:none}
+#pet31[data-rest=yes] .mouth{width:3px}
+#pet31[data-rest=yes] .robotBody:after{content:'z Z';position:absolute;right:-9px;top:-10px;font:bold 7px monospace;color:#fff4cc;text-shadow:1px 1px #261535;animation:dream31 2.8s steps(10) infinite}
+@keyframes dream31{to{transform:translate(3px,-7px);opacity:0}}
+:is(#pet31,#walker,#dummy) .companion-face{background:var(--body31,#8059ac);border-color:var(--edge31,#c19ae9)}
+:is(#pet31,#walker,#dummy) :is(.antenna,.boot){background:var(--edge31,#c19ae9)}
+.menu31{display:flex;gap:6px}
+.menu31 button,#catalog31 button{min-height:44px;flex:1;border:1px solid #745274;background:#31213d;padding:6px 4px;color:#ffdfac;font-weight:bold}
+.menu31 #wear31,.menu31 [aria-expanded=true],#catalog31 .confirm31{background:#743c28;border-color:#ffbd64;color:#ffe7bc}
+#catalog31{margin-top:8px}
+#catalog31 button{width:100%;display:flex;align-items:center;gap:10px;margin-bottom:4px;padding:8px 12px}
+#catalog31 i{width:18px;height:18px;border:2px solid var(--edge31);background:var(--body31);box-shadow:inset 0 -4px #0003}
+#catalog31 small{margin-left:auto;color:#f7ce7b}
+#catalog31 img{width:17px;vertical-align:middle}
+#catalog31 button:disabled{opacity:.75}
