@@ -1,4 +1,4 @@
-import {closet} from './closet2.js?v=32';
+import {closet} from './closet2.js?v=33';
 export function art(item){
  const {slot,n,color:c}=item,d='#311c43',w='#fff4cf',g='#ffd560',b='#65e4fd';
  const r=(x,y,l,h,f=c)=>'<rect x="'+x+'" y="'+y+'" width="'+l+'" height="'+h+'" fill="'+f+'"/>';
@@ -8,7 +8,55 @@ export function art(item){
  const ring=(x,y,a,h=a,f=c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+h+'" fill="none" stroke="'+f+'" stroke-width="2"/>';
  const gem=(x,y,f=c)=>path(x+' '+y+'l4 4 -4 5 -4 -5',f)+r(x-1,y+2,2,2,w);
  let s='',motion='';
- if(item.legendary){
+ if(item.theme!==undefined){
+   const a=item.accent,j=item.theme;
+   const arc=mirror(path('0 0l4 -6 8 -4 6 1v11H0',c));
+   const bead=(x,y,f)=>r(x-2,y-2,5,5,d)+r(x-1,y-1,3,3,f)+r(x-1,y-1,1,1,w);
+   const band=r(2,24,32,4,c)+r(4,24,28,1,w);
+   const glass=mirror(r(2,8,15,11,c)+r(4,10,11,7,d)+r(5,10,5,2,w)+r(10,13,3,2,a))+r(16,11,4,2,c);
+   if(slot===0)s=[
+     path('1 0l7 -9 12 -8 9 2 10 8 -5 3 -9 -5 9 10')+r(0,-2,36,5,w)+r(34,-8,7,7,w)+r(5,-5,13,3,a),
+     mirror(path('1 2l1 -18 13 12v6')+path('4 -1v-10l7 10',a)+r(5,-3,5,3,w))+r(12,-2,12,4,c),
+     path('5 -1l9 -17 10 -4 6 6 -9 -1 10 16')+r(0,-2,36,4,a)+r(9,-5,18,3,d)+star(18,-8,g)+gem(30,-18,g),
+     mirror(path('0 1l1 -8 6 3 3 -7 4 6 4 -7v13',c)+bead(5,-2,a)+bead(13,-5,w))+gem(18,-6,a),
+     r(3,-9,30,8,w)+r(6,-12,24,3,w)+r(1,-3,34,5,a)+r(10,2,16,2,c)+star(18,-6,g),
+     arc+r(0,-3,36,4,a)+mirror(r(4,-9,12,7,d)+r(6,-8,8,5,b)+r(6,-8,3,2,w))
+   ][j];
+   if(slot===1)s=[
+     band+r(6,27,8,12,c)+r(6,30,8,3,a)+r(6,36,8,2,w)+r(15,25,13,2,a),
+     mirror(path('4 22l14 5v4l-14 5 3 -8',a)+r(7,25,4,2,w)+path('14 29l-4 10 6 -3 2 -6'))+gem(18,24,g),
+     mirror(path('0 23h4l14 6v3l-18 -6',g))+ring(18,32,6,6,a)+gem(18,27,c),
+     band+mirror(r(12,27,6,6,a)+r(14,32,4,5,c))+r(17,28,3,12,g),
+     mirror(path('1 23h8l9 7v5l-17 -9',a)+path('5 24h3l10 7v2',w))+r(15,29,6,6,c)+r(16,30,4,1,w),
+     band+path('3 27h30l-12 10 -3 4',a)+r(14,29,9,2,g)
+   ][j];
+   if(slot===2)s=[
+     glass+mirror(r(2,7,14,2,w)+r(3,9,2,4,w))+star(26,7),
+     mirror(path('1 6l16 4 -3 9 -9 -1',a)+r(5,11,9,5,d)+r(6,11,4,2,w))+r(16,11,4,2,c),
+     r(-1,7,38,12,d)+r(1,9,34,7,c)+r(4,10,28,2,a)+path('22 8h5l-7 8h-5',w),
+     ring(25,12,7,7,a)+r(29,17,2,8,g)+r(31,22,2,5,g)+r(21,9,5,2,w),
+     r(-2,10,40,4,a)+r(1,6,34,14,c)+r(3,8,30,10,d)+mirror(r(5,9,7,2,b))+r(16,15,4,5,a),
+     mirror(ring(10,12,7,7,c)+ring(10,12,5,5,a)+r(7,9,5,2,w))+r(16,11,4,3,g)
+   ][j];
+   if(slot===3){
+     s=[
+       path('-9 10h10l12 12 -3 11h-22l-2 -13')+r(-10,11,13,3,g)+path('-9 11l-3 -9 8 4 6 -4 -2 9',a)+star(-6,21),
+       mirror(path('4 27l-10 7 -7 -11 5 -19 5 12 6 1')+path('-11 16l3 -12 5 12 -4 -2',w)+r(-8,22,4,5,a)),
+       mirror(path('18 5L1 2l-13 36 10 -6 10 5 10 -5',a)+path('3 8l-10 21 12 -3 12 6v-23',c)+star(-3,22)),
+       mirror(path('3 13l-16 -20v15l12 10 -11 4v11l16 -9',a)+path('0 13l-10 -12v6l9 9',c)+r(-9,23,5,3,w)),
+       mirror(path('2 8l-15 -8 6 20 -5 13 14 -8',a)+path('1 13l-10 -7 6 12 -3 7 8 -5',c)),
+       r(31,-9,2,32,d)+r(21,-15,23,10,a)+r(24,-18,17,16,c)+r(20,-12,25,3,w)+r(29,-2,7,5,d)+r(44,-14,4,9,g)
+     ][j];motion='flutter';
+   }
+   if(slot===4){
+     for(let i=0;i<12;i++){
+       const x=Math.round(18+25*Math.cos(i*Math.PI/6)),y=Math.round(15+24*Math.sin(i*Math.PI/6));
+       s+=[star(x,y,i%2?w:b),path(x+' '+y+'l3 -5 3 2 -2 5',i%2?a:c),i%3?star(x,y,a):gem(x,y-4,g),
+          r(x,y,3,4,i%2?g:c),ring(x,y,2+i%3,2+i%3,i%2?b:w),i%2?star(x,y,c):r(x,y,2,3,a)][j];
+     }
+     motion='orbit';
+   }
+ } else if(item.legendary){
    const frost=n===21, trim=frost?'#b2dcff':'#ff9b27',jewel=frost?'#846cf2':'#ed4057';
    if(slot===0)s=mirror(path('0 -10l7 6 4 -8 7 8v6H2',trim)+r(3,-3,15,5,c)+r(5,-1,3,2,w))+
      path('12 -4l6 -12 6 12 -6 7',c)+gem(18,-10,jewel)+(frost?mirror(star(6,-9)):mirror(r(1,-11,3,3,w)));
@@ -51,7 +99,7 @@ export function art(item){
  path('2 2v-13l8 7 8 -10 8 10 8 -7v13')+r(2,0,32,3,w)+gem(18,-7,'#ff4545')
  ][n];
  }
- if(!item.legendary&&slot===1){
+ if(item.theme===undefined&&!item.legendary&&slot===1){
  const band=r(3,25,30,4),chain=mirror(path('2 24h5l11 7v3l-16 -7',g));
  s=[
  path('13 25h10l-3 5 3 7 -5 4 -5 -4 3 -7')+r(15,26,6,2,w),
@@ -76,7 +124,7 @@ export function art(item){
  chain+path('11 29h5l2 2 2 -2h5v5l-7 6 -7 -6')+r(13,30,3,2,w)
  ][n];
  }
- if(!item.legendary&&slot===2){
+ if(item.theme===undefined&&!item.legendary&&slot===2){
  const bar=r(1,9,34,2),lens=r(3,9,13,8,d)+r(5,10,4,2,w);
  s=[
  mirror(ring(10,13,6))+r(16,12,4,2),
@@ -101,7 +149,7 @@ export function art(item){
  mirror(path('0 6l17 4 1 10 -15 -3')+r(5,11,9,4,d)+r(6,11,4,1,w))
  ][n];
  }
- if(!item.legendary&&slot===3){
+ if(item.theme===undefined&&!item.legendary&&slot===3){
  const wing=mirror;
  s=[
  r(-6,9,48,20)+wing(r(-5,14,5,3,g)+r(-4,19,4,6,d)),
@@ -127,7 +175,7 @@ export function art(item){
  ][n];
  motion='flutter';
  }
- if(!item.legendary&&slot===4){
+ if(item.theme===undefined&&!item.legendary&&slot===4){
  const dots=(amount,style)=>Array.from({length:amount},(_,i)=>{
   const a=i*6.283/amount+.2*n,x=Math.round(18+Math.cos(a)*25),y=Math.round(14+Math.sin(a)*21);
   return style===1?star(x,y,i%2?w:c):style===2?gem(x,y-3):r(x,y,2+i%3,2+(i%2)*3,i%3?c:w);

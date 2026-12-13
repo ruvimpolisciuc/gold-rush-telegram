@@ -112,7 +112,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=32';
+export {closet,slots} from './closet2.js?v=33';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {
@@ -137,10 +137,38 @@ Object.assign(furnishings,{
  tree:{name:'Новогодняя ёлка',cost:1200},presents:{name:'Подарки',cost:300},
  flowers:{name:'Вазон с маками',cost:280},books:{name:'Стопка книг',cost:180},
  cat:{name:'Спящий кот',cost:850},globe:{name:'Снежный шар',cost:480},
- rugBlue:{name:'Ковёр «Полночь»',group:'rug',cost:700},
- rugPine:{name:'Ковёр «Хвоя»',group:'rug',cost:700},
- rugLilac:{name:'Ковёр «Лаванда»',group:'rug',cost:750},
+ rugBlue:{name:'Лунный круг',group:'rug',cost:700},
+ rugPine:{name:'Лесная звезда',group:'rug',cost:700},
+ rugLilac:{name:'Цветок сирени',group:'rug',cost:750},
  chairWine:{name:'Кресло «Бархат»',group:'chair',cost:950},
  chairSky:{name:'Кресло «Лазурь»',group:'chair',cost:950},
  chairHoney:{name:'Кресло «Мёд»',group:'chair',cost:1000}
 });
+
+furnishings.hearth={name:'Камин с живым огнём',cost:0};
+export const wallpapers={
+ lilac:['Сирень','#e4cfea','sprigs'], mint:['Мята','#cce5da','leaves'],
+ honey:['Ваниль','#fae9c9','stars'],peach:['Персик','#f7d6cb','dots'],
+ sky:['Утро','#d3e5f4','stars'],rose:['Пион','#f1d4df','leaves'],
+ linen:['Лён','#ece2d9','plain']
+};
+export function roomSkins(key){
+ if(typeof key!=='string'||!Object.hasOwn(skins,key))return [];
+ const s=skins[key];
+ if(s.cost>0)return ['rug','ornaments'];
+ if(s.tier&&!s.personal)return ['frame','ornaments'];
+ return [];
+}
+// Centre, baseline, sprite width and height in room pixels.
+const furnitureBoxes={
+ chair:[42,177,72,68],hearth:[216,156,76,80],tree:[58,153,114,120],
+ books:[211,193,32,25],flowers:[161,156,26,25],cat:[197,221,52,26],
+ globe:[132,156,22,25],presents:[68,179,40,28],gems:[107,157,24,22],
+ rug:[128,232,156,63],art:[128,85,54,62]
+};
+export function roomBounds(key){
+ const group=key.startsWith('art:')?'art':key==='coinRug'?'rug':furnishings[key]?.group||key;
+ if(!Object.hasOwn(furnitureBoxes,group))return null;
+ const [x,y,w,h]=furnitureBoxes[group],wall=group==='art';
+ return {x,y,w,h,left:w/2,right:256-w/2,top:wall?h+2:group==='rug'?218:153,bottom:wall?139:group==='rug'?253:244};
+}

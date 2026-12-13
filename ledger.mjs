@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -163,13 +163,48 @@ function applyAction(player, input, now) {
     case 'buyRoyalChest':
     case 'buySkinChest': {
       const n=count===undefined?1:count;
-      requireThat(isCount(n)&&n<=50,'Выбери от 1 до 50 сундуков.');
+      requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');
       requireThat(free || state.hearts>=chestPrice*n,'Недостаточно сердец.');
       if(!free)state.hearts-=chestPrice*n;
       const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
       state[stock]=(state[stock]||0)+n;
       requireThat(Number.isSafeInteger(state[stock]),'Слишком много сундуков.');
       return {count:n};
+    }
+    case 'wallpaper': {
+      requireThat(typeof key==='string'&&Object.hasOwn(wallpapers,key),'Нет таких обоев.');
+      state.wallpaper=key;
+      return {};
+    }
+    case 'displaySkin': {
+      const slot=input.slot;
+      requireThat(['rug','frame','ornaments'].includes(slot),'Нет такого места.');
+      const allowed=roomSkins(key);
+      requireThat(state.ownedSkins[key]===true && allowed.includes(slot),'Этот скин недоступен.');
+      if(slot==='rug'){
+        state.decorOn??={};
+        for(const k of Object.keys(state.decorOn))if(furnishings[k]?.group==='rug')delete state.decorOn[k];
+        state.coinRug=state.coinRug===key?'':key;
+      }else{
+        if(slot==='ornaments')requireThat(state.decorOn?.tree,'Сначала поставь ёлку.');
+        const items=state[slot]??=[];
+        if(items.includes(key))state[slot]=items.filter(k=>k!==key);
+        else{
+          requireThat(items.length<(slot==='frame'?3:6),'Сначала сними одно украшение.');
+          items.push(key);
+        }
+      }
+      return {};
+    }
+    case 'moveFurniture': {
+      const {x,y}=input;
+      requireThat(typeof key==='string','Выбери предмет.');
+      const box=roomBounds(key);
+      const enabled=key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
+      requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom,'Проверь место предмета.');
+      state.placement??={};
+      state.placement[key]={x,y};
+      return {};
     }
     case 'decorate': {
       requireThat(Object.hasOwn(furnishings,key),'Предмет не найден.');
@@ -189,6 +224,7 @@ function applyAction(player, input, now) {
       if(item.paint) state.shellColor=key;
       else {
         if(item.group&&input.mode!=='remove'){
+          if(item.group==='rug')state.coinRug='';
           for(const [id,v] of Object.entries(furnishings))if(v.group===item.group)delete state.decorOn[id];
         }
         state.decorOn[key]=input.mode!=='remove';
@@ -347,7 +383,7 @@ export function createLedger(db, transaction) {
         result = JSON.parse(prior.result);
       } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'){
         const royal=input.type==='openRoyalChest', n=input.count===undefined?1:input.count;
-        requireThat(isCount(n)&&n<=50,'Выбери от 1 до 50 сундуков.');
+        requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');
         requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
         const drops=Array.from({length:n},()=>market.draw(player,now,royal));
         result=n===1?drops[0]:{...drops[0],drops};

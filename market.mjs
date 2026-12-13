@@ -195,7 +195,10 @@ export function createMarket(db,check,load,write,unlimited){
     adjust(seller.state,net);
     const k=lot.skin,a=seller.state,b=buyer.state;
     check(a.ownedSkins[k],'Владелец изменился.');
-    if(a.extras?.[k])a.extras[k]--;else delete a.ownedSkins[k];
+    if(a.extras?.[k])a.extras[k]--;else {
+      delete a.ownedSkins[k];
+      for(const field of ['frame','ornaments'])if(a[field])a[field]=a[field].filter(id=>id!==k);
+    }
     b.extras??={};if(b.ownedSkins[k])b.extras[k]=(b.extras[k]||0)+1;
     b.ownedSkins[k]=true;
     run('UPDATE pieces SET owner=? WHERE id=?',buyerId,lot.piece);

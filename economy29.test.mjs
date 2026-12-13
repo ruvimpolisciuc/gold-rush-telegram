@@ -169,22 +169,22 @@ test('both special chests charge once, validate batches and award a piece per dr
  const {seed,act,db}=fixture(t);
  for(const kind of ['Skin','Royal']){
   const stock=kind==='Skin'?'skinChests':'royalChests',buy='buy'+kind+'Chest',open='open'+kind+'Chest';
-  seed(kind,{...defaults(),hearts:1500});
-  for(const count of [0,-1,1.2,51,null])assert.throws(()=>act(kind,buy,{count}));
-  const pay={count:50,requestId:randomUUID()};
+  seed(kind,{...defaults(),hearts:240});
+  for(const count of [0,-1,1.2,9,null])assert.throws(()=>act(kind,buy,{count}));
+  const pay={count:8,requestId:randomUUID()};
   for(let i=0;i<2;i++){
     const {state}=act(kind,buy,pay);
-    assert.equal(state.hearts,0);assert.equal(state[stock],50);
+    assert.equal(state.hearts,0);assert.equal(state[stock],8);
   }
   assert.throws(()=>act(kind,buy,{count:1}));
-  assert.throws(()=>act(kind,open,{count:51}));
+  assert.throws(()=>act(kind,open,{count:9}));
   assert.throws(()=>act(kind,open,{count:0}));
-  const request={count:50,requestId:randomUUID()};
+  const request={count:8,requestId:randomUUID()};
   const first=act(kind,open,request);
   assert.equal(first.state[stock],0);
-  assert.equal(first.result.drops.length,50);
+  assert.equal(first.result.drops.length,8);
   assert.deepEqual(act(kind,open,request).result,first.result);
-  assert.equal(db.prepare('SELECT COUNT(*) n FROM pieces WHERE owner=?').get(kind).n,50);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM pieces WHERE owner=?').get(kind).n,8);
  }
 });
 test('rug and chair swaps preserve other decor and owned variants',t=>{
@@ -197,4 +197,36 @@ test('rug and chair swaps preserve other decor and owned variants',t=>{
  restart();
  assert.equal(choose('chairSky').coins,500);
  assert.deepEqual(choose('rugBlue').decorOn,{tree:true,chairSky:true,rugBlue:true});
+});
+
+test('room ownership, positioning, frame removal on sale and save across restarts',t=>{
+ const {seed,act,restart}=fixture(t);
+ const s=defaults();s.coins=2000;s.ownedSkins.copper=true;s.ownedSkins.epic=true;
+ seed('room',s);seed('visitor',{...defaults(),coins:500});
+ const show=(slot,key)=>act('room','displaySkin',{slot,key}).state;
+ for(const key of ['epic','silver','luck','gold',['copper']])assert.throws(()=>show('rug',key));
+ assert.throws(()=>show('frame','copper'));
+ assert.throws(()=>show('ornaments','epic'));
+ assert.equal(show('rug','copper').coinRug,'copper');
+ act('room','decorate',{mode:'buy',key:'tree',price:1200});
+ act('room','decorate',{mode:'equip',key:'hearth'});
+ assert.deepEqual(show('frame','epic').frame,['epic']);
+ show('ornaments','epic');show('ornaments','copper');
+ const move=(key,x,y)=>act('room','moveFurniture',{key,x,y});
+ move('tree',160,162);move('art:epic',50,90);move('coinRug',120,232);
+ assert.throws(()=>move('art:epic',50,185));
+ assert.throws(()=>move('books',120,170));
+ assert.throws(()=>move('tree',0,0));
+ act('room','wallpaper',{key:'mint'});restart();
+ const room=act('room').state;
+ assert.equal(room.wallpaper,'mint');
+ assert.deepEqual(room.placement.tree,{x:160,y:162});
+ assert.deepEqual(room.ornaments,['epic','copper']);
+ assert.equal(room.coins,800);
+ const {piece}=act('room','market',{view:'stock'}).result.rows[0];
+ const {lot}=act('room','list',{piece,price:100}).result;
+ act('visitor','buy',{price:100,lot});
+ assert.deepEqual(act('room').state.frame,[]);
+ assert.deepEqual(act('room').state.ornaments,['copper']);
+ assert.equal(act('visitor').state.placement,undefined);
 });

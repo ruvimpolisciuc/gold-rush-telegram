@@ -21,3 +21,17 @@ for(const [theme,parts] of [
  parts.forEach((name,slot)=>closet.push({key:'wear'+slot+'_'+n,n,slot,name,
    legendary:true,color:theme,currency:'hearts',price:[90,75,80,100,100][slot]}));
 }
+
+const collections33=[
+ ['#ef4d58','#62b597','Колпак Санты|Зимний шарфик|Очки с инеем|Мешок подарков|Первый снег'],
+ ['#ffa47a','#db486f','Лисьи ушки|Бант сакуры|Розовые линзы|Лисьи хвосты|Лепестки сакуры'],
+ ['#9a8dff','#5fe5fb','Шляпа астролога|Лунный камень|Визор кометы|Звёздный плащ|Созвездие'],
+ ['#54c493','#ffd878','Венок друида|Лист клевера|Лесной монокль|Крылья стрекозы|Летний лес'],
+ ['#55cff5','#3364ac','Бескозырка|Морской узел|Очки ныряльщика|Плавники|Пузырьки'],
+ ['#f4b548','#e05b3b','Шляпа пилота|Шёлковый платок|Очки пилота|Медный дирижабль|Золотые искры']
+];
+collections33.forEach(([color,accent,line],theme)=>line.split('|').forEach((name,slot)=>{
+ const n=22+theme;
+ closet.push({key:'wear'+slot+'_'+n,n,slot,name,color,accent,theme,
+   currency:slot>=3?'hearts':'gems',price:slot>=3?15+5*theme:60+30*theme+10*slot});
+}));

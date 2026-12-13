@@ -80,10 +80,14 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
  };
  const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true,chairWine:true,rugBlue:true,tree:true,presents:true,flowers:true,books:true,cat:true,globe:true}};
  const source=readFileSync(new URL('./game.js',import.meta.url),'utf8').split('// A single clock drives')[1];
- const env=vm.createContext({...rules,clothesMarkup,state,$:get,document:{},reduceMotion:{matches:false},page:'cabin'});
+ const env=vm.createContext({...rules,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
+ const pieces=[];
+ Object.assign(get('pieces33'),{replaceChildren(){pieces.length=0},classList:{toggle(){}},appendChild(node){pieces.push(node)}});
  get('costume').dataset.stamp=JSON.stringify(state.outfit);
  vm.runInContext(source.slice(source.indexOf('let roomStart'))+';renderCabin()',env);
  assert.match(get('gear31').innerHTML,/svg/);
+ assert.match(pieces.find(p=>p.dataset.piece==='tree').innerHTML,/fir33.webp/);
+ assert.ok(pieces.some(p=>p.dataset.piece==='chairWine'));
  const pet=get('pet31');
  for(const width of [300,355,440]){
    get('room31').clientWidth=width;
@@ -104,4 +108,27 @@ test('wardrobe contains two full legendary sets and stable unique keys',()=>{
  for(const item of rules.closet)assert.doesNotMatch(art(item),/undefined|NaN/);
  for(const slot of [0,1,2,3,4])assert.equal(legendary.filter(i=>i.slot===slot).length,2);
  assert.equal(Object.values(rules.furnishings).filter(i=>i.paint).length,16);
+});
+
+test('swipe turns the skin page without selecting a skin or interfering with vertical scroll',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const events={},el={children:[],addEventListener(k,f){events[k]=f}};
+ const ctx=vm.createContext({$:id=>id==='grid25'?el:{children:[],addEventListener(){}},
+  performance:{now:()=>500},reduceMotion:{matches:true},drawSkins(){},skinPage:1});
+ vm.runInContext("let focusSkin='';"+src.slice(src.indexOf('let lastSkinTap='),src.indexOf('let nameConfirmed'))+';initCollection()',ctx);
+ const swipe=(x,y)=>{
+  events.pointerdown({isPrimary:true,target:el,clientX:100,clientY:50,pointerId:1});
+  events.pointerup({clientX:x,clientY:y,pointerId:1});
+ };
+ swipe(30,55);assert.equal(ctx.skinPage,2);
+ swipe(180,52);assert.equal(ctx.skinPage,1);
+ swipe(35,220);assert.equal(ctx.skinPage,1);
+});
+
+test('eight identical drops each have their own thumbnail, and no pager remains',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const env=vm.createContext({...rules,skinImg:k=>'<img alt="'+k+'">'});
+ const html=vm.runInContext(src.slice(src.indexOf('function lootMarkup33'),src.indexOf('function range32'))+";lootMarkup33(Array(8).fill({id:'epic'}))",env);
+ assert.equal(html.match(/<img /g).length,8);
+ assert.doesNotMatch(readFileSync(new URL('./index.html',import.meta.url),'utf8'),/id="(prevSkin|nextSkin|pager|pageLabel)"/);
 });
