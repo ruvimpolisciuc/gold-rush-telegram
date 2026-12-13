@@ -147,3 +147,28 @@ test('Telegram fullscreen toggles, disables minimize gestures and respects both 
  await full.onclick();assert.equal(enter,1);
  app.isFullscreen=true;events.fullscreenChanged();await full.onclick();assert.equal(exit,1);
 });
+test('all 24 cabin gestures run on the clothed body and settle to neutral',()=>{
+ const s=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const gesture=vm.runInNewContext(s.slice(s.indexOf('const gestures36='),s.indexOf('function animateRoom('))+';gesture36');
+ const actions=new Set();
+ for(let i=0;i<5400;i++){
+   const result=gesture(i/20);
+   if(!result)continue;
+   actions.add(result[0]);
+   assert.ok(result.slice(1).every(Number.isFinite));
+ }
+ assert.equal(actions.size,24);
+ assert.equal(gesture(0),null);
+});
+test('diagonal swipes keep the original axis after the threshold',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const events={},el={style:{},dataset:{},clientWidth:350,children:[{},{},{}],addEventListener(k,f){events[k]=f}};
+ const root={scrollHeight:1200,clientHeight:600,scrollTop:120};
+ const ctx=vm.createContext({$:id=>id==='grid25'?el:{children:[],addEventListener(){}},document:{scrollingElement:root},performance:{now:()=>1},drawSkins(){},skinPage:1});
+ vm.runInContext("let focusSkin='';"+src.slice(src.indexOf('let lastSkinTap='),src.indexOf('let nameConfirmed'))+';initCollection()',ctx);
+ const at=(x,y)=>({clientX:x,clientY:y,pointerId:1,pointerType:'touch',isPrimary:true,target:el});
+ events.pointerdown(at(120,180));events.pointermove(at(105,155));events.pointermove(at(15,130));events.pointerup(at(15,130));
+ assert.equal(root.scrollTop,170);assert.equal(ctx.skinPage,1);
+ events.pointerdown(at(120,180));events.pointermove(at(95,168));events.pointermove(at(25,40));events.pointerup(at(25,40));
+ assert.equal(root.scrollTop,170);assert.equal(ctx.skinPage,2);
+});

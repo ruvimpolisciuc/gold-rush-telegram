@@ -1,4 +1,4 @@
-export function createGameApi(initData) {
+export function createGameApi(initData, testMode=false) {
   return async function request(payload) {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -7,7 +7,7 @@ export function createGameApi(initData) {
           : '/api/game', {
           method: 'POST',
           headers: { Authorization: 'Telegram ' + initData, 'Content-Type': 'application/json' },
-          body: JSON.stringify({...payload,economy:29,client:30}),
+          body: JSON.stringify({...(testMode?{type:'test36',action:payload}:payload),economy:29,client:30}),
           cache: 'no-store',
           keepalive: payload.type === "tapMinute",
           signal: AbortSignal.timeout(6500)
@@ -16,6 +16,7 @@ export function createGameApi(initData) {
         const data = await response.json();
         if (response.ok) {
           if(data.state?.economy!==29) throw Object.assign(new Error('Обновление сервера. Открой игру через минуту.'),{status:409});
+          if(!!data.state.testMode!==testMode)throw Object.assign(Error('Профиль не совпадает. Перезапусти игру.'),{status:409});
           return data;
         }
         throw Object.assign(new Error(data.error || 'Операция отклонена.'), { status: response.status });

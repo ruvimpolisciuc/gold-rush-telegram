@@ -44,8 +44,9 @@ const requestIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
 // Only the persisted identity resolved from verified Telegram data grants this privilege.
 const developerId = 'GR-7A65C97213AD45D4';
-const unlimited = row => row.public_id === developerId;
-const snapshot = (row,state) => ({...state,unlimited:unlimited(row)});
+const testId='TEST-ROOM-36';
+const unlimited = row => row.public_id === testId;
+const snapshot = (row,state) => ({...state,canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
 function applyAction(player, input, now) {
   const free=unlimited(player);
   const state = player.state;
@@ -278,7 +279,7 @@ function applyAction(player, input, now) {
   }
 }
 
-export function createLedger(db, transaction) {
+export function createLedger(db, transaction, sandbox=false) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS players (
       telegram_id TEXT PRIMARY KEY, public_id TEXT NOT NULL UNIQUE,
@@ -367,7 +368,8 @@ export function createLedger(db, transaction) {
       if (!row) {
         let publicId;
         do { publicId = 'GR-' + randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase(); } while (byPublic.get(publicId));
-        insert.run(telegramId, publicId, JSON.stringify({ ...defaults(), lastSave: now }), JSON.stringify({ at: now, credit: 3, combo: 0 }));
+        if(sandbox)publicId=testId;
+        insert.run(telegramId, publicId, JSON.stringify({ ...defaults(), ...(sandbox?{nickname:'IIWII Test'}:{}), lastSave: now }), JSON.stringify({ at: now, credit: 3, combo: 0 }));
         row = byTelegram.get(telegramId);
       }
       const player = decode(row);
@@ -404,6 +406,8 @@ export function createLedger(db, transaction) {
     if (now >= nextCleanup) nextCleanup = now + 3600000;
     return response;
   }
-  return { act };
+  return { act, authorizeTest(telegramId){
+    requireThat(!sandbox&&byTelegram.get(telegramId)?.public_id===developerId,'Тестовый режим недоступен.',403);
+  }};
 }
 

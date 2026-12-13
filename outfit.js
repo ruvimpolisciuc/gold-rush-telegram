@@ -192,11 +192,57 @@ export function art(item){
  ring(18,14,22)+dots(14,1)][n];
  motion=n<5?'pulse':n===8||n===13||n===15||n===16?'flare':'orbit';
  }
- return '<svg class="wearArt '+motion+'" viewBox="-14 -18 64 66" aria-hidden="true" style="--tint:'+c+';--speed:'+(4+n%6)+'s" shape-rendering="crispEdges"><g>'+s+'</g></svg>';
+ return '<svg class="wearArt '+motion+'" viewBox="-14 -18 64 66" aria-hidden="true" style="--tint:'+c+';--speed:'+(4+n%6)+'s" shape-rendering="crispEdges"><g>'+fabric36(item,s)+'</g></svg>';
 }
 export function clothesMarkup(outfit){
  return [4,3,0,2,1].map(slot=>{
   const item=closet.find(i=>i.slot===slot&&i.key===outfit?.[slot]);
   return item?'<span class="layer layer'+slot+'" style="--glow:'+item.color+'">'+art(item)+'</span>':'';
  }).join('');
+}
+// Rasterize the wardrobe's own primitives once per item on a half-unit grid.
+const pixelCache=new Map();
+function fabric36(item,shapes){
+ if(typeof Path2D==='undefined'||typeof document==='undefined')return shapes;
+ if(pixelCache.has(item.key))return pixelCache.get(item.key);
+ const canvas=document.createElement('canvas'),w=160,h=168;
+ canvas.width=w;canvas.height=h;
+ const c=canvas.getContext('2d',{willReadFrequently:true});
+ c.setTransform(2,0,0,2,44,60);
+ const source=new DOMParser().parseFromString('<svg>'+shapes+'</svg>','image/svg+xml');
+ function paint(group){
+   for(const el of group.children){
+     const a=k=>el.getAttribute(k);
+     c.fillStyle=a('fill')||'#fff';
+     if(el.localName==='g'){
+       c.save();c.translate(36,0);c.scale(-1,1);paint(el);c.restore();
+     }else if(el.localName==='path')c.fill(new Path2D(a('d')));
+     else if(el.localName==='rect')c.fillRect(+a('x'),+a('y'),+a('width'),+a('height'));
+     else if(el.localName==='ellipse'){
+       c.beginPath();c.ellipse(+a('cx'),+a('cy'),+a('rx'),+a('ry'),0,0,Math.PI*2);
+       c.lineWidth=2;c.strokeStyle=a('stroke');c.stroke();
+     }
+   }
+ }
+ paint(source.documentElement);
+ const frame=c.getImageData(0,0,w,h),src=frame.data.slice(),out=frame.data;
+ const solid=i=>src[i+3]>=110;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=(y*w+x)*4;
+   if(!solid(i)){
+     out[i+3]=0;
+     if(item.slot!==4&&(solid(i-4)||solid(i+4)||solid(i-4*w)||solid(i+4*w)))out.set([42,20,56,255],i);
+     continue;
+   }
+   const light=!solid(i-4*w)||!solid(i-4);
+   const shadow=!solid(i+4*w)||!solid(i+4);
+   const weave=((x+2*y)%7===0?.09:0)-((x+y)%5===0?.055:0);
+   const shine=light?37:!solid(i-8*w)?15:0;
+   for(let j=0;j<3;j++)out[i+j]=src[i+j]*((shadow?.63:!solid(i+8*w)?.82:1)+weave)+shine;
+   out[i+3]=255;
+ }
+ c.putImageData(frame,0,0);
+ const result='<image x="-22" y="-30" width="80" height="84" href="'+canvas.toDataURL()+'"/>';
+ pixelCache.set(item.key,result);
+ return result;
 }

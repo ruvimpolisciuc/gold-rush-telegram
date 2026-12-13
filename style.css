@@ -720,3 +720,17 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 #quantity35 div{display:flex;gap:6px}
 #quantity35 button{flex:1;font:inherit;padding:7px 3px;border:1px solid #87698e;color:#ffe3a9;background:#382542}
 @media(max-width:370px){.topbar h1{font-size:12px}.topbar h1 img{width:20px;height:20px}#copyPlayerId{max-width:37%}}
+/* Keep both Telegram's controls and the game dock legible over moving cards. */
+html,body{overscroll-behavior-y:none}
+#gameShell:not([hidden])::before{
+ content:"";position:fixed;inset:0 0 auto;height:var(--safe-top);pointer-events:none;
+ background:rgba(22,12,33,.78);-webkit-backdrop-filter:blur(13px);backdrop-filter:blur(13px);z-index:8
+}
+#gameShell #dock28{background:rgba(27,15,39,.81);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 3px 12px #10071c33}
+#profiles36:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#130d1fcc;border:1px solid #574064;border-radius:10px;margin-top:6px}
+#profiles36 button{border:0;background:transparent;color:#dfcfee;padding:8px;font-weight:bold;border-radius:7px}
+#profiles36 [aria-pressed=true]{background:#53355f;color:#ffe2a2;opacity:1}
+#profiles36 #test36[aria-pressed=true]{color:#251130;background:#ffd581}
+#testHint36{grid-column:1/-1;text-align:center;color:#ffdd95;padding:4px}
+#grid25 img,#featured img{-webkit-user-drag:none;pointer-events:none}
+.wearArt image{image-rendering:pixelated}

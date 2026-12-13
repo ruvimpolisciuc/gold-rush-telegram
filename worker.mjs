@@ -6,6 +6,9 @@ export class GameLedger extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     const sql = ctx.storage.sql;
+    const testName='gold-rush-private-36';
+    this.sandbox=ctx.id.toString()===env.GAME_LEDGER.idFromName(testName).toString();
+    this.testRoom=()=>env.GAME_LEDGER.getByName(testName);
     this.voice = {};
     this.refreshVoice = () => {
       if (!env.AI) return;
@@ -35,12 +38,20 @@ export class GameLedger extends DurableObject {
         get: (...params) => [...sql.exec(statement, ...params)][0],
         run: (...params) => { sql.exec(statement, ...params); }
       })
-    }, operation => ctx.storage.transactionSync(operation));
+    }, operation => ctx.storage.transactionSync(operation),this.sandbox);
   }
   async fetch(request) {
     const { identity, input } = await request.json();
     try {
+      if(!this.sandbox&&input.type==='test36'){
+        this.ledger.authorizeTest(identity);
+        return await this.testRoom().fetch('https://ledger.internal/test',{
+          method:'POST',body:JSON.stringify({identity,input:input.action})
+        });
+      }
+      requireThat(this.sandbox===(new URL(request.url).pathname==='/test'),'Неверный профиль.',403);
       const data = this.ledger.act(identity, input);
+      if(this.sandbox)return Response.json(data);
       if (input.type === 'sync' || input.type === 'tapMinute') {
         try { this.refreshVoice(); } catch { console.warn('IIWII: local mode'); }
         if (input.voiceDay !== this.day) data.voice = {day:this.day, lines:this.voice};
@@ -61,7 +72,7 @@ export default {
       return Response.json(object, { status, headers });
     }
     const path = new URL(request.url).pathname;
-    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:30, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
+    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:36, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
     if (path !== '/api/game') return json({ error:'Страница не найдена.' }, 404);
     if (origin !== env.PAGES_ORIGIN) return json({ error:'Открой игру через кнопку бота Telegram.' }, 403);
     headers.set('Access-Control-Allow-Origin', origin);

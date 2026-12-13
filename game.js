@@ -2,9 +2,9 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=studio35";
-import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio35';
-import {createGameApi} from './online.js?v=royal30';
+import {art,clothesMarkup} from "./outfit.js?v=studio36";
+import {autoCents,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=studio36';
+import {createGameApi} from './online.js?v=studio36';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -273,11 +273,16 @@ function initCollection(){
     let dx=e.clientX-start.x;
     const dy=e.clientY-start.y;
     if(!start.axis){
-      if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
-      start.axis=Math.abs(dy)>Math.abs(dx)*1.9?'y':'x';
+      const x=Math.abs(dx),y=Math.abs(dy);
+      if(Math.max(x,y)<9)return;
+      if(Math.abs(x-y)<5&&Math.max(x,y)<20)return;
+      start.axis=y>x?'y':'x';
     }
     if(start.axis==='y'){
-      if(e.pointerType==='touch')window.scrollBy(0,(start.lastY??start.y)-e.clientY);
+      if(e.pointerType==='touch'){
+        const root=document.scrollingElement;
+        root.scrollTop=Math.max(0,Math.min(root.scrollHeight-root.clientHeight,root.scrollTop+(start.lastY??start.y)-e.clientY));
+      }
       start.lastY=e.clientY;return;
     }
     start.drag=true;grid.dataset.drag='1';
@@ -1558,11 +1563,31 @@ async function signIn() {
   $('signInAgain').hidden = true;
   $('entryMessage').textContent = 'Проверяем аккаунт Telegram…';
   setupTelegram();
-  api = createGameApi(telegram.initData);
+  let testing=false;
+  try{testing=sessionStorage.getItem('test36')==='on'}catch{}
+  api=createGameApi(telegram.initData,testing);
   try {
     const data = await api({ type:'sync' });
     state = data.state;
     currentPlayerId = data.playerId;
+    $('profiles36').hidden=!state.canTest;
+    if(state.canTest){
+      $('testHint36').hidden=!testing;
+      for(const [id,target] of [['personal36',false],['test36',true]]){
+        const button=$(id);
+        button.setAttribute('aria-pressed',String(testing===target));
+        button.disabled=testing===target;
+        button.onclick=async()=>{
+          button.disabled=true;
+          try{
+            await enqueue(flushTaps);
+            if(!signedIn)throw Error('Войди заново');
+            sessionStorage.setItem('test36',target?'on':'off');
+            location.reload();
+          }catch(error){button.disabled=false;report(error)}
+        };
+      }
+    }
     restoreLog();
     if (!installed) {
       refreshHearts();
@@ -1581,6 +1606,7 @@ async function signIn() {
     if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 100 сердец и 1 000 рубинов. Тираж «Fiery Sun» — 100 штук.');
     if(!state.nickname) promptName();
   } catch (error) {
+    if(testing){try{sessionStorage.removeItem('test36')}catch{}}
     $('entryMessage').textContent = error.message;
     $('signInAgain').hidden = error.status === 401;
   } finally {
@@ -1694,10 +1720,52 @@ const poses31=[
   [29,17,55,.54,-6],[30,28,66,.67,0],[33,50,81,1,0],[36,50,81,1,0],
   [38,39,83,.87,84],[48,39,83,.87,84],[50,50,81,1,0],[54,50,81,1,0]
 ];
+// Seconds in the cabin cycle reserved for a short gesture between walks.
+// Keyframes are [sideways, lift, angle, width, height, gaze].
+const gestures36={
+ nod:[[0,0,0,1,.84],[0,0,0,1,1.03],[0,0,0,1,.91]],
+ lookAround:[[-1,0,-7,1,1,-3],[0,0,0,1,1,0],[1,0,7,1,1,3]],
+ bounce:[[0,0,0,1.1,.8],[0,6,0,.9,1.12],[0,0,0,1.1,.87]],
+ shuffle:[[-4,1,-7],[0,0,0],[4,1,7],[0,0,0],[-3,1,-6]],
+ stretch:[[0,0,0,.95,1.2],[0,0,5,.94,1.18],[0,0,-5,.94,1.18]],
+ curious:[[0,0,9,1,1,2],[1,1,19,1.06,1.06,3],[1,1,19,1.06,1.06,3]],
+ wobble:[[-1,0,-11],[1,1,10],[-1,0,-7],[1,0,5],[0,0,-3]],
+ float:[[0,4,-3],[1,6,0],[0,5,4],[-1,6,0],[0,4,-3]],
+ bow:[[0,0,5,1,.95],[2,0,18,1,.67],[2,0,18,1,.67],[0,0,5]],
+ jumpTwice:[[0,0,0,1,.84],[-2,4,-9],[0,0,0,1.08,.8],[2,7,10],[0,0,0,1.1,.84]],
+ spin:[[0,2,-15],[0,5,90],[0,6,180],[0,5,270],[0,2,360],[0,0,360,1.1,.9]],
+ sneak:[[-2,0,-6,1,.8,-2],[-4,0,0,1,.75,-3],[-4,1,3,1,.85,3],[0,0,0,1,.82,2]],
+ beat:[[0,1,-8,1,.9],[0,2,-8],[0,0,9,1,.88],[0,2,9],[0,0,-8,1,.9],[0,2,-8]],
+ balance:[[-3,0,-19],[1,0,5],[-2,0,-13],[2,0,9]],
+ peek:[[0,0,0,1.1,.62],[0,0,0,1.1,.62],[0,2,0,.92,1.12,3],[0,2,0,1,1,-3]],
+ glide:[[-3,2,-4],[-5,2,-8],[0,3,0],[5,2,8],[3,2,4]],
+ surprised:[[0,0,0,1,.92],[0,4,0,1.15,1.15],[0,1,0,1.09,1.09],[0,0,0,1,.94]],
+ scan:[[0,0,-3,1,.95,-3],[0,0,0,1,.95,0],[0,0,3,1,.95,3],[0,0,0,1,.95,0]],
+ twirl:[[0,1,0,.55,1],[0,2,0,.13,1],[0,3,0,-1,1],[0,2,0,.13,1],[0,1,0,.55,1]],
+ sneeze:[[-1,0,-10,1,1.08],[-2,0,-15,1,1.12],[2,0,17,1.1,.7],[0,0,4,1,.84],[-1,0,-5]],
+ pendulum:[[3,1,12],[4,3,17],[0,4,0],[-4,3,-17],[-3,1,-12]],
+ windUp:[[0,0,-6],[0,0,-16,1,.92],[0,0,-22,1.1,.8],[1,3,18],[0,0,-7]],
+ tiptoe:[[0,0,0,.98,1.08],[1,1,6,.95,1.14,2],[1,1,6,.95,1.14,2],[0,0,0,.98,1.08]],
+ rock:[[0,0,-8,1,.94],[0,0,0,1,1.05],[0,0,8,1,.94],[0,0,0,1,1.05]]
+};
+const moves36=Object.entries(gestures36);
+function gesture36(seconds){
+ const cycle=Math.floor(seconds/54),t=seconds%54;
+ const slots=[[.4,4.6],[8.4,12.6],[16.2,17.9],[33.2,35.9],[50.4,53.7]];
+ const i=slots.findIndex(([a,b])=>t>=a&&t<b);
+ if(i<0)return null;
+ const [a,b]=slots[i], [name,frames]=moves36[(cycle*5+i)%moves36.length];
+ const u=(t-a)/(b-a)*(frames.length+1),j=Math.floor(u),f=(1-Math.cos(Math.PI*(u-j)))/2;
+ const neutral=[0,0,0,1,1,0],end=name==='spin'?[0,0,360,1,1,0]:neutral;
+ const left=frames[j-1]||neutral,right=frames[j]||end;
+ return [name,...neutral.map((v,k)=>(left[k]??v)*(1-f)+(right[k]??v)*f)];
+}
 function animateRoom(now){
   if(now-roomFrame<65||reduceMotion.matches&&roomFrame>=0)return;
   roomFrame=now;
-  const t=reduceMotion.matches?0:(now-roomStart)/1000%54;
+  const seconds=reduceMotion.matches?0:Math.max(0,(now-roomStart)/1000);
+  const t=seconds%54;
+  const [action,offset,lift,angle,sx,sy,gaze]=gesture36(seconds)||['idle',0,0,0,1,1,0];
   const pet=$('pet31'),room=$('room31'),c=roomCtx??=$('weather31').getContext('2d');
   const index=poses31.findIndex(p=>p[0]>t);
   const a=poses31[index-1],b=poses31[index];
@@ -1718,11 +1786,13 @@ function animateRoom(now){
   const at=n=>coord(a,n)+(coord(b,n)-coord(a,n))*eased;
   const moving=a[1]!==b[1],rest=t>=38&&t<48;
   const hop=moving?Math.abs(Math.sin(t*10))*1.4:Math.sin(t*2)*.36;
-  pet.style.left=at(1)+'%';pet.style.top=(at(2)-hop)+'%';
+  pet.dataset.gesture=action;
+  pet.style.left=(at(1)+offset)+'%';pet.style.top=(at(2)-hop-lift)+'%';
   pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth*.252/36*at(3))+')';
   pet.dataset.moving=moving?'walk':'idle';pet.dataset.rest=rest?'yes':'no';
-  pet.firstElementChild.style.rotate=at(4)+'deg';
-  pet.querySelectorAll('.eye').forEach(eye=>eye.style.translate=(rest?0:t>8&&t<13?2:Math.round(Math.sin(t*1.5)))+'px');
+  pet.firstElementChild.style.rotate=(at(4)+angle)+'deg';
+  pet.firstElementChild.style.scale=sx+' '+sy;
+  pet.querySelectorAll('.eye').forEach(eye=>eye.style.translate=(rest?0:gaze|| (t>8&&t<13?2:Math.round(Math.sin(t*1.5))))+'px');
   c.clearRect(0,0,256,256);
   const decor={...state.decorOn};
   if(confirm31){

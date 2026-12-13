@@ -6,18 +6,18 @@ import {createLedger} from './ledger.mjs';
 import {defaults,upgradePrice,heartChance,heartGuarantee,closet} from './rules.js';
 import {createGameApi} from './online.js';
 
-function fixture(t){
+function fixture(t,sandbox=false){
  const db=new DatabaseSync(':memory:');
  t.after(()=>db.close());
  const start=()=>createLedger(db,fn=>{
   db.exec('BEGIN');
   try{const out=fn();db.exec('COMMIT');return out}
   catch(e){db.exec('ROLLBACK');throw e}
- });
+ },sandbox);
  let store=start();
  const act=(id,type='sync',fields={})=>store.act(id,{type,requestId:randomUUID(),...fields},100000);
  const seed=(id,s)=>db.prepare('INSERT INTO players VALUES(?,?,?,?)').run(id,id,JSON.stringify(s),JSON.stringify({at:90000,credit:10,combo:0}));
- return {db,act,seed,restart:()=>{store=start()}};
+ return {db,act,seed,authorize:id=>store.authorizeTest(id),restart:()=>{store=start()}};
 }
 
 test('2.8 migration, offline seller payment, offer, snapshots and restart',t=>{
@@ -78,7 +78,7 @@ test('Client surfaces an insufficient funds error and refuses obsolete snapshots
  await assert.rejects(api({type:'sync'}),/Обновление сервера/);
 });
 
-test('Unlimited funds depend only on the stored public ID, including market settlement',t=>{
+test('Only the saved developer identity can enter a separate test world',t=>{
  const {db,act,seed,restart}=fixture(t);
  const owner='GR-7A65C97213AD45D4';
  seed('dev',defaults());
@@ -89,22 +89,31 @@ test('Unlimited funds depend only on the stored public ID, including market sett
  assert.throws(()=>act('other','buyRoyalChest',fake));
  assert.throws(()=>act('other','upgrade',{...fake,key:'tap'}));
  assert.throws(()=>act('other','buyCases',{...fake,key:'wood',count:1}));
- assert.ok(act('dev').state.unlimited);
- act('dev','buyRoyalChest');act('dev','buySkinChest');
- act('dev','upgrade',{key:'tap'});act('dev','upgrade',{key:'duo'});
- act('dev','skin',{key:'dawn'});
- act('dev','buyCases',{key:'gold',count:3});
+ assert.equal(act('dev').state.canTest,true);
+ assert.equal(act('dev').state.unlimited,false);
+ assert.throws(()=>act('dev','buyRoyalChest'));
+ const live=createLedger(db,fn=>fn());
+ assert.throws(()=>live.authorizeTest('other'),{status:403});
+ assert.throws(()=>live.authorizeTest('unknown'),{status:403});
+ live.authorizeTest('dev');
+ const room=fixture(t,true);
+ const test=room.act('dev');
+ assert.ok(test.state.unlimited&&test.state.testMode);
+ assert.notEqual(test.playerId,owner);
+ room.act('dev','buyRoyalChest');room.act('dev','openRoyalChest');
+ room.act('dev','upgrade',{key:'epic'});
+ room.act('dev','buyCases',{key:'gold',count:3});
  const item=act('other','market',{view:'stock'}).result.rows[0];
  const {lot}=act('other','list',{piece:item.piece,price:1500}).result;
- act('dev','bid',{lot,price:1000});
- const bid=act('other','market',{view:'offers'}).result.rows[0].bid;
- act('other','accept',{lot,bid,price:1000});
- restart();
- const s=act('dev').state;
- assert.ok(s.unlimited&&s.ownedSkins.eye&&s.ownedSkins.dawn);
- assert.deepEqual([s.hearts,s.coins,s.gems,s.inventory.gold],[0,0,0,3]);
- assert.equal(act('other').state.coins,8);
- assert.equal(act('other').state.unlimited,false);
+ assert.throws(()=>room.act('dev','buy',{lot,price:1500}));
+ assert.equal(room.act('dev','market',{view:'all'}).result.rows.length,0);
+ assert.equal(act('dev','market',{view:'all'}).result.rows.length,1);
+ restart();room.restart();
+ assert.equal(room.act('dev').state.levels.epic,1);
+ assert.equal(room.act('dev').state.inventory.gold,3);
+ assert.equal(act('dev').state.levels.epic,0);
+ assert.equal(act('dev').state.inventory.gold,0);
+ assert.equal(act('dev').state.unlimited,false);
 });
 
 test('302 resets only developer progress once and retires listed pieces',t=>{
@@ -123,7 +132,7 @@ test('302 resets only developer progress once and retires listed pieces',t=>{
  restart();
  const data=act(id),fresh=data.state;
  assert.equal(data.playerId,id);assert.equal(data.sunIssued,2);
- assert.ok(fresh.unlimited);
+ assert.ok(fresh.canTest&&!fresh.unlimited);
  for(const [k,v] of Object.entries(defaults()))if(k!=='lastSave')assert.deepEqual(fresh[k],v);
  for(const k of ['clothes','nickname','skinChests','royalChests'])assert.equal(fresh[k],undefined);
  assert.equal(act('B').state.xp,500);
@@ -131,8 +140,8 @@ test('302 resets only developer progress once and retires listed pieces',t=>{
  assert.equal(act('B','market',{view:'history'}).result.rows.length,1);
  assert.equal(act(id,'market',{view:'history'}).result.rows.length,0);
  for(const table of ['bids','stars'])assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
- act(id,'upgrade',{key:'epic'});restart();
- assert.equal(act(id).state.levels.epic,1);
+ assert.throws(()=>act(id,'upgrade',{key:'epic'}));restart();
+ assert.equal(act(id).state.levels.epic,0);
 });
 test('upgrade prices plateau at individual caps',()=>{
  const s=defaults();
