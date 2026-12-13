@@ -1,10 +1,29 @@
 import { DurableObject } from 'cloudflare:workers';
 import { ApiError, requireThat, telegramIdentity, createLedger } from './ledger.mjs';
 
+import {createVoice} from './voice.mjs';
 export class GameLedger extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     const sql = ctx.storage.sql;
+    this.voice = {};
+    this.refreshVoice = () => {
+      if (!env.AI) return;
+      const day = Math.floor(Date.now()/86400000);
+      if (this.day === day) return;
+      this.day = day;
+      sql.exec('CREATE TABLE IF NOT EXISTS iiwiilines(id INTEGER PRIMARY KEY, day INTEGER, data TEXT)');
+      const row = [...sql.exec('SELECT day,data FROM iiwiilines WHERE id=1')][0];
+      this.voice = row ? JSON.parse(row.data) : {};
+      if (row?.day >= day) return;
+      // Reserve one generation attempt per UTC day for the entire shared ledger.
+      sql.exec('INSERT OR REPLACE INTO iiwiilines VALUES(1,?,?)',day,JSON.stringify(this.voice));
+      ctx.waitUntil(createVoice(env.AI).then(lines=>{
+        if (day !== this.day) return;
+        this.voice = {...this.voice,...lines};
+        sql.exec('UPDATE iiwiilines SET data=? WHERE id=1 AND day=?',JSON.stringify(this.voice),day);
+      }).catch(()=>console.warn('IIWII: using local reactions')));
+    };
     this.ledger = createLedger({
       exec: source => {
         for (const statement of source.split(';')) {
@@ -12,6 +31,7 @@ export class GameLedger extends DurableObject {
         }
       },
       prepare: statement => ({
+        all: (...params) => [...sql.exec(statement, ...params)],
         get: (...params) => [...sql.exec(statement, ...params)][0],
         run: (...params) => { sql.exec(statement, ...params); }
       })
@@ -20,7 +40,12 @@ export class GameLedger extends DurableObject {
   async fetch(request) {
     const { identity, input } = await request.json();
     try {
-      return Response.json(this.ledger.act(identity, input));
+      const data = this.ledger.act(identity, input);
+      if (input.type === 'sync' || input.type === 'tapMinute') {
+        try { this.refreshVoice(); } catch { console.warn('IIWII: local mode'); }
+        if (input.voiceDay !== this.day) data.voice = {day:this.day, lines:this.voice};
+      }
+      return Response.json(data);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       return Response.json({ error: error.message }, { status: error.status });

@@ -1,0 +1,194 @@
+import {randomInt} from 'node:crypto';
+import {skins,tiers} from './rules.js';
+const keys=tiers.flatMap(t=>Object.keys(t.items));
+const money=n=>Math.floor(n/100).toLocaleString('ru-RU')+','+String(n%100).padStart(2,'0');
+const label=r=>skins[r.skin].name;
+export function createMarket(db,check,load,write){
+  const get=(q,...p)=>db.prepare(q).get(...p);
+  const all=(q,...p)=>db.prepare(q).all(...p);
+  const run=(q,...p)=>db.prepare(q).run(...p);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS pieces(id INTEGER PRIMARY KEY,skin TEXT,serial INTEGER,owner TEXT,origin TEXT,born INTEGER,UNIQUE(skin,serial));
+    CREATE INDEX IF NOT EXISTS pieces_owner ON pieces(owner,skin);
+    CREATE TABLE IF NOT EXISTS lots(id INTEGER PRIMARY KEY AUTOINCREMENT,piece INTEGER UNIQUE,seller TEXT,price INTEGER,created INTEGER);
+    CREATE INDEX IF NOT EXISTS lots_price ON lots(price);
+    CREATE INDEX IF NOT EXISTS lots_seller ON lots(seller);
+    CREATE TABLE IF NOT EXISTS bids(id INTEGER PRIMARY KEY AUTOINCREMENT,lot INTEGER,buyer TEXT,amount INTEGER,UNIQUE(lot,buyer));
+    CREATE INDEX IF NOT EXISTS bid_buyer ON bids(buyer);
+    CREATE TABLE IF NOT EXISTS stars(account TEXT,lot INTEGER,PRIMARY KEY(account,lot));
+    CREATE INDEX IF NOT EXISTS stars_lot ON stars(lot);
+    CREATE TABLE IF NOT EXISTS sales(id INTEGER PRIMARY KEY,piece INTEGER,skin TEXT,serial INTEGER,seller TEXT,buyer TEXT,price INTEGER,fee INTEGER,created INTEGER);
+    CREATE INDEX IF NOT EXISTS sales_date28 ON sales(skin,created);
+    CREATE TABLE IF NOT EXISTS legacy_sun(owner TEXT PRIMARY KEY,qty INTEGER);
+    CREATE TABLE IF NOT EXISTS changes28(version INTEGER PRIMARY KEY);
+    CREATE INDEX IF NOT EXISTS sales_piece ON sales(piece,id);
+    CREATE INDEX IF NOT EXISTS sales_skin ON sales(skin,id);
+    CREATE INDEX IF NOT EXISTS sales_buyer ON sales(buyer,id);
+    CREATE INDEX IF NOT EXISTS sales_seller ON sales(seller,id);
+  `);
+  function upgrade(){
+    if(get('SELECT version FROM changes28 WHERE version=28'))return;
+    // Reserve even pre-market copies belonging to accounts that haven't logged back in.
+    run(`INSERT OR IGNORE INTO legacy_sun(owner,qty)
+      SELECT public_id,1+COALESCE(json_extract(state,'$.extras.legendary'),0) FROM players
+      WHERE NOT COALESCE(json_extract(state,'$.marketVersion'),0)
+      AND json_extract(state,'$.ownedSkins.legendary')=1`);
+    const ids="SELECT l.id FROM lots l JOIN pieces p ON p.id=l.piece WHERE p.skin='dawn'";
+    run('DELETE FROM bids WHERE lot IN ('+ids+')');
+    run('DELETE FROM stars WHERE lot IN ('+ids+')');
+    run("DELETE FROM lots WHERE piece IN (SELECT id FROM pieces WHERE skin='dawn')");
+    run('INSERT INTO changes28 VALUES(28)');
+  }
+  const issued=k=>get('SELECT COALESCE(MAX(serial),0) AS n FROM pieces WHERE skin=?',k).n;
+  const supply=k=>issued(k)+(k==='legendary'?get('SELECT COALESCE(SUM(qty),0) AS n FROM legacy_sun').n:0);
+  function mint(owner,k,now,legacy=false){
+    const serial=issued(k)+1;
+    check(legacy || !skins[k].limit || supply(k)<skins[k].limit,'Тираж закончился.');
+    run('INSERT INTO pieces(skin,serial,owner,origin,born) VALUES(?,?,?,?,?)',k,serial,owner,owner,now);
+    return serial;
+  }
+  function migrate(p){
+    const s=p.state;
+    if(s.marketVersion)return;
+    run('DELETE FROM legacy_sun WHERE owner=?',p.public_id);
+    s.cents=0;s.marketVersion=1;
+    for(const k of keys)if(s.ownedSkins[k]){
+      for(let i=0;i<1+(s.extras?.[k]||0);i++)mint(p.public_id,k,0,true);
+    }
+  }
+  function draw(p,now){
+    const s=p.state;
+    check(s.skinChests>0,'Нет сундука скинов.');
+    const pools=tiers.map(t=>({weight:t.weight,ids:Object.keys(t.items).filter(k=>!skins[k].limit||supply(k)<skins[k].limit)})).filter(t=>t.ids.length);
+    check(pools.length,'Тиражи закончились. Сундук сохранён.');
+    let roll=randomInt(pools.reduce((n,t)=>n+t.weight,0));
+    const pool=pools.find(t=>(roll-=t.weight)<0);
+    const id=pool.ids[randomInt(pool.ids.length)];
+    const serial=mint(p.public_id,id,now),duplicate=!!s.ownedSkins[id];
+    s.skinChests--;s.extras??={};
+    if(duplicate)s.extras[id]=(s.extras[id]||0)+1;
+    s.ownedSkins[id]=true;
+    return {id,serial,duplicate};
+  }
+  function adjust(s,delta){
+    const sum=BigInt(s.coins)*100n+BigInt(s.cents||0)+BigInt(delta);
+    check(sum>=0n,'У покупателя недостаточно монет.');
+    check(sum/100n<=BigInt(Number.MAX_SAFE_INTEGER),'Превышен допустимый баланс.');
+    s.coins=Number(sum/100n);s.cents=Number(sum%100n);
+  }
+  function note(p,now,text){
+    const s=p.state;
+    s.noteIndex=(s.noteIndex||0)+1;
+    s.mail=[...(s.mail||[]),{id:s.noteIndex,at:now,text}].slice(-60);
+  }
+  function quote(skin,now){
+    check(keys.includes(skin),'Нет такого скина.');
+    const end=Math.floor(now/86400000),first=end-6;
+    const low=get('SELECT MIN(l.price) AS price FROM lots l JOIN pieces p ON l.piece=p.id WHERE p.skin=?',skin).price;
+    const days=Array(7).fill(null);
+    for(const row of all('SELECT CAST(created / 86400000 AS INTEGER) AS day,AVG(price) AS mean FROM sales WHERE skin=? AND created>=? AND created<=? GROUP BY day',skin,first*86400000,now)){
+      days[row.day-first]=Math.round(row.mean);
+    }
+    return {skin,first,days,low};
+  }
+  function browse(p,i,now){
+    if(i.view==='quote')return quote(i.skin,now);
+    const me=p.public_id, offset=Number.isSafeInteger(i.page)&&i.page>=0&&i.page<10000000?i.page*12:0;
+    const page=(sql,...args)=>{
+      const rows=all(sql+' LIMIT 13 OFFSET ?',...args,offset);
+      return {rows:rows.slice(0,12),more:rows.length>12};
+    };
+    if(i.view==='history')return page('SELECT * FROM sales WHERE seller=? OR buyer=? ORDER BY id DESC',me,me);
+    check(i.view!=='trail','История владельцев недоступна.');
+    if(i.view==='stats')return {rows:keys.map(k=>quote(k,now))};
+    if(i.view==='offers') return page(`SELECT b.id AS bid,b.buyer,b.amount,l.id AS lot,l.price,l.seller,p.skin,p.serial,p.id AS piece
+      FROM bids b JOIN lots l ON b.lot=l.id JOIN pieces p ON l.piece=p.id WHERE l.seller=? OR b.buyer=? ORDER BY b.id DESC`,me,me);
+    const stock=i.view==='stock';
+    const params=[me],where=["p.skin<>'dawn'"];
+    if(stock||i.view==='mine'){where.push('p.owner=?');params.push(me)}
+    if(i.view==='favorites')where.push('f.lot IS NOT NULL');
+    if(i.query){
+      const q=String(i.query).trim().toLowerCase().slice(0,48);
+      const matches=keys.filter(k=>skins[k].name.toLowerCase().includes(q));
+      if(!matches.length)return {rows:[],more:false};
+      where.push('p.skin IN ('+matches.map(()=>'?').join(',')+')');params.push(...matches);
+    }
+    if(i.skin){check(keys.includes(i.skin),'Нет такого скина.');where.push('p.skin=?');params.push(i.skin)}
+    if(Number.isInteger(i.tier)&&tiers[i.tier]){
+      const ks=Object.keys(tiers[i.tier].items);where.push('p.skin IN ('+ks.map(()=>'?').join(',')+')');params.push(...ks);
+    }
+    for(const [v,op] of [[i.min,'>='],[i.max,'<=']])if(Number.isSafeInteger(v)){where.push('l.price'+op+'?');params.push(v)}
+    const order=i.sort==='low'?'l.price ASC,l.id DESC':i.sort==='high'?'l.price DESC,l.id DESC':stock?'p.id DESC':'l.id DESC';
+    return page(`SELECT p.skin,p.serial,p.id AS piece,p.owner AS seller,l.id AS lot,l.price,f.lot AS favorite FROM pieces p
+      ${stock?'LEFT JOIN':'JOIN'} lots l ON l.piece=p.id LEFT JOIN stars f ON f.lot=l.id AND f.account=?
+      ${where.length?'WHERE '+where.join(' AND '):''} ORDER BY ${order}`,...params);
+  }
+  function act(p,i,now){
+    const me=p.public_id,s=p.state;
+    const valid=n=>Number.isSafeInteger(n)&&n>=100;
+    const close=id=>{
+      run('DELETE FROM bids WHERE lot=?',id);run('DELETE FROM stars WHERE lot=?',id);run('DELETE FROM lots WHERE id=?',id);
+    };
+    if(i.type==='market')return browse(p,i,now);
+    if(i.type==='list'){
+      check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 1,00 монеты.');
+      const item=get('SELECT * FROM pieces WHERE id=? AND owner=?',i.piece,me);
+      check(item&&keys.includes(item.skin)&&!get('SELECT id FROM lots WHERE piece=?',i.piece),'Экземпляр недоступен.');
+      run('INSERT INTO lots(piece,seller,price,created) VALUES(?,?,?,?)',item.id,me,i.price,now);
+      if(s.activeSkin===item.skin&&!free(me,item.skin))s.activeSkin='silver';
+      note(p,now,label(item)+' на маркете за '+money(i.price)+'.');
+      return {lot:get('SELECT id FROM lots WHERE piece=?',item.id).id};
+    }
+    check(Number.isSafeInteger(i.lot),'Нет номера лота.');
+    const lot=get('SELECT l.*,p.skin,p.serial FROM lots l JOIN pieces p ON l.piece=p.id AND p.owner=l.seller WHERE l.id=?',i.lot);
+    check(lot&&keys.includes(lot.skin),'Лот уже закрыт. Обнови маркет.',409);
+    const own=me===lot.seller, name=label(lot);
+    if(i.type==='cancel'){
+      check(own,'Это чужой лот.');close(lot.id);return {};
+    }
+    if(i.type==='star'){
+      if(i.on===true)run('INSERT OR IGNORE INTO stars VALUES(?,?)',me,lot.id);
+      else run('DELETE FROM stars WHERE account=? AND lot=?',me,lot.id);
+      return {};
+    }
+    if(i.type==='bid'){
+      check(!own&&valid(i.price)&&i.price<lot.price,'Предложи от 1,00 до цены лота, не включая её.');
+      check(BigInt(s.coins)*100n+BigInt(s.cents)>=BigInt(i.price),'Недостаточно монет.');
+      check(!get('SELECT id FROM bids WHERE buyer=? AND lot=?',me,lot.id),'Сначала отзови старое предложение.');
+      run('INSERT INTO bids(lot,buyer,amount) VALUES(?,?,?)',lot.id,me,i.price);
+      const seller=load(lot.seller);note(seller,now,'За '+name+' предлагают '+money(i.price)+'. Открой «Мои сделки» → «Предложения».');write(seller);
+      return {};
+    }
+    let price=lot.price, buyerId=me;
+    if(['accept','reject','withdraw'].includes(i.type)){
+      check(Number.isSafeInteger(i.bid),'Укажи предложение.');
+      const b=get('SELECT * FROM bids WHERE lot=? AND id=?',lot.id,i.bid);
+      check(b&&(i.type==='withdraw'?me===b.buyer:own),'Предложение недоступно.');
+      if(i.type!=='accept'){
+        run('DELETE FROM bids WHERE id=?',b.id);
+        if(own){const other=load(b.buyer);note(other,now,'Продавец отклонил предложение за '+name+'.');write(other)}
+        return {};
+      }
+      price=b.amount;buyerId=b.buyer;
+    }else check(i.type==='buy'&&!own,'Нельзя купить свой лот.');
+    check(i.price===price&&buyerId!==lot.seller,'Цена изменилась. Обнови маркет.');
+    const buyer=own?load(buyerId):p,seller=own?p:load(lot.seller);
+    const fee=Math.round(price/5),net=price-fee;
+    adjust(buyer.state,-price);adjust(seller.state,net);
+    const k=lot.skin,a=seller.state,b=buyer.state;
+    check(a.ownedSkins[k],'Владелец изменился.');
+    if(a.extras?.[k])a.extras[k]--;else delete a.ownedSkins[k];
+    b.extras??={};if(b.ownedSkins[k])b.extras[k]=(b.extras[k]||0)+1;
+    b.ownedSkins[k]=true;
+    run('UPDATE pieces SET owner=? WHERE id=?',buyerId,lot.piece);
+    close(lot.id);
+    if(a.activeSkin===k&&!free(lot.seller,k))a.activeSkin='silver';
+    run('INSERT INTO sales(piece,skin,serial,seller,buyer,price,fee,created) VALUES(?,?,?,?,?,?,?,?)',lot.piece,k,lot.serial,lot.seller,buyerId,price,fee,now);
+    note(seller,now,name+' продан. Получено '+money(net)+' после комиссии.');
+    note(buyer,now,'Куплен '+name+' за '+money(price)+'.');
+    write(own?buyer:seller);
+    return {price,fee,net};
+  }
+  const free=(id,k)=>!!get('SELECT p.id FROM pieces p LEFT JOIN lots l ON p.id=l.piece WHERE p.owner=? AND p.skin=? AND l.id IS NULL LIMIT 1',id,k);
+  return {migrate,draw,act,free,upgrade,supply};
+}

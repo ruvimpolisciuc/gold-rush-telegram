@@ -4,6 +4,7 @@
   "compatibility_date": "2026-12-11",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "ai": { "binding": "AI" },
   "vars": { "PAGES_ORIGIN": "https://ruvimpolisciuc.github.io" },
   "durable_objects": {
     "bindings": [{ "name": "GAME_LEDGER", "class_name": "GameLedger" }]
