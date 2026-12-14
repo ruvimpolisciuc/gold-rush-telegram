@@ -432,3 +432,30 @@ test('Promo codes grant 500 once globally, including across retries and restarts
  assert.throws(()=>act('b','promoRedeem',{code:'0'.repeat(24)}),/неверный/);
  assert.equal(act('b').state.hearts,0);
 });
+
+test('Support is private, staff identity stays server-side, requests and unread counts persist',t=>{
+ const {seed,act,restart}=fixture(t),dev='GR-7A65C97213AD45D4';
+ seed(dev,{...defaults(),nickname:'PrivateName'});
+ seed('a',{...defaults(),nickname:'Alice'});seed('b',defaults());
+ const chat=(id,mode,fields={})=>act(id,'support47',{mode,...fields}).result;
+ const request={requestId:randomUUID(),ask:true,staff:1};
+ chat('a','send',request);chat('a','send',request);
+ assert.throws(()=>chat('a','send',{ask:true}),/сутки/);
+ assert.throws(()=>chat('b','inbox'),/доступа/);
+ assert.throws(()=>chat('b','read',{thread:'a'}),/доступа/);
+ assert.throws(()=>chat('b','send',{thread:'a',body:'fake'}),/доступа/);
+ const inbox=chat(dev,'inbox');
+ assert.equal(inbox.unread,1);assert.equal(inbox.threads[0].name,'Alice');
+ assert.equal(chat(dev,'read',{thread:'a'}).messages[0].staff,0);
+ assert.equal(chat(dev,'badge').unread,0);
+ chat(dev,'send',{thread:'a',body:'Hello'});
+ restart();
+ assert.equal(chat('a','badge').unread,1);
+ assert.equal(chat('b','read').messages.length,0);
+ const reply=act('a','support47',{mode:'read'});
+ assert.equal(reply.result.messages.at(-1).body,'Hello');
+ assert.equal(reply.result.messages.at(-1).staff,1);
+ assert.ok(!JSON.stringify(reply).includes(dev));
+ assert.ok(!JSON.stringify(reply).includes('PrivateName'));
+ assert.equal(chat('a','badge').unread,0);
+});

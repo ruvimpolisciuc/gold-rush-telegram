@@ -949,6 +949,7 @@ Object.assign(phrases,{
 });
 Object.assign(phrases,{"Каждый уровень навсегда добавляет 0,2 монеты за нажатие. Серия не умножает бонус.": "Each level permanently adds 0.2 coins per tap. Streaks do not multiply this bonus.", "От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.": "Starts at 0.5 coins per second. Each additional level adds 0.01.", "Каждый уровень сильного кулака навсегда добавляет 0,2 монеты за нажатие.": "Each Power Fist level permanently adds 0.2 coins per tap.", "Иви уже сыт. Всё равно купить еду?": "IIWII is full. Buy food anyway?", "Одежда": "Clothing", "Снег": "Snow", "Лён": "Linen", "Лагуна": "Lagoon", "Пыльная роза": "Dusty rose", "Гроза": "Storm", "Махагон": "Mahogany", "Глубокий индиго": "Deep indigo", "Уголь": "Coal"});
 Object.assign(phrases,{"Промокоды": "Promo codes", "Один код даёт 500 изумрудов. Активировать его можно только один раз.": "Each code grants 500 emeralds and can be redeemed only once.", "Активировать": "Redeem", "Создать код на 500 изумрудов": "Create a 500-emerald code", "Код неверный или уже использован": "Invalid or already redeemed code", "Начислено 500 изумрудов": "500 emeralds credited", "Введи промокод": "Enter promo code", "Код создан. Скопируй его сейчас": "Code created. Copy it now", "Промокоды доступны в личном профиле": "Switch to your personal profile to use promo codes", "Нет доступа": "Access denied", "Вот и зелёная искра": "A green spark", "Поймал изумруд": "Got an emerald"});
+Object.assign(phrases,{"Цены на промокоды — в чате": "Ask about promo code prices in chat", "Чат": "Chat", "Запросить промокод": "Request a promo code", "Чат с Gold Rush": "Chat with Gold Rush", "Поддержка": "Support", "Все диалоги": "All conversations", "Показать предыдущие": "Show earlier", "Введите сообщение": "Enter a message", "Отправить": "Send", "Слишком много сообщений. Подожди минуту": "Too many messages. Wait a minute", "Запрос доступен раз в сутки": "You can request a code once every 24 hours", "Пока нет сообщений": "No messages yet", "Вы": "You", "Хочу получить промокод. Сколько он стоит?": "I would like a promo code. What is the price?"});
 const keys=Object.keys(phrases).sort((a,b)=>b.length-a.length);
 const matcher=new RegExp('(?<![а-яёА-ЯЁ])(?:'+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![а-яёА-ЯЁ])','gu');
 export function english44(s){
@@ -971,7 +972,7 @@ if(typeof document!=='undefined'){
  }
  function walk(node){
   if(node.nodeType===3){
-   if(!node.parentElement?.closest('script,style,#name28,#nickname,#playerId,#lang44,#language45'))update(node,'text',node.data);
+   if(!node.parentElement?.closest('script,style,#name28,#nickname,#playerId,#lang44,#language45,#log47,#who47'))update(node,'text',node.data);
   }else if(node.nodeType===1){
    if(node.matches('script,style'))return;
    for(const k of attributes)update(node,k,node.getAttribute(k));

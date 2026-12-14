@@ -358,6 +358,13 @@ function applyAction(player, input, now) {
 
 export function createLedger(db, transaction, sandbox=false) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS support47 (
+      id INTEGER PRIMARY KEY, thread TEXT NOT NULL, staff INTEGER NOT NULL,
+      body TEXT NOT NULL, sent INTEGER NOT NULL, seen INTEGER DEFAULT 0,
+      request TEXT NOT NULL, ask INTEGER NOT NULL, UNIQUE(thread,staff,request)
+    );
+    CREATE INDEX IF NOT EXISTS chat_thread47 ON support47(thread,id);
+    CREATE INDEX IF NOT EXISTS chat_unread47 ON support47(staff,seen,thread);
     CREATE TABLE IF NOT EXISTS promo46 (
       digest TEXT PRIMARY KEY, issued INTEGER NOT NULL, claimed_by TEXT, claimed_at INTEGER
     );
@@ -438,6 +445,48 @@ export function createLedger(db, transaction, sandbox=false) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Некорректный запрос.');
     const mutation = input.type !== 'sync' && input.type !== 'market';
     requireThat(!mutation || (typeof input.requestId === 'string' && requestIdPattern.test(input.requestId)), 'Некорректный номер операции.');
+    if(input.type==='support47')return transaction(()=>{
+      const row=byTelegram.get(telegramId);
+      requireThat(row&&!sandbox,'Нет доступа.',403);
+      const admin=row.public_id===developerId,staff=Number(admin);
+      const thread=admin?input.thread:row.public_id;
+      requireThat(admin||!input.thread||input.thread===thread,'Нет доступа.',403);
+      const result={};
+      const before=Number.isSafeInteger(input.before)?input.before:Number.MAX_SAFE_INTEGER;
+      if(input.mode==='inbox'){
+        requireThat(admin,'Нет доступа.',403);
+        const rows=db.prepare(`SELECT thread,max(id) AS latest,sum(CASE WHEN staff=0 AND seen=0 THEN 1 ELSE 0 END) AS unread
+          FROM support47 GROUP BY thread HAVING max(id)<? ORDER BY latest DESC LIMIT 41`).all(before);
+        result.more=rows.length>40;
+        result.threads=rows.slice(0,40).map(item=>{
+          const s=JSON.parse(byPublic.get(item.thread).state);
+          return {...item,name:s.nickname,level:levelInfo(s).level};
+        });
+      }else if(input.mode!=='badge'){
+        requireThat(typeof thread==='string'&&(!admin||db.prepare('SELECT 1 FROM support47 WHERE thread=? LIMIT 1').get(thread)),'Нет доступа.',403);
+        if(input.mode==='send'){
+          const ask=Number(!admin&&input.ask===true);
+          const body=ask?'':typeof input.body==='string'?input.body.trim():'';
+          requireThat(ask||body.length>0&&body.length<=500,'Введите сообщение.');
+          const prior=db.prepare('SELECT body,ask FROM support47 WHERE thread=? AND staff=? AND request=?').get(thread,staff,input.requestId);
+          if(prior)requireThat(prior.body===body&&prior.ask===ask,'Номер операции уже использован.',409);
+          else{
+            if(!admin){
+              if(ask)requireThat(!db.prepare('SELECT 1 FROM support47 WHERE thread=? AND ask=1 AND sent>? LIMIT 1').get(thread,now-86400000),'Запрос доступен раз в сутки.');
+              requireThat(!db.prepare('SELECT 1 FROM support47 WHERE thread=? AND staff=0 AND sent>? LIMIT 1 OFFSET 9').get(thread,now-60000),'Слишком много сообщений. Подожди минуту.');
+            }
+            db.prepare('INSERT INTO support47(thread,staff,body,sent,request,ask) VALUES(?,?,?,?,?,?)').run(thread,staff,body,now,input.requestId,ask);
+          }
+        }else requireThat(input.mode==='read','Нет доступа.',403);
+        const rows=db.prepare('SELECT id,staff,body,ask,sent FROM support47 WHERE thread=? AND id<? ORDER BY id DESC LIMIT 51').all(thread,before);
+        result.more=rows.length>50;
+        result.messages=rows.slice(0,50).reverse();
+        if(result.messages.length)db.prepare('UPDATE support47 SET seen=1 WHERE thread=? AND staff=? AND seen=0 AND id BETWEEN ? AND ?').run(thread,1-staff,result.messages[0].id,result.messages.at(-1).id);
+      }
+      result.unread=(admin?db.prepare('SELECT count(*) n FROM support47 WHERE staff=0 AND seen=0').get():
+        db.prepare('SELECT count(*) n FROM support47 WHERE thread=? AND staff=1 AND seen=0').get(thread)).n;
+      return {state:{economy:29,testMode:false},result};
+    });
     // The ledger runs synchronously. A passive account has no income to commit.
     if (input.type==='sync' && now < nextCleanup) {
       const row = byTelegram.get(telegramId);

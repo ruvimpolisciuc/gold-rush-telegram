@@ -2432,13 +2432,87 @@ function care42(now){
  $('hungry43').hidden=n>0;
  $('feed42').disabled=busy31;
 }
+function setupSupport47(){
+ const chat=$('chat47'),log=$('log47'),form=$('compose47'),field=$('text47'),err=$('err47');
+ let thread='',label='',revision=0,busy=false,before,oldest,stamp='',next=0;
+ function badge(n){
+   const text=n?' ('+n+')':'';
+   $('badge47').textContent=$('count47').textContent=text;
+   $('settings42').classList.toggle('unread47',!!n);
+ }
+ async function fetch47(mode,extra={}){
+   const service=createGameApi(window.Telegram.WebApp.initData,false);
+   return (await service({type:'support47',mode,thread,before,requestId:crypto.randomUUID(),...extra})).result;
+ }
+ function open(id='',name='',ask=false){
+   revision++;thread=id;label=name;before=undefined;stamp='';field.value='';err.textContent='';
+   log.replaceChildren();
+   if(!chat.open)chat.showModal();
+   $('who47').textContent=label;
+   $('back47').hidden=!state.canTest||!thread;
+   form.hidden=!!state.canTest&&!thread;
+   $('older47').hidden=true;
+   refresh(ask?{ask:true}:null);
+ }
+ async function refresh(message=null){
+   const rev=revision,inbox=state.canTest&&!thread;
+   busy=true;field.disabled=!!message;
+   try{
+     const result=await fetch47(message?'send':inbox?'inbox':'read',message||{});
+     if(rev!==revision)return;
+     badge(result.unread);
+     if(message)field.value='';
+     err.textContent='';
+     const rows=inbox?result.threads:result.messages;
+     const hash=JSON.stringify(rows);
+     if(stamp===hash)return;
+     stamp=hash;log.replaceChildren();
+     $('older47').hidden=!result.more;
+     oldest=inbox?rows.at(-1)?.latest:rows[0]?.id;
+     if(!rows.length)log.textContent=window.en44?'No messages yet':'Пока нет сообщений';
+     for(const item of rows){
+       const node=document.createElement(inbox?'button':'p');
+       if(inbox){
+         const name=(item.name||'')+' · '+(window.en44?'Lv. ':'Ур. ')+item.level+' · '+item.thread;
+         node.textContent=name+(item.unread?' ('+item.unread+')':'');
+         node.onclick=()=>open(item.thread,name);
+       }else{
+         const own=!!item.staff===!!state.canTest;
+         node.className=own?'mine47':'';
+         const title=document.createElement('b');
+         title.textContent=(item.staff?'Gold Rush':own?(window.en44?'You':'Вы'):thread)+' · '+new Date(item.sent).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+         node.append(title,document.createTextNode(item.ask?(window.en44?'I would like a promo code. What is the price?':'Хочу получить промокод. Сколько он стоит?'):item.body));
+       }
+       log.append(node);
+     }
+     log.scrollTop=inbox?0:log.scrollHeight;
+   }catch(e){if(rev===revision)err.textContent=e.message}
+   finally{if(rev===revision){busy=false;field.disabled=false}}
+ }
+ $('older47').onclick=()=>{if(!busy){before=oldest;refresh()}};
+ $('back47').onclick=$('inbox47').onclick=$('talk47').onclick=()=>open();
+ $('ask47').onclick=()=>open('','',true);
+ form.onsubmit=e=>{e.preventDefault();if(!busy&&field.value.trim()){before=undefined;refresh({body:field.value.trim()})}};
+ chat.onclose=()=>{revision++;busy=false;next=0};
+ setInterval(async()=>{
+   if(!signedIn||document.hidden||busy)return;
+   if(chat.open){if(!before)refresh();return}
+   if(Date.now()<next)return;
+   next=Date.now()+45000;
+   const rev=revision;
+   try{const r=await fetch47('badge');if(rev===revision)badge(r.unread)}catch{}
+ },5000);
+}
 function setup42(){
  controls44();
  const settings=$('options42'),food=$('food42'),tour=$('tour42');
  $('settings42').onclick=()=>{$('hint44').hidden=true;settings.showModal()};
  for(const b of document.querySelectorAll('[data-close42]'))b.onclick=()=>b.closest('dialog').close();
  const promo=$('promo46'),issue=$('issue46'),claim=$('claim46'),code=$('token46'),notice=$('notice46'),issued=$('issued46');
+ setupSupport47();
  $('promoOpen46').onclick=()=>{
+   $('my47').textContent='ID '+currentPlayerId;
+   $('player47').hidden=!!state.canTest;
    if(state.testMode)return toast('Промокоды доступны в личном профиле.');
    issue.hidden=!state.canTest;
    promo.showModal();
