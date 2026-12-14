@@ -368,7 +368,7 @@ test('4.2 level boundaries, stackable charges and no charge for rejected taps',t
 });
 test('4.2 feeding debits once and caps hunger',t=>{
  const {seed,act,restart}=fixture(t);
- seed('feed',{...defaults(),lastSave:100000,coins:20});
+ seed('feed',{...defaults(),lastSave:100000,coins:29});
  const meal={key:'soup',requestId:randomUUID()};
  assert.equal(act('feed','feed42',meal).state.fed42,100);
  restart();assert.equal(act('feed','feed42',meal).state.coins,5);
@@ -395,7 +395,7 @@ test('4.3 hunger only discounts elapsed hungry seconds and food restores full ta
  s.levels.auto=5;seed('hungry',s);
  assert.equal(act('hungry').state.cents,9);
  assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,4);
- assert.equal(act('hungry','feed42',{key:'apple'}).state.coins,3);
+ assert.equal(act('hungry','feed42',{key:'apple'}).state.coins,0);
  assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,5);
 });
 test('4.3 save freezes visible furniture and supports a small item on a pouf',t=>{
@@ -409,4 +409,11 @@ test('4.3 save freezes visible furniture and supports a small item on a pouf',t=
  restart();
  assert.deepEqual(act('cozy').state.fixed42,anchors);
  assert.deepEqual(act('cozy').state.placement.flowers,{host,shelf:0});
+});
+
+test('4.4 opting out is persisted per player across restarts',t=>{
+ const {act,restart}=fixture(t);
+ assert.equal(act('learner','skip44').state.noTips44,true);
+ restart();assert.equal(act('learner').state.noTips44,true);
+ assert.ok(!act('other').state.noTips44);
 });

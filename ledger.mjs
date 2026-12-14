@@ -125,13 +125,16 @@ function applyAction(player, input, now) {
       state.nickname=name;
       return {paid};
     }
+    case 'skip44':
+      state.noTips44=true;
+      return {};
     case 'feed42': {
       requireThat(Object.hasOwn(food42,key),'Выбери еду.');
       const [,cost,gain]=food42[key],before=fullness42(state,now);
       requireThat(before<100,'Я уже сыт!');
       requireThat(free||state.coins>=cost,'Недостаточно монет.');
       if(!free)state.coins-=cost;
-      state.meal42=now;state.fed42=Math.min(100,before+gain);
+      state.meals44=(state.meals44||0)+1;state.meal42=now;state.fed42=Math.min(100,before+gain);
       return {fullness:state.fed42};
     }
     case 'upgrade35':

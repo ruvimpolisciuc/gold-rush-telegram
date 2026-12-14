@@ -193,7 +193,7 @@ export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
 }
 export const auto42=(s,sec,now)=>Math.floor(autoUnits43(s,sec,now)/25);
 export const incomeFactor43=(s,now)=>fullness42(s,now)>0?1:.8;
-export const food42={apple:['Яблоко',7,20],soup:['Суп',15,55],pie:['Пирог',25,100]};
+export const food42={apple:['Яблоко',10,20],soup:['Суп',24,55],pie:['Пирог',40,100]};
 export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
 export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
 export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);

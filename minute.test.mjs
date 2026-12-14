@@ -286,3 +286,25 @@ test('4.2 room life turns the complete robot and talks to its pet',()=>{
  assert.ok(vm.runInContext('lines42.pet.some(line=>spoken42.has(line))',ctx));
  assert.equal(dirs.size,4);
 });
+
+test('4.4 guidance checks actual progress, full opt out and skipped lessons',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const hint=vm.runInNewContext(src.slice(src.indexOf('function hintIndex44'),src.indexOf('const prefs44='))+';hintIndex44',rules);
+ const s={...rules.defaults(),clicks:120,coins:70,meal42:0,fed42:0};
+ assert.equal(hint(s,new Set(),1000),1);
+ assert.equal(hint(s,new Set([1]),1000),3);
+ assert.equal(hint(s,new Set([-1]),1000),-1);
+ s.fed42=90;s.gems=3;
+ assert.equal(hint(s,new Set(),1000),4);
+ s.noTips44=true;assert.equal(hint(s,new Set(),1000),-1);
+});
+test('4.4 English catalog, static interface, tutorial and server messages',async()=>{
+ const {english44}=await import('./locale44.js');
+ for(const file of ['index.html','game.js','rules.js','closet2.js','market.mjs','ledger.mjs','online.js','worker.mjs']){
+  const text=readFileSync(new URL('./'+file,import.meta.url),'utf8');
+  assert.equal(english44(text).match(/[А-Яа-яЁё]+/g),null,file);
+ }
+ assert.equal(english44('Комната сохранена'),'Room saved');
+ assert.equal(english44('Купить за 30 сердец'),'Buy for 30 hearts');
+ assert.equal(english44('Недостаточно монет.'),'Not enough coins.');
+});

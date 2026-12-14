@@ -898,3 +898,21 @@ dialog #toast.show{display:block}
 #layout41[hidden]{display:none}
 #catalog31 .sample38:is(.ash38,.smoke38,.oak38,.walnut38){background:repeating-linear-gradient(32deg,#65291233 0 2px,transparent 2px 11px),repeating-linear-gradient(148deg,var(--plank) 0 25px,#fff2 25px 50px),var(--plank)}
 .ash38{--plank:#d3c6be}.smoke38{--plank:#b49392}.oak38{--plank:#edbd80}.walnut38{--plank:#c88465}
+
+#roomGroup[hidden],#hint44[hidden]{display:none}
+#groups44{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:23%;gap:5px;overflow-x:auto;scroll-snap-type:x proximity;padding:5px 0 8px;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#aa7699 transparent}
+#groups44 button{display:grid;justify-items:center;gap:4px;padding:6px 1px;background:#31223e;color:#ecdbf6;border:1px solid #614365;border-radius:9px;font-size:clamp(10px,2.75vw,13px);scroll-snap-align:start}
+#groups44 button[aria-pressed=true]{background:#71433b;color:#ffdd96;border-color:#ffca74}
+#prefs44 label{display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:10px}
+#prefs44 select{background:#28192f;color:#ffe0ab;border:1px solid #906886;padding:7px;border-radius:7px}
+#prefs44 input{accent-color:#ffd085;max-width:54%;min-height:24px}
+#prefs44 input[type=checkbox]{width:22px}
+#hint44{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:1200;display:grid;grid-template-columns:32px 1fr 1fr;gap:9px;width:min(93vw,400px);background:#301c38f7;color:#fff2d6;padding:14px;border-radius:15px;border:1px solid #c08169;box-shadow:0 6px 24px #120b22aa;font-size:14px}
+#tip44{grid-column:2/4}
+#hint44 button{background:#513154;padding:9px;border:0;border-radius:7px;color:#ffeacb}
+#hint44 #show44{grid-column:2;background:#ffd188;color:#321b2c}
+html[lang=en] .legend32:before{content:'Legendary'}
+#groups44 svg{flex-shrink:0}
+#groups44 button{overflow-wrap:anywhere}
+#room31:not(:has(.editing33)) .piece33{cursor:pointer}
+.focus44{outline:3px solid #ffd46f!important;outline-offset:2px;box-shadow:0 0 16px #ffb13a99!important}
