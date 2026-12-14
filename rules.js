@@ -5,11 +5,11 @@ const cases = {
   obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1500, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
-  duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и сердца за касание.', base:150, scale:1, icon:'icon_1_fist' },
+  duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и изумруды за касание.', base:150, scale:1, icon:'icon_1_fist' },
   tap: { cap:1, name: 'СИЛЬНЫЙ КУЛАК', desc: 'Каждый уровень навсегда добавляет 0,2 монеты за нажатие. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
   auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 1.5, stepTenths: 1, icon: 'icon_2_robot' },
   rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 1, icon: 'icon_3_rhythm' },
-  magnet: { limit:10, cap:2500, name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
+  magnet: { limit:10, cap:2500, name: 'МАГНИТ ИЗУМРУДОВ', desc: 'От 1% до 3% за 10 уровней. Изумруд гарантирован за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
   epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,01 монеты за нажатие', base: 1.5, stepTenths: 1, icon: 'icon_5_press' }
 };
 const skins = {

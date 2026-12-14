@@ -6,7 +6,7 @@ import {animal38,furniture38,village38} from './studio38.js';
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=studio39";
-import {incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta45';
+import {incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta46';
 import {createGameApi} from './online.js?v=studio39';
 let state = defaults();
 let toastTimer;
@@ -240,15 +240,15 @@ function drawSkins(){
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
-  const source=s.card?'Royal Chest · 30 сердец':s.personal?'100 сердец + 1 000 рубинов · только для себя':t?'Treasure Chest · 30 сердец':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' сердец':'Стартовый скин';
+  const source=s.card?'Royal Chest · 30 изумрудов':s.personal?'100 изумрудов + 1 000 рубинов · только для себя':t?'Treasure Chest · 30 изумрудов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' изумрудов':'Стартовый скин';
   $('featured').innerHTML=`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source}</p>${s.limit?'<p>Лимит · '+s.limit+'</p>':''}</div>`;
   let action='';
   if(k!==active){
     if(have) action='<button class="action" data-use>Выбрать</button>';
-    else if(s.personal) action='<button class="action" data-use>Купить за 100 сердец и 1 000 рубинов</button>';
+    else if(s.personal) action='<button class="action" data-use>Купить за 100 изумрудов и 1 000 рубинов</button>';
     else if(t) action='<button class="action" data-chest>К сундукам</button>';
     else if(s.event) action=phase==='open'?'<button class="action" data-use>Забрать бесплатно</button>':'<span>'+(phase==='ended'?'Событие завершено':'До начала '+countdown(holidayStart,serverTime()))+'</span>';
-    else action='<button class="action" data-use '+(xpNow().level<s.level?'data-locked':'')+'>Купить за '+s.cost+' сердец</button>';
+    else action='<button class="action" data-use '+(xpNow().level<s.level?'data-locked':'')+'>Купить за '+s.cost+' изумрудов</button>';
   }
   if(have&&exchange(k))action+=`<button class="action" data-exchange>Продать за ${exchange(k)} рубинов</button>`;
   if(have&&tradable(k))action+='<button class="action" data-sell>На маркет</button>';
@@ -343,7 +343,7 @@ function initCollection(){
       if(!state.ownedSkins[focusSkin]){
         if(chosen.level>xpNow().level)return toast('Нужен уровень '+chosen.level+' · сейчас '+xpNow().level);
         const need=[];
-        if(!state.unlimited&&chosen.cost>heartPreview.hearts)need.push('сердец '+(chosen.cost-heartPreview.hearts));
+        if(!state.unlimited&&chosen.cost>heartPreview.hearts)need.push('изумрудов '+(chosen.cost-heartPreview.hearts));
         if(!state.unlimited&&chosen.gems>state.gems)need.push('рубинов '+format(chosen.gems-state.gems));
         if(need.length)return toast('Не хватает '+need.join(', '));
       }
@@ -361,7 +361,7 @@ function promptName(){
   nameBefore=state.nickname||'';
   $('nickname').value=nameBefore;
   $('hello').textContent=nameBefore?'Сменить имя':'Привет! Я IIWII. Как тебя называть?';
-  $('namePrice').textContent=nameBefore?'Смена стоит 200 сердец и 2 000 рубинов.':'Первое имя бесплатно. Оно видно только тебе. Смена стоит 200 сердец и 2 000 рубинов.';
+  $('namePrice').textContent=nameBefore?'Смена стоит 200 изумрудов и 2 000 рубинов.':'Первое имя бесплатно. Оно видно только тебе. Смена стоит 200 изумрудов и 2 000 рубинов.';
   resetName();$('intro').showModal();
 }
 function resetName(){
@@ -403,11 +403,11 @@ function paintHearts() {
   const total = heartPreview?.hearts ?? state.hearts;
   if(state.unlimited){
     $('hearts').textContent=$('skinHearts').textContent='∞';
-    $('heartStock').textContent='Сердец в наличии · ∞';
+    $('heartStock').textContent='Изумрудов в наличии · ∞';
     return;
   }
   $('hearts').textContent = $('skinHearts').textContent = compact42(total);
-  $('heartStock').textContent = 'Сердец в наличии · '+format(total);
+  $('heartStock').textContent = 'Изумрудов в наличии · '+format(total);
 }
 function render() {
   $('name28').textContent=state.nickname||'Игрок';
@@ -427,7 +427,7 @@ function render() {
     const button = $('buy-' + key);
     if(key==='duo'){
       button.disabled=!!state.levels.duo;
-      button.innerHTML=state.levels.duo?'Куплено':'<img class="heart-icon" src="assets/heart.webp" alt="сердец"> 150';
+      button.innerHTML=state.levels.duo?'Куплено':'<img class="heart-icon" src="assets/emerald46.svg" alt="изумрудов"> 150';
       continue;
     }
     button.disabled = state.levels[key]>=(upgrades[key].limit??Infinity);
@@ -468,7 +468,7 @@ function render() {
     limit42(buy,heartPreview.hearts,chestPrice);
     open.max=Math.max(1,Math.min(n,8));
     if(quantity(open)>n)open.value=1;
-    $('buy'+suffix).innerHTML='Купить · '+format(Math.max(1,quantity(buy))*chestPrice)+' <img class="heart-icon" src="assets/heart.webp" alt="сердец">';
+    $('buy'+suffix).innerHTML='Купить · '+format(Math.max(1,quantity(buy))*chestPrice)+' <img class="heart-icon" src="assets/emerald46.svg" alt="изумрудов">';
     $('open'+suffix).textContent='Открыть ×'+quantity(open);
   }
   document.querySelectorAll?.('.quantity input').forEach(updateRange);
@@ -524,8 +524,8 @@ function heartReaction(now){
   if(total%chestPrice===0) say('ready',['Treasure Chest уже по карману!'],'excited',4);
   else if(now-lastHeart>15000){
     lastHeart=now;
-    say('heart',['Поймал сигнал сердца!','Вот и розовая искра.'],'happy',1,
-      total<chestPrice?'До сундука ещё '+(chestPrice-total)+'.':'Сердец уже '+format(total)+'.');
+    say('heart',['Поймал изумруд!','Вот и зелёная искра.'],'happy',1,
+      total<chestPrice?'До сундука ещё '+(chestPrice-total)+'.':'Изумрудов уже '+format(total)+'.');
   }
 }
 function visit(tab){
@@ -537,7 +537,7 @@ function visit(tab){
   const cheap=Object.keys(upgrades).filter(k=>k!=="duo"&&(k!=="magnet"||state.levels.magnet<10)).sort((a,b)=>upgradePrice(state,a)-upgradePrice(state,b))[0];
   const missing=upgradePrice(state,cheap)-state.gems;
   const tips={
-    cases:state.unlimited?'Сердца ∞':total<chestPrice?'До сундука обликов осталось сердец: '+(chestPrice-total)+'.':'Хватит на сундуки обликов: '+Math.floor(total/chestPrice)+'.',
+    cases:state.unlimited?'Изумруды ∞':total<chestPrice?'До сундука обликов осталось изумрудов: '+(chestPrice-total)+'.':'Хватит на сундуки обликов: '+Math.floor(total/chestPrice)+'.',
     owned:owned?'Сундуки обликов ждут отдельно. Их у нас '+owned+'.':stock?'Я насчитал сундуков: '+stock+'.':'Всё открыто. Даже крошек не осталось.',
     skins:extra?'Лишних копий: '+extra+'. Первую я берегу.':'Сейчас на монете «'+skins[state.activeSkin].name+'».',
     market:'С каждой продажи ты получишь 80% с округлением до копейки.',
@@ -746,7 +746,7 @@ function mine(event, factor=1) {
   particle.textContent = '+' + money26(amount);
   if (won) {
     particle.className += ' with-heart';
-    particle.innerHTML += ' <span class="heart-pop">+'+factor+' <img class="heart-icon" src="assets/heart.webp" alt="сердце"></span>';
+    particle.innerHTML += ' <span class="heart-pop">+'+factor+' <img class="heart-icon" src="assets/emerald46.svg" alt="изумруд"></span>';
   }
   const x = event.detail ? event.clientX - area.left : area.width / 2;
   const y = event.detail ? event.clientY - area.top : area.height / 2;
@@ -776,7 +776,7 @@ function receipt(button,n){
 }
 function buyUpgrade(key) {
   const missing=upgradePrice(state,key)-(key==='duo'?heartPreview.hearts:state.gems);
-  if(!state.unlimited&&missing>0)return toast('Недостаточно '+(key==='duo'?'сердец':'рубинов')+'. Не хватает '+format(missing));
+  if(!state.unlimited&&missing>0)return toast('Недостаточно '+(key==='duo'?'изумрудов':'рубинов')+'. Не хватает '+format(missing));
   runAction('upgrade', { key }); }
 function buyCases(key) {
   const missing=Math.max(1,quantity($('buy-count-'+key)))*cases[key].cost*100-projectedBalance();
@@ -803,7 +803,7 @@ async function chestAction(type) {
   const suffix=type.includes('Royal')?'Royal':'Chest';
   const count=quantity($(type.startsWith('buy')?'buy-count-'+suffix:'open-count-'+suffix));
   if(type.startsWith('buy')&&!state.unlimited&&heartPreview.hearts<Math.max(1,count)*chestPrice)
-    return toast('Недостаточно сердец. Не хватает '+format(Math.max(1,count)*chestPrice-heartPreview.hearts));
+    return toast('Недостаточно изумрудов. Не хватает '+format(Math.max(1,count)*chestPrice-heartPreview.hearts));
   const action=type.startsWith('open')?'open':type;
   if (!signedIn || chestBusy.has(action)) return;
   chestBusy.add(action);
@@ -1302,7 +1302,7 @@ function showLog(){
   if(!log26.length)box.textContent='Здесь появятся мои сообщения.';
 }
 let dressSlot=1,dressKey='wear1_0',onlyMine=false,busyDress=false,dressConfirm=false;
-const unitDress={hearts:'сердец',gems:'рубинов'};
+const unitDress={hearts:'изумрудов',gems:'рубинов'};
 const costDress=i=>format(i.price)+' '+unitDress[i.currency];
 const itemDress=()=>closet.find(i=>i.key===dressKey);
 function paintOutfit(){
@@ -1617,7 +1617,7 @@ async function signIn() {
     layoutDirty=true;lastActivity=performance.now();
     companionMessage('happy',data.mined ? 'С последнего сохранения я добыл '+money26(data.mined)+' монет!' :
       'До следующего уровня '+(xpNow().need-xpNow().remain)+' XP.',5000,performance.now(),0);
-    if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 100 сердец и 1 000 рубинов. Тираж «Fiery Sun» — 100 штук.');
+    if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 100 изумрудов и 1 000 рубинов. Тираж «Fiery Sun» — 100 штук.');
     if(window.firstLanguage45)await new Promise(resolve=>{
       const dialog=$('language45');
       dialog.oncancel=e=>e.preventDefault();
@@ -2067,7 +2067,7 @@ function customMenu33(tab){
  help.textContent=({
    decor:'Тяни предмет или коснись для поворота. Поставь цветы на камин, шкаф, комод или стол.',
    window:'Перетащи окно на стене.',paper:'Выбери оттенок и узор стены.',
-   rug:'Ковром может стать скин, купленный за сердца.',
+   rug:'Ковром может стать скин, купленный за изумруды.',
    frame:'Две картины из сундуков. Перетаскивай их вдоль стены.',
    ornaments:'Выбери до шести монет для ёлки. Нажми ещё раз, чтобы снять.'
  })[tab]||'';
@@ -2436,6 +2436,31 @@ function setup42(){
  const settings=$('options42'),food=$('food42'),tour=$('tour42');
  $('settings42').onclick=()=>{$('hint44').hidden=true;settings.showModal()};
  for(const b of document.querySelectorAll('[data-close42]'))b.onclick=()=>b.closest('dialog').close();
+ const promo=$('promo46'),issue=$('issue46'),claim=$('claim46'),code=$('token46'),notice=$('notice46'),issued=$('issued46');
+ $('promoOpen46').onclick=()=>{
+   if(state.testMode)return toast('Промокоды доступны в личном профиле.');
+   issue.hidden=!state.canTest;
+   promo.showModal();
+ };
+ async function promoAction(create){
+   if(claim.disabled)return;
+   const packet={type:create?'promoIssue':'promoRedeem',requestId:crypto.randomUUID()};
+   if(!create)packet.code=code.value.trim();
+   claim.disabled=issue.disabled=true;notice.textContent='';
+   try{
+     const result=await enqueue(async()=>{await flushTaps();return send(packet)});
+     if(create){
+       issued.hidden=false;issued.value=result.code;issued.select();
+       notice.textContent='Код создан. Скопируй его сейчас.';
+     }else{
+       code.value='';notice.textContent='Начислено 500 изумрудов.';
+     }
+   }catch(e){notice.textContent=e.message}
+   finally{claim.disabled=issue.disabled=false}
+ }
+ $('redeem46').onsubmit=e=>{e.preventDefault();promoAction(false)};
+ issue.onclick=()=>promoAction(true);
+ issued.onclick=()=>issued.select();
  $('feed42').innerHTML=dish43('apple');
  $('feed42').onclick=()=>food.showModal();
  for(const [key,[name,cost,gain]] of Object.entries(food42)){
@@ -2456,8 +2481,8 @@ function setup42(){
  const lessons=[
  ['cabin','Я Иви! Это наш дом. Погладь меня, когда захочешь. Под комнатой можно выбрать обед за монеты.','care42'],
  ['cabin','При нулевой сытости я зарабатываю на 20% меньше монет за нажатия и автодобычу. Нажми на яблоко и выбери еду. Сытость падает на 1% за 6 минут.','feed42'],
- ['click','Здесь мы работаем. Нажимай на монету в ритме. С шестого нажатия в серии можно получить сердце.','coinButton'],
- ['cases','За монеты покупай сундуки с рубинами. За сердца можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
+ ['click','Здесь мы работаем. Нажимай на монету в ритме. С шестого нажатия в серии можно получить изумруд.','coinButton'],
+ ['cases','За монеты покупай сундуки с рубинами. За изумруды можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
  ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до часа за раз.','upgrades'],
  ['shop','Каждый уровень сильного кулака навсегда добавляет 0,2 монеты за нажатие. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
  ['skins','Здесь твоя коллекция. Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','skinNav28'],

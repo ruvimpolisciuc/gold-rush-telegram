@@ -419,3 +419,16 @@ test('4.4 opting out is persisted per player across restarts',t=>{
  restart();assert.equal(act('learner').state.noTips44,true);
  assert.ok(!act('other').state.noTips44);
 });
+test('Promo codes grant 500 once globally, including across retries and restarts',t=>{
+ const {seed,act,restart}=fixture(t),owner='GR-7A65C97213AD45D4';
+ seed(owner,defaults());seed('a',{...defaults(),hearts:12});
+ assert.throws(()=>act('a','promoIssue'),/доступа/);
+ const {code}=act(owner,'promoIssue').result;
+ const packet={code:code.toLowerCase(),requestId:randomUUID(),amount:9999};
+ assert.equal(act('a','promoRedeem',packet).state.hearts,512);
+ restart();
+ assert.equal(act('a','promoRedeem',packet).state.hearts,512);
+ for(const id of ['a','b'])assert.throws(()=>act(id,'promoRedeem',{code}),/использован/);
+ assert.throws(()=>act('b','promoRedeem',{code:'0'.repeat(24)}),/неверный/);
+ assert.equal(act('b').state.hearts,0);
+});

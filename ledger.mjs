@@ -1,5 +1,5 @@
 import {createMarket} from './market.mjs';
-import { createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
+import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
   autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
@@ -118,7 +118,7 @@ function applyAction(player, input, now) {
       requireThat(input.previous===(state.nickname || '') && (!paid || input.confirm===true),
         'Проверь имя и подтверди смену ещё раз.',409);
       if(paid){
-        requireThat(free || (state.hearts>=200 && state.gems>=2000), 'Нужно 200 сердец и 2 000 рубинов.');
+        requireThat(free || (state.hearts>=200 && state.gems>=2000), 'Нужно 200 изумрудов и 2 000 рубинов.');
         if(!free) state.hearts-=200;
         if(!free) state.gems=Math.round((state.gems-2000)*10)/10;
       }
@@ -144,7 +144,7 @@ function applyAction(player, input, now) {
       const price = upgradePrice(state, key);
       if(key==='duo'){
         requireThat(!state.levels.duo,'Уже куплено.');
-        requireThat(free || (state.hearts>=price), 'Недостаточно сердец.');
+        requireThat(free || (state.hearts>=price), 'Недостаточно изумрудов.');
         if(!free) state.hearts-=price;
         state.levels.duo=1;
         return {};
@@ -191,7 +191,7 @@ function applyAction(player, input, now) {
     case 'buySkinChest': {
       const n=count===undefined?1:count;
       requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');
-      requireThat(free || state.hearts>=chestPrice*n,'Недостаточно сердец.');
+      requireThat(free || state.hearts>=chestPrice*n,'Недостаточно изумрудов.');
       if(!free)state.hearts-=chestPrice*n;
       const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
       state[stock]=(state[stock]||0)+n;
@@ -338,13 +338,13 @@ function applyAction(player, input, now) {
       if (!state.ownedSkins[key]) {
         requireThat(!input.equipOnly,'Этого скина больше нет в коллекции.');
         if(skin.personal){
-          requireThat(free || (state.hearts>=skin.cost&&state.gems>=skin.gems), 'Нужно 100 сердец и 1 000 рубинов.');
+          requireThat(free || (state.hearts>=skin.cost&&state.gems>=skin.gems), 'Нужно 100 изумрудов и 1 000 рубинов.');
           if(!free) state.hearts-=skin.cost;
           if(!free) state.gems=Math.round((state.gems-skin.gems)*10)/10;
         }else if (skin.event) requireThat(holidayPhase(now) === 'open', 'Новогодняя раздача сейчас закрыта.');
         else {
           requireThat(!skin.tier, 'Этот облик выпадает из сундука.');
-          requireThat(levelInfo(state).level >= skin.level && (free || state.hearts >= skin.cost), 'Нужен подходящий уровень и достаточное количество сердец.');
+          requireThat(levelInfo(state).level >= skin.level && (free || state.hearts >= skin.cost), 'Нужен подходящий уровень и достаточное количество изумрудов.');
           if(!free) state.hearts -= skin.cost;
         }
         state.ownedSkins[key] = true;
@@ -358,6 +358,9 @@ function applyAction(player, input, now) {
 
 export function createLedger(db, transaction, sandbox=false) {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS promo46 (
+      digest TEXT PRIMARY KEY, issued INTEGER NOT NULL, claimed_by TEXT, claimed_at INTEGER
+    );
     CREATE TABLE IF NOT EXISTS players (
       telegram_id TEXT PRIMARY KEY, public_id TEXT NOT NULL UNIQUE,
       state TEXT NOT NULL, tap TEXT NOT NULL
@@ -469,6 +472,24 @@ export function createLedger(db, transaction, sandbox=false) {
       if (prior) {
         requireThat(prior.payload === payload, 'Номер операции уже использован.', 409);
         result = JSON.parse(prior.result);
+      } else if(input.type==='promoIssue'||input.type==='promoRedeem'){
+        requireThat(!sandbox,'Промокоды доступны в личном профиле.');
+        const issue=input.type==='promoIssue';
+        if(issue)requireThat(row.public_id===developerId,'Нет доступа.',403);
+        const token=issue?randomBytes(12).toString('hex').toUpperCase():
+          (typeof input.code==='string'?input.code.replace(/[-\s]/g,'').toUpperCase():'');
+        const invalid='Код неверный или уже использован.';
+        requireThat(/^[0-9A-F]{24}$/.test(token),invalid);
+        const digest=createHash('sha256').update(token).digest('hex');
+        if(issue){
+          db.prepare('INSERT INTO promo46(digest,issued) VALUES(?,?)').run(digest,now);
+          result={code:token.match(/.{6}/g).join('-')};
+        }else{
+          requireThat(db.prepare('SELECT 1 FROM promo46 WHERE digest=? AND claimed_by IS NULL').get(digest),invalid);
+          db.prepare('UPDATE promo46 SET claimed_by=?,claimed_at=? WHERE digest=?').run(telegramId,now,digest);
+          player.state.hearts+=500;
+          result={emeralds:500};
+        }
       } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'){
         const royal=input.type==='openRoyalChest', n=input.count===undefined?1:input.count;
         requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');

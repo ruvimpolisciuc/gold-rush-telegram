@@ -309,6 +309,6 @@ test('4.4 English catalog, static interface, tutorial and server messages',async
   assert.equal(english44(text).match(/[А-Яа-яЁё]+/g),null,file);
  }
  assert.equal(english44('Комната сохранена'),'Room saved');
- assert.equal(english44('Купить за 30 сердец'),'Buy for 30 hearts');
+ assert.equal(english44('Купить за 30 изумрудов'),'Buy for 30 emeralds');
  assert.equal(english44('Недостаточно монет.'),'Not enough coins.');
 });
