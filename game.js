@@ -1,6 +1,6 @@
 'use strict';
 import {plan41,paint41,model41} from './home41.js?v=495';
-import {room40,floor40,unproject40} from './loft40.js?v=45';
+import {room40,floor40,unproject40} from './loft40.js?v=499';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
@@ -2651,11 +2651,43 @@ function care42(now){
 }
 function setupSupport47(){
  const chat=$('chat47'),log=$('log47'),form=$('compose47'),field=$('text47'),err=$('err47');
- let thread='',label='',revision=0,busy=false,before,oldest,stamp='',next=0;
- let news=true;
+ let thread='',label='',revision=0,busy=false,before,oldest,stamp='',polling=false;
+ let news=true,serial=0,reading=false;
+ const clear=$('clear499');
+ async function visible(){
+   if(reading||!chat.open||document.hidden||clear.hidden)return;
+   const box=log.getBoundingClientRect();
+   const ids=Array.from(log.querySelectorAll('[data-unread]')).filter(node=>{
+     const r=node.getBoundingClientRect();
+     return Math.min(r.bottom,box.bottom,innerHeight)-Math.max(r.top,box.top,0)>=Math.min(r.height*.5,40);
+   }).map(node=>Number(node.dataset.unread));
+   if(!ids.length)return;
+   const rev=revision,seq=++serial;
+   reading=true;
+   try{
+     const result=await fetch47('seen499',{ids});
+     if(rev!==revision)return;
+     for(const node of log.querySelectorAll('[data-unread]'))if(ids.includes(Number(node.dataset.unread)))delete node.dataset.unread;
+     if(seq===serial)badge(result);
+   }catch(e){if(rev===revision)err.textContent=e.message}
+   finally{reading=false}
+ }
+ log.addEventListener('scroll',visible);
+ chat.addEventListener('scroll',visible);
+ clear.onclick=async()=>{
+   if(busy||clear.hidden||!confirm(window.en44?'Delete read messages from this tab?':'Удалить прочитанные сообщения из этой вкладки?'))return;
+   const rev=revision;
+   busy=true;
+   try{
+     await fetch47('clear499');
+     if(rev===revision){before=undefined;stamp='';await refresh()}
+   }catch(e){if(rev===revision)err.textContent=e.message}
+   finally{if(rev===revision)busy=false}
+ };
  const gift=$('gift498');
  function badge({unread:n,newsUnread:m,online}){
-   $('badge47').textContent=n||'';
+   $('badge47').hidden=!(n>0);
+   $('inbox47').setAttribute('aria-label',(window.en44?'Mail':'Почта')+(n?' · '+n:''));
    $('count47').textContent=n-m||'';
    $('new498').textContent=m||'';
    if(Number.isFinite(online)){
@@ -2665,9 +2697,10 @@ function setupSupport47(){
  }
  async function fetch47(mode,extra={}){
    const service=createGameApi(window.Telegram.WebApp.initData,!!state.testMode);
-   return (await service({type:'support47',mode,thread,before,requestId:crypto.randomUUID(),...extra})).result;
+   return (await service({type:'support47',mode,thread,before,visible499:true,news,requestId:crypto.randomUUID(),...extra})).result;
  }
  function open(id='',name=''){
+   clear.hidden=news?!!state.testMode:!!state.testMode&&!id;
    revision++;thread=id;label=name;before=undefined;stamp='';field.value='';err.textContent='';
    log.replaceChildren();
    if(!chat.open)chat.showModal();
@@ -2682,17 +2715,17 @@ function setupSupport47(){
    refresh();
  }
  async function refresh(message=null){
-   const rev=revision,inbox=!news&&state.testMode&&!thread;
+   const rev=revision,seq=++serial,inbox=!news&&state.testMode&&!thread;
    busy=true;field.disabled=!!message;
    try{
      const result=await fetch47(news?(message?'broadcast':'news'):message?'send':inbox?'inbox':'read',message||{});
      if(rev!==revision)return;
-     badge(result);
+     if(seq===serial)badge(result);
      if(message)field.value=gift.value='';
      err.textContent='';
      const rows=inbox?result.threads:result.messages;
-     const hash=JSON.stringify(rows);
-     if(stamp===hash)return;
+     const hash=JSON.stringify(rows,(key,v)=>key==='seen'?undefined:v);
+     if(stamp===hash){visible();return}
      stamp=hash;log.replaceChildren();
      $('older47').hidden=!result.more;
      oldest=inbox?rows.at(-1)?.latest:rows[0]?.id;
@@ -2705,6 +2738,7 @@ function setupSupport47(){
          node.onclick=()=>open(item.thread,name);
        }else{
          const own=!news&&!!item.staff===!!state.testMode;
+         if(!own&&!item.seen&&!clear.hidden)node.dataset.unread=item.id;
          node.className=own?'mine47':'';
          const title=document.createElement('b');
          title.textContent=(news?'IIWII':item.staff?'Gold Rush':own?(window.en44?'You':'Вы'):thread)+' · '+new Date(item.sent).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
@@ -2726,6 +2760,7 @@ function setupSupport47(){
        log.append(node);
      }
      log.scrollTop=inbox?0:log.scrollHeight;
+     requestAnimationFrame(visible);
    }catch(e){if(rev===revision)err.textContent=e.message}
    finally{if(rev===revision){busy=false;field.disabled=false}}
  }
@@ -2733,15 +2768,19 @@ function setupSupport47(){
  $('back47').onclick=$('talk47').onclick=()=>{news=false;open()};
  $('inbox47').onclick=$('news498').onclick=()=>{news=true;open()};
  form.onsubmit=e=>{e.preventDefault();if(!busy&&field.value.trim()){if(news&&!confirm(window.en44?'Send to all players?':'Отправить всем игрокам?'))return;before=undefined;refresh({body:field.value.trim(),gift:news?Number(gift.value):0})}};
- chat.onclose=()=>{revision++;busy=false;next=0};
- setInterval(async()=>{
-   if(!signedIn||document.hidden||busy)return;
-   if(chat.open&&!before)refresh();
-   if(Date.now()<next)return;
-   next=Date.now()+45000;
-   const rev=revision;
-   try{const r=await fetch47('badge');if(rev===revision)badge(r)}catch{}
- },5000);
+ chat.onclose=()=>{revision++;busy=false};
+ async function poll(){
+   if(!signedIn||document.hidden||busy||reading||polling)return;
+   if(chat.open&&!before){refresh();return}
+   const rev=revision,seq=++serial;
+   polling=true;
+   try{const r=await fetch47('badge');if(rev===revision&&seq===serial)badge(r)}catch{}finally{polling=false}
+ }
+ setTimeout(poll,0);
+ setInterval(poll,5000);
+ document.addEventListener('visibilitychange',poll);
+ window.addEventListener('focus',poll);
+
 }
 function setup42(){
  controls44();

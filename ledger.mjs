@@ -388,6 +388,7 @@ export function createLedger(db, transaction, sandbox=false) {
     );
     CREATE INDEX IF NOT EXISTS chat_thread47 ON support47(thread,id);
     CREATE INDEX IF NOT EXISTS chat_unread47 ON support47(staff,seen,thread);
+    CREATE TABLE IF NOT EXISTS hidden499(viewer TEXT,msg INTEGER,PRIMARY KEY(viewer,msg));
     CREATE TABLE IF NOT EXISTS news498(id INTEGER PRIMARY KEY,body TEXT NOT NULL,gift INTEGER NOT NULL,sent INTEGER NOT NULL,request TEXT UNIQUE);
     CREATE TABLE IF NOT EXISTS receipts498(player TEXT,news INTEGER,claimed INTEGER DEFAULT 0,PRIMARY KEY(player,news));
     CREATE TABLE IF NOT EXISTS presence498(player TEXT PRIMARY KEY,seen INTEGER);
@@ -509,7 +510,22 @@ export function createLedger(db, transaction, sandbox=false) {
         db.prepare('INSERT OR REPLACE INTO presence498 VALUES(?,?)').run(row.public_id,now);
         result.online=db.prepare('SELECT count(*) n FROM presence498 WHERE seen>?').get(now-90000).n;
       }
-      if(['news','broadcast','gift'].includes(input.mode)){
+      const viewer=admin?'staff':row.public_id;
+      if(input.mode==='seen499'||input.mode==='clear499'){
+        const announcements=input.news===true;
+        requireThat(announcements?!admin:typeof thread==='string'&&!!thread,'Нет доступа.',403);
+        if(input.mode==='seen499'){
+          requireThat(Array.isArray(input.ids)&&input.ids.length<=50&&input.ids.every(Number.isSafeInteger),'Нет доступа.',403);
+          for(const id of input.ids){
+            if(announcements)db.prepare('INSERT OR IGNORE INTO receipts498(player,news) SELECT ?,id FROM news498 WHERE id=?').run(viewer,id);
+            else db.prepare('UPDATE support47 SET seen=1 WHERE thread=? AND staff=? AND id=?').run(thread,1-staff,id);
+          }
+        }else if(announcements){
+          db.prepare('INSERT OR IGNORE INTO hidden499 SELECT ?,n.id FROM news498 n JOIN receipts498 r ON n.id=r.news WHERE r.player=? AND (n.gift=0 OR r.claimed=1)').run('news:'+viewer,viewer);
+        }else{
+          db.prepare('INSERT OR IGNORE INTO hidden499 SELECT ?,id FROM support47 WHERE thread=? AND seen=1').run(viewer,thread);
+        }
+      }else if(['news','broadcast','gift'].includes(input.mode)){
         if(input.mode==='broadcast'){
           requireThat(admin,'Нет доступа.',403);
           const body=typeof input.body==='string'?input.body.trim():'',gift=input.gift??0;
@@ -528,13 +544,13 @@ export function createLedger(db, transaction, sandbox=false) {
             db.prepare('INSERT OR REPLACE INTO receipts498 VALUES(?,?,1)').run(row.public_id,input.id);
           }
         }
-        const rows=db.prepare('SELECT n.id,n.body,n.sent,n.gift,r.claimed FROM news498 n LEFT JOIN receipts498 r ON r.news=n.id AND r.player=? WHERE n.id<? ORDER BY n.id DESC LIMIT 51').all(row.public_id,before);
+        const rows=db.prepare('SELECT n.id,n.body,n.sent,n.gift,r.claimed,r.news AS seen FROM news498 n LEFT JOIN receipts498 r ON r.news=n.id AND r.player=? WHERE n.id<? AND NOT EXISTS(SELECT 1 FROM hidden499 WHERE viewer=? AND msg=n.id) ORDER BY n.id DESC LIMIT 51').all(row.public_id,before,'news:'+viewer);
         result.messages=rows.slice(0,50).reverse();result.more=rows.length>50;
-        if(!admin&&result.messages.length)db.prepare('INSERT OR IGNORE INTO receipts498(player,news) SELECT ?,id FROM news498 WHERE id BETWEEN ? AND ?').run(row.public_id,result.messages[0].id,result.messages.at(-1).id);
+        if(!input.visible499&&!admin&&result.messages.length)db.prepare('INSERT OR IGNORE INTO receipts498(player,news) SELECT ?,id FROM news498 WHERE id BETWEEN ? AND ?').run(row.public_id,result.messages[0].id,result.messages.at(-1).id);
       }else if(input.mode==='inbox'){
         requireThat(admin,'Нет доступа.',403);
         const rows=db.prepare(`SELECT thread,max(id) AS latest,sum(CASE WHEN staff=0 AND seen=0 THEN 1 ELSE 0 END) AS unread
-          FROM support47 GROUP BY thread HAVING max(id)<? ORDER BY latest DESC LIMIT 41`).all(before);
+          FROM support47 WHERE NOT EXISTS(SELECT 1 FROM hidden499 WHERE viewer=? AND msg=id) GROUP BY thread HAVING max(id)<? ORDER BY latest DESC LIMIT 41`).all(viewer,before);
         result.more=rows.length>40;
         result.threads=rows.slice(0,40).map(item=>{
           const s=JSON.parse(byPublic.get(item.thread).state);
@@ -555,10 +571,10 @@ export function createLedger(db, transaction, sandbox=false) {
             db.prepare('INSERT INTO support47(thread,staff,body,sent,request,ask) VALUES(?,?,?,?,?,?)').run(thread,staff,body,now,input.requestId,0);
           }
         }else requireThat(input.mode==='read','Нет доступа.',403);
-        const rows=db.prepare('SELECT id,staff,body,ask,sent FROM support47 WHERE thread=? AND id<? ORDER BY id DESC LIMIT 51').all(thread,before);
+        const rows=db.prepare('SELECT id,staff,body,ask,sent,seen FROM support47 WHERE thread=? AND id<? AND NOT EXISTS(SELECT 1 FROM hidden499 WHERE viewer=? AND msg=id) ORDER BY id DESC LIMIT 51').all(thread,before,viewer);
         result.more=rows.length>50;
         result.messages=rows.slice(0,50).reverse();
-        if(result.messages.length)db.prepare('UPDATE support47 SET seen=1 WHERE thread=? AND staff=? AND seen=0 AND id BETWEEN ? AND ?').run(thread,1-staff,result.messages[0].id,result.messages.at(-1).id);
+        if(!input.visible499&&result.messages.length)db.prepare('UPDATE support47 SET seen=1 WHERE thread=? AND staff=? AND seen=0 AND id BETWEEN ? AND ?').run(thread,1-staff,result.messages[0].id,result.messages.at(-1).id);
       }
       result.unread=(admin?db.prepare('SELECT count(*) n FROM support47 WHERE staff=0 AND seen=0').get():
         db.prepare('SELECT count(*) n FROM support47 WHERE thread=? AND staff=1 AND seen=0').get(thread)).n;

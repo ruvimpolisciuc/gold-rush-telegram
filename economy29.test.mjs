@@ -681,3 +681,28 @@ test('Mixed boxes award either a full refund or a skin, with the boundary at 55%
   assert.equal(act('mix').state.hearts,50);
  }finally{crypto.randomInt=orig;syncBuiltinESMExports()}
 });
+test('Mail dot stays until visible, clear is personal and preserves gifts and unread replies',t=>{
+ const {act,seed,restart}=fixture(t),owner='GR-7A65C97213AD45D4';
+ for(const id of [owner,'a','b'])seed(id,defaults());
+ const staff=(mode,extra)=>act(owner,'test36',{action:{type:'support47',mode,requestId:randomUUID(),...extra}}).result;
+ const mail=(mode,extra={},who='a')=>act(who,'support47',{mode,visible499:true,news:true,...extra}).result;
+ for(const gift of [0,5])staff('broadcast',{body:'News',gift});
+ mail('send',{body:'Help'});staff('send',{thread:'a',body:'Reply'});
+ const letters=mail('news');
+ assert.equal(letters.unread,3);
+ assert.equal(mail('seen499',{ids:letters.messages.map(m=>m.id)}).unread,1);
+ mail('clear499');restart();
+ assert.equal(mail('news').messages.length,1);
+ assert.equal(mail('news',{},'b').messages.length,2);
+ const id=letters.messages[1].id;
+ mail('gift',{id});mail('clear499');mail('gift',{id});
+ assert.equal(act('a').state.hearts,5);
+ assert.equal(mail('news').messages.length,0);
+ mail('clear499',{news:false});
+ const reply=mail('read').messages.at(-1);
+ assert.equal(reply.body,'Reply');
+ assert.equal(mail('seen499',{news:false,ids:[reply.id]}).unread,0);
+ mail('clear499',{news:false});
+ assert.ok(!mail('read').messages.some(m=>m.id===reply.id));
+ assert.equal(staff('read',{thread:'a'}).messages.length,2);
+});
