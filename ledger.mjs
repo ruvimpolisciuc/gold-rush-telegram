@@ -468,17 +468,16 @@ export function createLedger(db, transaction, sandbox=false) {
       }else if(input.mode!=='badge'){
         requireThat(typeof thread==='string'&&(!admin||db.prepare('SELECT 1 FROM support47 WHERE thread=? LIMIT 1').get(thread)),'Нет доступа.',403);
         if(input.mode==='send'){
-          const ask=Number(!admin&&input.ask===true);
-          const body=ask?'':typeof input.body==='string'?input.body.trim():'';
-          requireThat(ask||body.length>0&&body.length<=500,'Введите сообщение.');
+          requireThat(!input.ask,'Введите сообщение.');
+          const body=typeof input.body==='string'?input.body.trim():'';
+          requireThat(body.length>0&&body.length<=500,'Введите сообщение.');
           const prior=db.prepare('SELECT body,ask FROM support47 WHERE thread=? AND staff=? AND request=?').get(thread,staff,input.requestId);
-          if(prior)requireThat(prior.body===body&&prior.ask===ask,'Номер операции уже использован.',409);
+          if(prior)requireThat(prior.body===body&&prior.ask===0,'Номер операции уже использован.',409);
           else{
             if(!admin){
-              if(ask)requireThat(!db.prepare('SELECT 1 FROM support47 WHERE thread=? AND ask=1 AND sent>? LIMIT 1').get(thread,now-86400000),'Запрос доступен раз в сутки.');
               requireThat(!db.prepare('SELECT 1 FROM support47 WHERE thread=? AND staff=0 AND sent>? LIMIT 1 OFFSET 9').get(thread,now-60000),'Слишком много сообщений. Подожди минуту.');
             }
-            db.prepare('INSERT INTO support47(thread,staff,body,sent,request,ask) VALUES(?,?,?,?,?,?)').run(thread,staff,body,now,input.requestId,ask);
+            db.prepare('INSERT INTO support47(thread,staff,body,sent,request,ask) VALUES(?,?,?,?,?,?)').run(thread,staff,body,now,input.requestId,0);
           }
         }else requireThat(input.mode==='read','Нет доступа.',403);
         const rows=db.prepare('SELECT id,staff,body,ask,sent FROM support47 WHERE thread=? AND id<? ORDER BY id DESC LIMIT 51').all(thread,before);

@@ -439,9 +439,9 @@ test('Support is private, staff identity stays server-side, requests and unread 
  seed(dev,{...defaults(),nickname:'PrivateName'});
  seed('a',{...defaults(),nickname:'Alice'});seed('b',defaults());
  const chat=(id,mode,fields={})=>act(id,'support47',{mode,...fields}).result;
- const request={requestId:randomUUID(),ask:true,staff:1};
+ const request={requestId:randomUUID(),body:"Help",staff:1};
  chat('a','send',request);chat('a','send',request);
- assert.throws(()=>chat('a','send',{ask:true}),/сутки/);
+ assert.throws(()=>chat('a','send',{ask:true}),/Введите сообщение/);
  assert.throws(()=>chat('b','inbox'),/доступа/);
  assert.throws(()=>chat('b','read',{thread:'a'}),/доступа/);
  assert.throws(()=>chat('b','send',{thread:'a',body:'fake'}),/доступа/);

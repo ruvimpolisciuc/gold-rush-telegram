@@ -2444,7 +2444,7 @@ function setupSupport47(){
    const service=createGameApi(window.Telegram.WebApp.initData,false);
    return (await service({type:'support47',mode,thread,before,requestId:crypto.randomUUID(),...extra})).result;
  }
- function open(id='',name='',ask=false){
+ function open(id='',name=''){
    revision++;thread=id;label=name;before=undefined;stamp='';field.value='';err.textContent='';
    log.replaceChildren();
    if(!chat.open)chat.showModal();
@@ -2452,7 +2452,7 @@ function setupSupport47(){
    $('back47').hidden=!state.canTest||!thread;
    form.hidden=!!state.canTest&&!thread;
    $('older47').hidden=true;
-   refresh(ask?{ask:true}:null);
+   refresh();
  }
  async function refresh(message=null){
    const rev=revision,inbox=state.canTest&&!thread;
@@ -2491,7 +2491,6 @@ function setupSupport47(){
  }
  $('older47').onclick=()=>{if(!busy){before=oldest;refresh()}};
  $('back47').onclick=$('inbox47').onclick=$('talk47').onclick=()=>open();
- $('ask47').onclick=()=>open('','',true);
  form.onsubmit=e=>{e.preventDefault();if(!busy&&field.value.trim()){before=undefined;refresh({body:field.value.trim()})}};
  chat.onclose=()=>{revision++;busy=false;next=0};
  setInterval(async()=>{
@@ -2511,8 +2510,6 @@ function setup42(){
  const promo=$('promo46'),issue=$('issue46'),claim=$('claim46'),code=$('token46'),notice=$('notice46'),issued=$('issued46');
  setupSupport47();
  $('promoOpen46').onclick=()=>{
-   $('my47').textContent='ID '+currentPlayerId;
-   $('player47').hidden=!!state.canTest;
    if(state.testMode)return toast('Промокоды доступны в личном профиле.');
    $('create471').hidden=!state.canTest;
    promo.showModal();

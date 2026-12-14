@@ -944,8 +944,9 @@ html[lang=en] .legend32:before{content:'Legendary'}
 #notice46{color:#91edc5}
 #profiles36:not([hidden]){grid-template-columns:repeat(3,1fr)}
 #testHint36{grid-column:1/-1}
-#promoOpen46{gap:8px;flex-wrap:wrap;padding:10px}
-#promoOpen46 span,#my47,#badge47,#count47{font-size:12px;color:#ffcf80}
+.services472{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#options42 .services472 button{min-width:0;padding:8px 2px;font-size:clamp(12px,3.45vw,14px);flex-wrap:wrap;overflow-wrap:anywhere}
+#badge47,#count47{font-size:12px;color:#ffcf80}
 #settings42.unread47{box-shadow:0 0 0 2px #ffc269}
 #chat47 [hidden]{display:none!important}
 #log47{max-height:35dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
