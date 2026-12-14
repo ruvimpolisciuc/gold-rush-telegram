@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -73,7 +73,7 @@ function applyAction(player, input, now) {
       const tail = minute ? input.tail : 0;
       requireThat(Number.isInteger(tail) && tail >= 0 && tail <= 60000, 'Неверное время серии.');
       requireThat(Array.isArray(gaps) && gaps.length >= 1 && gaps.length <= (minute ? 1300 : 100) &&
-        gaps.every(gap => Number.isInteger(gap) && gap >= 0 && gap <= 1000), 'Неверная серия нажатий.');
+        gaps.every(gap => Number.isInteger(gap) && gap >= 0 && gap <= (minute?5001:1000)), 'Неверная серия нажатий.');
       const elapsed = Math.max(0, now - player.tap.at);
       // Client timings distribute the server's elapsed time, never create extra credit.
       const span = minute ? gaps.slice(1).reduce((sum, gap) => sum + gap, 0) : 0;
@@ -92,10 +92,18 @@ function applyAction(player, input, now) {
         }
         if (gap < 48 || player.tap.credit < 1) continue;
         player.tap.credit--;
-        player.tap.combo = continuing && gap <= comboWindow(state) ? player.tap.combo + 1 : 1;
+        const at=Math.max(player.tap.last498||0,now-idle-remaining);
+        player.tap.last498=at;
+        let keep=continuing&&gap<=comboWindow(state);
+        if(!keep&&gap<=5000&&player.tap.combo>=6&&perks498(state.activeSkin).myth&&at>=(state.guard498||0)&&at-(player.tap.acceptedAt||0)<=5000){
+          keep=true;state.guard498=at+60000;
+        }
+        player.tap.acceptedAt=at;
+        player.tap.combo=keep?player.tap.combo+1:1;
         continuing = true;
         const factor=pairs.has(index)?2:1;
-        coins += factor*tapReward(state, player.tap.combo,accepted,now);
+        coins += factor*tapReward(state, player.tap.combo,accepted,at,state);
+        advance498(state,at);
         if (player.tap.combo >= 6 && rollHeart(state)) hearts+=factor;
         accepted++;
       }
@@ -183,6 +191,10 @@ function applyAction(player, input, now) {
           if (randomInt(100) < 8) bonus += Math.floor(bonusBase * (.3 + randomInt(10000) / 10000));
         }
         state.inventory[kind] -= quantity;
+      }
+      if(perks498(state.activeSkin).myth){
+        const extra=(state.rubyCarry498||0)+gems;
+        gems+=Math.floor(extra/20);state.rubyCarry498=extra%20;
       }
       state.gems = (Math.round(state.gems*10)+gems*10)/10;
       addCoins(state, bonus*100);
@@ -376,6 +388,10 @@ export function createLedger(db, transaction, sandbox=false) {
     );
     CREATE INDEX IF NOT EXISTS chat_thread47 ON support47(thread,id);
     CREATE INDEX IF NOT EXISTS chat_unread47 ON support47(staff,seen,thread);
+    CREATE TABLE IF NOT EXISTS news498(id INTEGER PRIMARY KEY,body TEXT NOT NULL,gift INTEGER NOT NULL,sent INTEGER NOT NULL,request TEXT UNIQUE);
+    CREATE TABLE IF NOT EXISTS receipts498(player TEXT,news INTEGER,claimed INTEGER DEFAULT 0,PRIMARY KEY(player,news));
+    CREATE TABLE IF NOT EXISTS presence498(player TEXT PRIMARY KEY,seen INTEGER);
+    CREATE INDEX IF NOT EXISTS seen498 ON presence498(seen);
     CREATE TABLE IF NOT EXISTS promo46 (
       digest TEXT PRIMARY KEY, issued INTEGER NOT NULL, claimed_by TEXT, claimed_at INTEGER
     );
@@ -472,17 +488,50 @@ export function createLedger(db, transaction, sandbox=false) {
   }
   function act(telegramId, input, now = Date.now()) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Некорректный запрос.');
+    const admin=!sandbox&&input.type==='test36';
+    if(admin){
+      requireThat(byTelegram.get(telegramId)?.public_id===developerId,'Нет доступа.',403);
+      input=input.action;
+      requireThat(['issue471','support47'].includes(input?.type),'Нет доступа.',403);
+    }
+    if(input.type==='issue471')requireThat(admin,'Нет доступа.',403);
     const mutation = input.type !== 'sync' && input.type !== 'market';
     requireThat(!mutation || (typeof input.requestId === 'string' && requestIdPattern.test(input.requestId)), 'Некорректный номер операции.');
     if(input.type==='support47')return transaction(()=>{
       const row=byTelegram.get(telegramId);
       requireThat(row&&!sandbox,'Нет доступа.',403);
-      const admin=row.public_id===developerId,staff=Number(admin);
+      const staff=Number(admin);
       const thread=admin?input.thread:row.public_id;
       requireThat(admin||!input.thread||input.thread===thread,'Нет доступа.',403);
       const result={};
       const before=Number.isSafeInteger(input.before)?input.before:Number.MAX_SAFE_INTEGER;
-      if(input.mode==='inbox'){
+      if(input.mode==='badge'){
+        db.prepare('INSERT OR REPLACE INTO presence498 VALUES(?,?)').run(row.public_id,now);
+        result.online=db.prepare('SELECT count(*) n FROM presence498 WHERE seen>?').get(now-90000).n;
+      }
+      if(['news','broadcast','gift'].includes(input.mode)){
+        if(input.mode==='broadcast'){
+          requireThat(admin,'Нет доступа.',403);
+          const body=typeof input.body==='string'?input.body.trim():'',gift=input.gift??0;
+          requireThat(body&&body.length<=1000&&Number.isSafeInteger(gift)&&gift>=0&&gift<=1000000,'Введите сообщение.');
+          db.prepare('INSERT OR IGNORE INTO news498(body,gift,sent,request) VALUES(?,?,?,?)').run(body,gift,now,input.requestId);
+        }
+        if(input.mode==='gift'){
+          requireThat(!admin&&Number.isSafeInteger(input.id),'Нет доступа.',403);
+          const reward=db.prepare('SELECT gift FROM news498 WHERE id=?').get(input.id);
+          requireThat(reward?.gift>0,'Нет доступа.',403);
+          const receipt=db.prepare('SELECT claimed FROM receipts498 WHERE player=? AND news=?').get(row.public_id,input.id);
+          if(!receipt?.claimed){
+            const p=decode(row);
+            requireThat(Number.isSafeInteger(p.state.hearts+reward.gift),'Слишком большой баланс.');
+            p.state.hearts+=reward.gift;write(p);
+            db.prepare('INSERT OR REPLACE INTO receipts498 VALUES(?,?,1)').run(row.public_id,input.id);
+          }
+        }
+        const rows=db.prepare('SELECT n.id,n.body,n.sent,n.gift,r.claimed FROM news498 n LEFT JOIN receipts498 r ON r.news=n.id AND r.player=? WHERE n.id<? ORDER BY n.id DESC LIMIT 51').all(row.public_id,before);
+        result.messages=rows.slice(0,50).reverse();result.more=rows.length>50;
+        if(!admin&&result.messages.length)db.prepare('INSERT OR IGNORE INTO receipts498(player,news) SELECT ?,id FROM news498 WHERE id BETWEEN ? AND ?').run(row.public_id,result.messages[0].id,result.messages.at(-1).id);
+      }else if(input.mode==='inbox'){
         requireThat(admin,'Нет доступа.',403);
         const rows=db.prepare(`SELECT thread,max(id) AS latest,sum(CASE WHEN staff=0 AND seen=0 THEN 1 ELSE 0 END) AS unread
           FROM support47 GROUP BY thread HAVING max(id)<? ORDER BY latest DESC LIMIT 41`).all(before);
@@ -496,12 +545,12 @@ export function createLedger(db, transaction, sandbox=false) {
         if(input.mode==='send'){
           requireThat(!input.ask,'Введите сообщение.');
           const body=typeof input.body==='string'?input.body.trim():'';
-          requireThat(body.length>0&&body.length<=500,'Введите сообщение.');
+          requireThat(body.length>0&&body.length<=1000,'Введите сообщение.');
           const prior=db.prepare('SELECT body,ask FROM support47 WHERE thread=? AND staff=? AND request=?').get(thread,staff,input.requestId);
           if(prior)requireThat(prior.body===body&&prior.ask===0,'Номер операции уже использован.',409);
           else{
             if(!admin){
-              requireThat(!db.prepare('SELECT 1 FROM support47 WHERE thread=? AND staff=0 AND sent>? LIMIT 1 OFFSET 9').get(thread,now-60000),'Слишком много сообщений. Подожди минуту.');
+              requireThat(!db.prepare('SELECT 1 FROM support47 WHERE thread=? AND staff=0 AND sent>? LIMIT 1 OFFSET 4').get(thread,now-60000),'Слишком много сообщений. Подожди минуту.');
             }
             db.prepare('INSERT INTO support47(thread,staff,body,sent,request,ask) VALUES(?,?,?,?,?,?)').run(thread,staff,body,now,input.requestId,0);
           }
@@ -513,7 +562,9 @@ export function createLedger(db, transaction, sandbox=false) {
       }
       result.unread=(admin?db.prepare('SELECT count(*) n FROM support47 WHERE staff=0 AND seen=0').get():
         db.prepare('SELECT count(*) n FROM support47 WHERE thread=? AND staff=1 AND seen=0').get(thread)).n;
-      return {state:{economy:29,testMode:false},result};
+      result.newsUnread=admin?0:db.prepare('SELECT count(*) n FROM news498 n WHERE NOT EXISTS(SELECT 1 FROM receipts498 r WHERE r.news=n.id AND r.player=?)').get(row.public_id).n;
+      result.unread+=result.newsUnread;
+      return {state:{economy:29,testMode:admin},result};
     });
     // The ledger runs synchronously. A passive account has no income to commit.
     if (input.type==='sync' && now < nextCleanup) {
@@ -552,7 +603,7 @@ export function createLedger(db, transaction, sandbox=false) {
       } else if(input.type==='issue471'||input.type==='promoRedeem'){
         requireThat(!sandbox,'Промокоды доступны в личном профиле.');
         const issue=input.type==='issue471';
-        if(issue)requireThat(row.public_id===developerId,'Нет доступа.',403);
+        if(issue)requireThat(admin&&row.public_id===developerId,'Нет доступа.',403);
         const token=issue?randomBytes(12).toString('hex').toUpperCase():
           (typeof input.code==='string'?input.code.replace(/[-\s]/g,'').toUpperCase():'');
         const invalid='Код неверный или уже использован.';
@@ -574,9 +625,13 @@ export function createLedger(db, transaction, sandbox=false) {
         const royal=input.type==='openRoyalChest', n=input.count===undefined?1:input.count;
         requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');
         requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
-        const drops=Array.from({length:n},()=>market.draw(player,now,royal));
+        const drops=Array.from({length:n},()=>{
+          if(randomInt(100)>=skinRebate497.coinChance)return market.draw(player,now,royal);
+          player.state[royal?'royalChests':'skinChests']--;
+          return {koins:randomInt(1,chestPrice+1)};
+        });
         result=n===1?drops[0]:{...drops[0],drops};
-        result.koins=drops.reduce(sum=>sum+chestCoins497(skinRebate497,randomInt(100)),0);
+        result.koins=drops.reduce((sum,d)=>sum+(d.koins||0),0);
         player.state.hearts+=result.koins;
       } else if(['exchange35','exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
@@ -591,6 +646,7 @@ export function createLedger(db, transaction, sandbox=false) {
       return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: player.public_id, state:snapshot(player,player.state), mined, result, serverTime: now };
     });
     if (now >= nextCleanup) nextCleanup = now + 3600000;
+    if(admin)return {state:{economy:29,testMode:true},result:response.result};
     return response;
   }
   return { act, authorizeTest(telegramId){

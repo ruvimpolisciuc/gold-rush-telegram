@@ -15,15 +15,15 @@ const upgrades = {
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
   silver: { name: 'Silver', image: 'coin_02_silver', level: 1, cost: 0 },
-  copper: { name: 'Copper', image: 'coin_03_copper', level: 4, cost: 8 },
-  gold: { name: 'Gold', image: 'coin_01_gold', level: 5, cost: 15 },
-  emerald: { name: 'Emerald', image: 'coin_04_emerald', level: 6, cost: 22 },
-  ice: { name: 'Ice', image: 'coin_05_ice', level: 7, cost: 30 },
-  rose: { name: 'Rose', image: 'coin_08_rose', level: 8, cost: 40 },
-  iron: { name: 'Steel', image: 'coin_09_iron', level: 9, cost: 50 },
-  lava: { name: 'Lava', image: 'coin_07_lava', level: 10, cost: 65 },
-  mythic: { name: 'Mythic', image: 'coin_06_mythic', level: 11, cost: 85 },
-  holo: { name: 'Holographic', image: 'coin_10_holo', level: 12, cost: 110 },
+  copper: { name: 'Copper', image: 'coin_03_copper', level: 4, cost: 1 },
+  gold: { name: 'Gold', image: 'coin_01_gold', level: 5, cost: 1 },
+  emerald: { name: 'Emerald', image: 'coin_04_emerald', level: 6, cost: 1 },
+  ice: { name: 'Ice', image: 'coin_05_ice', level: 7, cost: 1 },
+  rose: { name: 'Rose', image: 'coin_08_rose', level: 8, cost: 1 },
+  iron: { name: 'Steel', image: 'coin_09_iron', level: 9, cost: 1 },
+  lava: { name: 'Lava', image: 'coin_07_lava', level: 10, cost: 1 },
+  mythic: { name: 'Mythic', image: 'coin_06_mythic', level: 11, cost: 1 },
+  holo: { name: 'Holographic', image: 'coin_10_holo', level: 12, cost: 1 },
   newyear: { name: 'New Year 2027', image: 'coin_11_newyear', event: true }
 };
 const defaults = () => ({
@@ -57,13 +57,29 @@ function upgradePrice(state, key) {
 const comboWindow = state => 420 + 280 * Math.min(1000,state.levels.rhythm) / (Math.min(1000,state.levels.rhythm) + 8);
 const comboMultiplier = combo => combo >= 60 ? 2 : combo >= 20 ? 1.5 : 1;
 // Alternate rounding within a streak so balances stay integral across batches.
-function tapReward(state, combo, offset=0, now=Date.now()) {
+export function perks498(key){
+ const rank=tiers.indexOf(skins[key]?.tier)+1;
+ return {tap:[0,1,2,3,5,8,15][rank],auto:[0,0,1,2,3,5,10][rank],rush:rank===6?8:rank===5?5:0,myth:rank===6};
+}
+export function advance498(s,now){
+ const p=perks498(s.activeSkin);
+ if(!p.rush||now<(s.rushEnd||0))return;
+ s.charge498=(s.charge498||0)+1;
+ if(s.charge498>=200){s.charge498=0;s.rushEnd=now+p.rush*1000;s.rushKey=s.activeSkin}
+}
+function tapReward(state, combo, offset=0, now=Date.now(),meter=null) {
   const value = (clickPower(state)-bonus42(state))*comboMultiplier(combo)+bonus42(state,offset);
   const earned=value*incomeFactor43(state,now);
-  return combo % 2 ? Math.ceil(earned) : Math.floor(earned);
+  const base=combo%2?Math.ceil(earned):Math.floor(earned);
+  const p=perks498(state.activeSkin);
+  if(!p.tap)return base;
+  const rush=state.rushKey===state.activeSkin&&now<state.rushEnd;
+  const units=base*(100+p.tap)*(rush?2:1)+(meter?.fraction498||0);
+  if(meter)meter.fraction498=units%100;
+  return Math.floor(units/100);
 }
 const heartGuarantee = state => 250;
-const heartChance = state => Math.min(100,30+7*state.levels.magnet)/10000;
+const heartChance = state => Math.min(100,30+7*state.levels.magnet)/10000*(perks498(state.activeSkin).myth?1.1:1);
 const holidayStart = Date.parse('2026-12-31T00:00:00+02:00');
 const holidayEnd = Date.parse('2027-01-01T00:00:00+02:00');
 const holidayPhase = now => now < holidayStart ? 'upcoming' : now < holidayEnd ? 'open' : 'ended';
@@ -71,7 +87,7 @@ export { cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWi
 
 // Новые облики добавляй в нужный список items. Не меняй ключи старых обликов.
 export const chestPrice = 25;
-export const skinRebate497={coinChance:10,coinPrize:1};
+export const skinRebate497={coinChance:55,coinPrize:chestPrice};
 export function chestCoins497(box,roll){
  return roll<box.coinChance?box.coinPrize:0;
 }
@@ -195,7 +211,7 @@ export function roomBounds(key){
 }
 
 export const autoCents=50, offlineLimit48=900;
-export const rate42=s=>s.levels.auto?245+5*Math.min(s.levels.auto,500):0;
+export const rate42=s=>s.levels.auto?(245+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
 export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
  const end=(s.meal42??s.lastSave)+(s.fed42??70)*360000;
  const hungry=Math.max(0,Math.min(sec,Math.floor((now-end)/1000)));

@@ -448,7 +448,7 @@ test('Skin details show every prize and update odds when supply runs out',()=>{
   ctx.about497(key);
   assert.ok(nodes.facts497.innerHTML.includes(rules.skins[key].name));
  }
- for(const key of ['eye','royal'])assert.equal(ctx.chance497(key),'0,5%');
+ for(const key of ['eye','royal'])assert.equal(ctx.chance497(key),'0,225%');
  ctx.odds28({eye:450,royal:450});
  for(const key of ['eye','royal'])assert.equal(ctx.chance497(key),'0%');
 });

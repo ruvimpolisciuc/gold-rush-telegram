@@ -1,4 +1,5 @@
 const phrases={
+"Почта": "Mail", "Возможные скины": "Possible skins", "Подарок в коинах": "Gift in koins", "Подарок": "Gift", "Забрать": "Claim", "Получено": "Claimed", "Отправить всем игрокам?": "Send to all players?", "Отправить всем": "Send to all", "За нажатие": "Per tap", "Каждые 200 нажатий": "Every 200 taps", "Рубины из сундуков": "Chest rubies", "Шанс коина за нажатие": "Koin chance per tap", "Защита серии": "Streak protection", "Коины": "Koins", "Автодобыча": "Auto mining", "Слишком большой баланс.": "Balance too high.",
  "О скине":"Skin details","Получение":"Source","Продажа":"Sell","Бонус к добыче":"Income bonus","В коллекции":"Owned",
 
  "золото":"gold",

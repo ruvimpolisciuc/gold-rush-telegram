@@ -195,7 +195,7 @@ test('both special chests charge once, validate batches and award a piece per dr
   assert.equal(first.state[stock],0);
   assert.equal(first.result.drops.length,8);
   assert.deepEqual(act(kind,open,request).result,first.result);
-  assert.equal(db.prepare('SELECT COUNT(*) n FROM pieces WHERE owner=?').get(kind).n,8);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM pieces WHERE owner=?').get(kind).n,first.result.drops.filter(d=>d.id).length);
  }
 });
 test('rug and chair swaps preserve other decor and owned variants',t=>{
@@ -423,8 +423,10 @@ test('Promo codes grant the specified amount once globally, including across ret
  const {seed,act,restart}=fixture(t),owner='GR-7A65C97213AD45D4';
  seed(owner,defaults());seed('a',{...defaults(),hearts:12});
  assert.throws(()=>act('a','issue471',{amount:700}),/доступа/);
- for(const amount of [undefined,0,-1,2.5,'100'])assert.throws(()=>act(owner,'issue471',{amount}),/целое/);
- const {code}=act(owner,'issue471',{amount:735}).result;
+ assert.throws(()=>act(owner,'issue471',{amount:500}),/доступа/);
+ const issue=amount=>act(owner,'test36',{action:{type:'issue471',requestId:randomUUID(),amount}});
+ for(const amount of [undefined,0,-1,2.5,'100'])assert.throws(()=>issue(amount),/целое/);
+ const {code}=issue(735).result;
  const packet={code:code.toLowerCase(),requestId:randomUUID(),amount:9999};
  assert.equal(act('a','promoRedeem',packet).state.hearts,747);
  restart();
@@ -438,7 +440,7 @@ test('Support is private, staff identity stays server-side, requests and unread 
  const {seed,act,restart}=fixture(t),dev='GR-7A65C97213AD45D4';
  seed(dev,{...defaults(),nickname:'PrivateName'});
  seed('a',{...defaults(),nickname:'Alice'});seed('b',defaults());
- const chat=(id,mode,fields={})=>act(id,'support47',{mode,...fields}).result;
+ const chat=(id,mode,fields={})=>id===dev?act(id,'test36',{action:{type:'support47',requestId:randomUUID(),mode,...fields}}).result:act(id,'support47',{mode,...fields}).result;
  const request={requestId:randomUUID(),body:"Help",staff:1};
  chat('a','send',request);chat('a','send',request);
  assert.throws(()=>chat('a','send',{ask:true}),/Введите сообщение/);
@@ -610,4 +612,72 @@ test('Coin bonuses roll per chest, credit once and persist on retry',async t=>{
   }
   restart();assert.equal(act('bonus').state.hearts,balance);
  }finally{crypto.randomInt=original;syncBuiltinESMExports()}
+});
+
+test('Mail, developer permissions, character limit, gift receipts and presence',t=>{
+ const {act,seed,restart}=fixture(t),dev='GR-7A65C97213AD45D4';
+ for(const id of [dev,'a','b'])seed(id,defaults());
+ const mail=(id,mode,extra={})=>act(id,'support47',{mode,...extra}).result;
+ const action={type:'support47',requestId:randomUUID(),mode:'broadcast',gift:42,body:'News'};
+ for(const id of [dev,'a']){
+   assert.throws(()=>mail(id,'broadcast',action),/доступа/);
+   assert.throws(()=>mail(id,'inbox'),/доступа/);
+ }
+ assert.throws(()=>act('a','test36',{action}),/доступа/);
+ assert.equal(mail('a','badge').online,1);
+ assert.equal(mail('b','badge').online,2);
+ for(let n=0;n<2;n++)act(dev,'test36',{action});
+ assert.equal(mail('a','badge').newsUnread,1);
+ const news=mail('a','news');
+ assert.equal(news.unread,0);
+ assert.equal(news.messages.length,1);
+ assert.ok(!JSON.stringify(news).includes(dev));
+ const {id}=news.messages[0];
+ mail('a','gift',{id});restart();mail('a','gift',{id});
+ assert.equal(act('a').state.hearts,42);
+ assert.equal(act('b').state.hearts,0);
+ assert.equal(mail('b','badge').unread,1);
+ assert.throws(()=>mail('b','send',{body:'я'.repeat(1001)}));
+ for(let n=0;n<5;n++)mail('b','send',{body:'я'.repeat(1000)});
+ assert.throws(()=>mail('b','send',{body:'X'}),/минуту/);
+});
+test('Equipped skin pays fractional tap bonuses and auto income, then doubles taps',async t=>{
+ const {perks498,rate42,skins}=await import('./rules.js');
+ const {seed,act}=fixture(t);
+ const run=key=>{
+  const s=defaults();s.lastSave=100000;s.activeSkin=key;s.ownedSkins[key]=true;
+  seed(key,s);
+  const z=act(key,'tapMinute',{gaps:Array(10).fill(100),tail:0}).state;
+  s.levels.auto=1;
+  return [z.coins*100+z.cents,rate42(s)];
+ };
+ const [base,rate]=run('luck');
+ for(const key of ['legendary','eye','copper','royal']){
+  const p=perks498(key);
+  assert.deepEqual(run(key),[Math.floor(base*(100+p.tap)/100),rate*(100+p.auto)/100]);
+ }
+ assert.equal(skins.copper.cost,1);
+ const s=defaults();s.activeSkin='eye';s.ownedSkins.eye=true;s.charge498=199;
+ seed('rush',s);
+ const r=act('rush','tapMinute',{gaps:[100,100],tail:0}).state;
+ assert.equal(r.rushEnd,107900);
+ assert.equal(r.coins*100+r.cents,Math.floor(base*3*1.15/10));
+});
+test('Mixed boxes award either a full refund or a skin, with the boundary at 55%',async t=>{
+ const {act,seed}=fixture(t);
+ const crypto=(await import('node:crypto')).default;
+ const {syncBuiltinESMExports}=await import('node:module');
+ const orig=crypto.randomInt, rolls=[54,55,54,55];
+ seed('mix',{...defaults(),skinChests:2,royalChests:2});
+ try{
+  crypto.randomInt=(a,b)=>b===26?25:a===100?rolls.shift():b===undefined?0:a;
+  syncBuiltinESMExports();
+  for(const type of ['openSkinChest','openRoyalChest']){
+   const {drops,koins}=act('mix',type,{count:2}).result;
+   assert.deepEqual(drops[0],{koins:25});
+   assert.ok(drops[1].id&&!drops[1].koins);
+   assert.equal(koins,25);
+  }
+  assert.equal(act('mix').state.hearts,50);
+ }finally{crypto.randomInt=orig;syncBuiltinESMExports()}
 });

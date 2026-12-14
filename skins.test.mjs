@@ -11,6 +11,14 @@ test('Distribution, assets and original mythic skin',()=>{
  assert.deepEqual(tiers.map(t=>rolls.filter(r=>r===t).length),[500,250,150,70,25,5]);
  for(const s of Object.values(skins)) assert.ok(existsSync(new URL('./assets/'+s.image+'.png',import.meta.url)));
 });
+import crypto from 'node:crypto';
+import {syncBuiltinESMExports} from 'node:module';
+function forceSkin(t){
+ const original=crypto.randomInt;
+ crypto.randomInt=(...args)=>args.length===1&&args[0]===100?99:original(...args);
+ syncBuiltinESMExports();
+ t.after(()=>{crypto.randomInt=original;syncBuiltinESMExports()});
+}
 function setup(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  const store=createLedger(db,fn=>{db.exec('BEGIN');try{const val=fn();db.exec('COMMIT');return val}catch(e){db.exec('ROLLBACK');throw e}});
@@ -20,6 +28,7 @@ function setup(t){
  return {act,state,save,store};
 }
 test('30 hearts, no direct unlock, one drop per chest and safe retries',t=>{
+ forceSkin(t);
  const {act,state,save}=setup(t);
  state.hearts=24;state.coins=100000;save();
  assert.throws(()=>act('buySkinChest'));
@@ -39,6 +48,7 @@ test('30 hearts, no direct unlock, one drop per chest and safe retries',t=>{
  assert.equal(act('skin',first.result.id).state.activeSkin,first.result.id);
 });
 test('Duplicate drops and removed fixed-price sale',t=>{
+ forceSkin(t);
  const {act,state,save}=setup(t);
  state.skinChests=1;state.extras={};
  for(const tier of tiers) for(const key of Object.keys(tier.items)) {
@@ -131,6 +141,7 @@ test('Equip-only requests never purchase a missing skin, even with enough funds'
 });
 
 test('Royal chest is separate, costs 25 emeralds and awards one exchangeable card per request',async t=>{
+ forceSkin(t);
  const {royalCards}=await import('./rules.js');
  const {store,state,save,act}=setup(t);
  state.hearts=24;state.skinChests=1;save();
