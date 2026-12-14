@@ -1,3 +1,4 @@
+import * as home41 from './home41.js';
 import * as loft40 from './loft40.js';
 import * as studio38 from "./studio38.js";
 import {art,clothesMarkup} from './outfit.js';
@@ -82,7 +83,7 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
  };
  const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true,chairWine:true,rugBlue:true,tree:true,presents:true,flowers:true,books:true,cat:true,globe:true}};
  const source=readFileSync(new URL('./game.js',import.meta.url),'utf8').split('// A single clock drives')[1];
- const env=vm.createContext({...rules,...loft40,...studio38,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
+ const env=vm.createContext({...rules,...home41,...loft40,...studio38,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
  const pieces=[];
  Object.assign(get('pieces33'),{replaceChildren(){pieces.length=0},classList:{toggle(){}},appendChild(node){pieces.push(node)}});
  get('costume').dataset.stamp=JSON.stringify(state.outfit);
@@ -222,5 +223,20 @@ test('4.0 loft coordinates round trip for old and new furniture',()=>{
      assert.ok(pt.x>=b.w*.33&&pt.x<=256-b.w*.33&&pt.y>b.h*.33&&pt.y<=246,k);
      assert.deepEqual(loft40.unproject40(k,b,pt.x,pt.y),{x,y},k);
    }
+ }
+});
+
+test('Bright room cycle and stable arrangement with free mantel slots',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const weather=vm.runInNewContext(src.slice(src.indexOf('function weather37('),src.indexOf('function react37('))+';weather37');
+ assert.ok(weather(3100).sun>0&&weather(3300).sun<0&&weather(3700).sun>0);
+ const keys=['bed38','sofa40_1','tree','hearth','flowers','table40_1'];
+ const plan=list=>home41.plan41(list,rules.furnishings,{flowers:{shelf:0}});
+ const out=plan(keys);
+ assert.deepEqual(out,plan([...keys].reverse()));
+ assert.equal(out.flowers,undefined);
+ assert.equal(Object.keys(out).length,5);
+ for(const a of Object.values(out))for(const b of Object.values(out)){
+  if(a!==b)assert.ok(Math.abs(a.x-b.x)>=a.r+b.r||Math.abs(a.y-b.y)>=(a.y>b.y?a.h:b.h));
  }
 });

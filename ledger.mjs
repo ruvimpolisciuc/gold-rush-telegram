@@ -206,6 +206,12 @@ function applyAction(player, input, now) {
       }
       return {};
     }
+    case 'layout41': {
+      requireThat(typeof input.auto==='boolean','Выбери расстановку.');
+      state.auto41=input.auto;
+      state.manual41={};
+      return {};
+    }
     case 'turn39': {
       requireThat(typeof key==='string'&&Object.hasOwn(furnishings,key)&&roomBounds(key)&&state.decorOn?.[key]&&furnishings[key].group!=='pet38','Выбери установленную мебель.');
       state.turns39??={};
@@ -234,6 +240,7 @@ function applyAction(player, input, now) {
         const frames=key==='view39'?(state.frame||[]).map((id,i)=>state.placement['art:'+id]?.x??(i?224:32)):[x];
         requireThat(frames.every(v=>Math.abs(v-center)>=gap),'Здесь картина. Сдвинь её или окно.');
       }
+      if(state.auto41!==false){state.manual41??={};state.manual41[key]=true}
       state.placement[key]={x,y};
       return {};
     }

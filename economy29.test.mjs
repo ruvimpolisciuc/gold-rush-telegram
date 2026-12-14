@@ -341,3 +341,13 @@ test('4.0: loft purchases, rotations and styles persist with previous room',t=>{
  assert.equal(s.turns39.sofa40_2,1);
  assert.equal(s.wallpaper,'sage');
 });
+
+test('Room layouts retain manual positions across automatic furnishing and restart',t=>{
+ const {seed,act,restart}=fixture(t);
+ seed('flat',{...defaults(),decorOn:{bed38:true},placement:{bed38:{x:68,y:190}}});
+ assert.equal(act('flat','layout41',{auto:false}).state.auto41,false);
+ assert.equal(act('flat','layout41',{auto:true}).state.placement.bed38.x,68);
+ assert.equal(act('flat','moveFurniture',{key:'bed38',x:80,y:182}).state.manual41.bed38,true);
+ restart();
+ assert.equal(act('flat','layout41',{auto:false}).state.placement.bed38.x,80);
+});
