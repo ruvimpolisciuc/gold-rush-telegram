@@ -585,3 +585,29 @@ test('Mythic serials stop independently at 450 even inside a batch, Fiery Sun co
   assert.equal(skins.legendary.limit,undefined);
  }finally{crypto.randomInt=original;syncBuiltinESMExports()}
 });
+
+test('Coin bonuses roll per chest, credit once and persist on retry',async t=>{
+ const {cases,chestCoins497,skinRebate497}=await import('./rules.js');
+ for(const spec of [...Object.values(cases),skinRebate497]){
+  assert.equal(Array.from({length:100},(_,i)=>chestCoins497(spec,i)).reduce((a,b)=>a+b),spec.coinChance*spec.coinPrize);
+ }
+ const {seed,act,restart}=fixture(t);
+ const counts={wood:2,gold:1,myth:1,obsidian:1};
+ seed('bonus',{...defaults(),hearts:13,inventory:counts,skinChests:2,royalChests:2});
+ const crypto=(await import('node:crypto')).default;
+ const {syncBuiltinESMExports}=await import('node:module');
+ const original=crypto.randomInt;
+ try{
+  crypto.randomInt=(a,b)=>b===undefined?0:a;syncBuiltinESMExports();
+  let balance=13;
+  for(const [type,expected] of [['openCases',18],['openSkinChest',2],['openRoyalChest',2]]){
+   const req={counts,count:2,requestId:randomUUID()};
+   const res=act('bonus',type,req);
+   assert.equal(res.result.koins,expected);
+   balance+=expected;
+   assert.equal(res.state.hearts,balance);
+   assert.equal(act('bonus',type,req).state.hearts,balance);
+  }
+  restart();assert.equal(act('bonus').state.hearts,balance);
+ }finally{crypto.randomInt=original;syncBuiltinESMExports()}
+});

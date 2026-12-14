@@ -1,4 +1,6 @@
 const phrases={
+ "О скине":"Skin details","Получение":"Source","Продажа":"Sell","Бонус к добыче":"Income bonus","В коллекции":"Owned",
+
  "золото":"gold",
  "Перетащи для примерки": "Drag to try a spot",
  "Коснись для поворота": "Tap to rotate",

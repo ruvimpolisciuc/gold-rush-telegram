@@ -436,3 +436,19 @@ test('Preview bar sits between room and comfort, catalog stays below the home me
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
  assert.match(html,/id="room31"[^]*id="choice38"[^]*id="life39"[^]*id="studio33"[^]*id="catalog31"/);
 });
+
+test('Skin details show every prize and update odds when supply runs out',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const nodes={};
+ const ctx=vm.createContext({...rules,state:rules.defaults(),extras:()=>0,rubyIcon:'ruby',koinIcon:'coin',$:id=>nodes[id]??={showModal(){}}});
+ vm.runInContext(src.slice(src.indexOf('function extra497('),src.indexOf('function setup() {')),ctx);
+ ctx.odds28({eye:449,royal:449});
+ assert.equal(nodes.treasure497.innerHTML.match(/data-preview497=/g).length,6);
+ for(const key of Object.keys(rules.skins)){
+  ctx.about497(key);
+  assert.ok(nodes.facts497.innerHTML.includes(rules.skins[key].name));
+ }
+ for(const key of ['eye','royal'])assert.equal(ctx.chance497(key),'0,5%');
+ ctx.odds28({eye:450,royal:450});
+ for(const key of ['eye','royal'])assert.equal(ctx.chance497(key),'0%');
+});

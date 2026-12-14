@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -168,7 +168,7 @@ function applyAction(player, input, now) {
     }
     case 'openCases': {
       requireThat(counts && typeof counts === 'object' && !Array.isArray(counts), 'Выбери сундуки.');
-      let total = 0, gems = 0, bonus = 0;
+      let total = 0, gems = 0, bonus = 0, koins=0;
       for (const [kind, quantity] of Object.entries(counts)) {
         requireThat(Object.hasOwn(cases, kind) && Number.isSafeInteger(quantity) && quantity >= 0 &&
           quantity <= state.inventory[kind], 'У тебя нет такого количества сундуков.');
@@ -179,13 +179,15 @@ function applyAction(player, input, now) {
         const { bonusBase, min, max } = cases[kind];
         for (let i = 0; i < quantity; i++) {
           gems += randomInt(min, max + 1);
+          koins+=chestCoins497(cases[kind],randomInt(100));
           if (randomInt(100) < 8) bonus += Math.floor(bonusBase * (.3 + randomInt(10000) / 10000));
         }
         state.inventory[kind] -= quantity;
       }
       state.gems = (Math.round(state.gems*10)+gems*10)/10;
       addCoins(state, bonus*100);
-      return { total, gems, bonus };
+      state.hearts+=koins;
+      return { total, gems, bonus, koins };
     }
     case 'buyRoyalChest':
     case 'buySkinChest': {
@@ -574,6 +576,8 @@ export function createLedger(db, transaction, sandbox=false) {
         requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
         const drops=Array.from({length:n},()=>market.draw(player,now,royal));
         result=n===1?drops[0]:{...drops[0],drops};
+        result.koins=drops.reduce(sum=>sum+chestCoins497(skinRebate497,randomInt(100)),0);
+        player.state.hearts+=result.koins;
       } else if(['exchange35','exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
       } else {

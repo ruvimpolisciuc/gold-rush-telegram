@@ -1,8 +1,8 @@
 const cases = {
-  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, bonusBase: 5, min: 1, max: 3 },
-  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, bonusBase: 15, min: 4, max: 9 },
-  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 490, bonusBase: 50, min: 18, max: 30 },
-  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1550, bonusBase: 150, min: 72, max: 96 }
+  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
+  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
+  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 490, coinChance:25, coinPrize:4, bonusBase: 50, min: 18, max: 30 },
+  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1550, coinChance:35, coinPrize:10, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
   duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить золото и коины за касание.', base:120, scale:1, icon:'icon_1_fist' },
@@ -71,6 +71,10 @@ export { cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWi
 
 // Новые облики добавляй в нужный список items. Не меняй ключи старых обликов.
 export const chestPrice = 25;
+export const skinRebate497={coinChance:10,coinPrize:1};
+export function chestCoins497(box,roll){
+ return roll<box.coinChance?box.coinPrize:0;
+}
 export const renamePrice={hearts:20,gems:35};
 export const tiers = [
   {label:'Обычный', weight:500, color:'#d7cedb', items:{common:'Sunset'}},

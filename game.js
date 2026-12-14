@@ -6,7 +6,7 @@ import {animal38,furniture38,village38} from './studio38.js';
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=491";
-import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta496';
+import {skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta497';
 import {createGameApi} from './online.js?v=beta491';
 let state = defaults();
 let toastTimer;
@@ -841,23 +841,45 @@ async function chestAction(type) {
         $('loot33').innerHTML=lootMarkup33(result.drops);
         $('wear29').hidden=true;
       }
+      if(result.koins)$('rewardText').insertAdjacentHTML('beforeend',extra497(result.koins));
       $('closeModal').focus();
       outcome('openSkinChest',result);
     });
   } catch(error) { report(error); }
   finally { chestBusy.delete(action); render(); }
 }
-function showReward({ total, gems, bonus }) {
+function showReward({ total, gems, bonus, koins }) {
   $('loot33').hidden=true;$('rewardIcon').hidden=false;
   $('wear29').hidden=true;
   $('royalOpen').hidden=true;
   $('modal').classList.remove('reveal26');
   $('rewardIcon').src='assets/ruby.webp';
   $('rewardTitle').textContent='Награда';
-  $('rewardText').innerHTML = 'Открыто: ' + format(total) + ' · +' + format(gems) + ' ' + rubyIcon + (bonus ? ' и +' + format(bonus) + ' ' + goldIcon : '');
+  $('rewardText').innerHTML = 'Открыто: ' + format(total) + ' · +' + format(gems) + ' ' + rubyIcon + (bonus ? ' и +' + format(bonus) + ' ' + goldIcon : '')+extra497(koins);
   $('modal').classList.remove('hidden');
   $('modal').showModal();
   $('closeModal').focus();
+}
+function extra497(n){return n?' · +'+format(n)+' '+koinIcon:''}
+function bonus497(box){return '<span class="bonus497">+'+box.coinPrize+' '+koinIcon+' · '+box.coinChance+'%</span>'}
+function chance497(k){
+ const available=id=>!skins[id].limit||!counts496||counts496[id]<skins[id].limit;
+ if(!available(k))return '0%';
+ const sum=skins[k].card?royalCards.reduce((n,id)=>n+(available(id)?royalWeights[id]:0),0):
+   tiers.reduce((n,t)=>n+(Object.keys(t.items).some(available)?t.weight:0),0);
+ const weight=skins[k].card?royalWeights[k]:skins[k].tier.weight/Object.keys(skins[k].tier.items).filter(available).length;
+ return (100*weight/sum).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+}
+function about497(k){
+ const s=skins[k],box=s.tier&&!s.personal;
+ const source=box?(s.card?'Royal Chest':'Treasure Chest')+' · '+chance497(k):s.event?'31.12.2026':s.personal?'150 '+koinIcon+' + 250 '+rubyIcon:s.cost?'Уровень '+s.level+' · '+s.cost+' '+koinIcon:'Стартовый скин';
+ const row=(label,value)=>'<div><span>'+label+'</span><b>'+value+'</b></div>';
+ $('facts497').innerHTML='<img class="art497" src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><strong style="color:'+(s.tier?.color||'#ffd581')+'">'+(s.tier?.label||(s.event?'Событие':'Базовый'))+'</strong>'+
+ row('Получение',source)+(s.limit?row('Тираж',supply496(k)):'')+
+ row('В коллекции',state.ownedSkins[k]?1+extras(k):0)+
+ row('Продажа',tradable(k)?'Маркет':exchange(k)?exchange(k)+' '+rubyIcon:'—')+
+ row('Бонус к добыче','0%');
+ $('about497').showModal();
 }
 let counts496=null;
 function supply496(key){
@@ -870,6 +892,8 @@ function odds28(counts){
  counts496=counts||null;
  const available=k=>!skins[k].limit||!counts||counts[k]<skins[k].limit;
  const percent=(weight,total)=>(weight*100/total).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+ $('treasure497').innerHTML=tiers.flatMap(t=>Object.keys(t.items).map(k=>'<button type="button" data-preview497="'+k+'" style="color:'+t.color+'"><img src="assets/'+skins[k].image+'.png" alt="">'+skins[k].name+'<b>'+chance497(k)+'</b></button>')).join('');
+ $('treasure497').onclick=e=>{const b=e.target.closest('[data-preview497]');if(b)about497(b.dataset.preview497)};
  const weights=tiers.map(t=>Object.keys(t.items).some(available)?t.weight:0);
  const sum=weights.reduce((a,b)=>a+b,0);
  $('odds').innerHTML=tiers.map((t,i)=>{
@@ -905,7 +929,7 @@ function setup() {
     $('buy-' + key).addEventListener('click', () => buyUpgrade(key));
   }
   for (const [key, entry] of Object.entries(cases)) {
-    const title = `<img class="case-art" src="assets/${entry.image}" alt="" width="512" height="512"><h3>${entry.name.toUpperCase()}</h3><p>${format(entry.min)}–${format(entry.max)} ${rubyIcon} за сундук</p>`;
+    const title = `<img class="case-art" src="assets/${entry.image}" alt="" width="512" height="512"><h3>${entry.name.toUpperCase()}</h3><p>${format(entry.min)}–${format(entry.max)} ${rubyIcon} за сундук</p>${bonus497(entry)}`;
     $('caseStore').insertAdjacentHTML('beforeend', `<article class="case">${title}
       ${range32('buy',key,entry.name)}
       <button id="case-buy-${key}"></button></article>`);
@@ -932,6 +956,9 @@ function setup() {
       button.onclick=()=>chestAction(mode+kind+'Chest');
     }
   }
+  $('workInfo497').onclick=()=>about497(state.activeSkin);
+  $('skinInfo497').onclick=()=>about497(focusSkin);
+  for(const id of ['refund497','royalRefund497'])$(id).innerHTML=bonus497(skinRebate497);
   odds28(null);
   $('openAll').addEventListener('click', () => openCases({ ...state.inventory }));
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
@@ -2682,7 +2709,7 @@ function setup42(){
  $('settings42').onclick=()=>{$('hint44').hidden=true;settings.showModal()};
  for(const b of document.querySelectorAll('[data-close42]'))b.onclick=()=>b.closest('dialog').close();
  const promo=$('promo46'),issue=$('issue46'),claim=$('claim46'),code=$('token46'),notice=$('notice46'),issued=$('issued46');
- for(const id of ['options42','food42','promo46','chat26','chat47']){
+ for(const id of ['about497','options42','food42','promo46','chat26','chat47']){
    const sheet=$(id);
    const outside=e=>{
      const b=sheet.getBoundingClientRect();
