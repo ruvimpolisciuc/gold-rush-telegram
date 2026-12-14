@@ -1783,14 +1783,6 @@ function renderCabin(){
     else slot.classList.add(k,'sample38');
   }
 }
-const poses31=[
-  // seconds, horizontal position, feet, scale, tilt, activity
-  [0,50,81,1,0],[5,50,81,1,0],[8,68,65,.69,0],[13,68,65,.69,0],
-  [16,50,78,.92,0],[18,50,78,.92,0],[21,28,66,.67,0],[22,17,55,.54,-6],
-  [29,17,55,.54,-6],[30,28,66,.67,0],[33,50,81,1,0],[36,50,81,1,0],
-  [38,39,83,.87,84],[48,39,83,.87,84],[50,50,81,1,0],[54,50,81,1,0]
-];
-// Seconds in the cabin cycle reserved for a short gesture between walks.
 // Keyframes are [sideways, lift, angle, width, height, gaze].
 const gestures36={
  nod:[[0,0,0,1,.84],[0,0,0,1,1.03],[0,0,0,1,.91]],
@@ -1803,7 +1795,7 @@ const gestures36={
  float:[[0,4,-3],[1,6,0],[0,5,4],[-1,6,0],[0,4,-3]],
  bow:[[0,0,5,1,.95],[2,0,18,1,.67],[2,0,18,1,.67],[0,0,5]],
  jumpTwice:[[0,0,0,1,.84],[-2,4,-9],[0,0,0,1.08,.8],[2,7,10],[0,0,0,1.1,.84]],
- spin:[[0,2,-15],[0,5,90],[0,6,180],[0,5,270],[0,2,360],[0,0,360,1.1,.9]],
+ spin:[[-2,0,-9,1,.91,-2],[0,3,8,1,1.05,2],[2,2,12],[0,0,-4]],
  sneak:[[-2,0,-6,1,.8,-2],[-4,0,0,1,.75,-3],[-4,1,3,1,.85,3],[0,0,0,1,.82,2]],
  beat:[[0,1,-8,1,.9],[0,2,-8],[0,0,9,1,.88],[0,2,9],[0,0,-8,1,.9],[0,2,-8]],
  balance:[[-3,0,-19],[1,0,5],[-2,0,-13],[2,0,9]],
@@ -1811,7 +1803,7 @@ const gestures36={
  glide:[[-3,2,-4],[-5,2,-8],[0,3,0],[5,2,8],[3,2,4]],
  surprised:[[0,0,0,1,.92],[0,4,0,1.15,1.15],[0,1,0,1.09,1.09],[0,0,0,1,.94]],
  scan:[[0,0,-3,1,.95,-3],[0,0,0,1,.95,0],[0,0,3,1,.95,3],[0,0,0,1,.95,0]],
- twirl:[[0,1,0,.55,1],[0,2,0,.13,1],[0,3,0,-1,1],[0,2,0,.13,1],[0,1,0,.55,1]],
+ twirl:[[0,0,-6,1,.94,-2],[1,2,8,1,1.04,3],[0,0,0]],
  sneeze:[[-1,0,-10,1,1.08],[-2,0,-15,1,1.12],[2,0,17,1.1,.7],[0,0,4,1,.84],[-1,0,-5]],
  pendulum:[[3,1,12],[4,3,17],[0,4,0],[-4,3,-17],[-3,1,-12]],
  windUp:[[0,0,-6],[0,0,-16,1,.92],[0,0,-22,1.1,.8],[1,3,18],[0,0,-7]],
@@ -1826,17 +1818,19 @@ function gesture36(seconds){
  if(i<0)return null;
  const [a,b]=slots[i], [name,frames]=moves36[(cycle*5+i)%moves36.length];
  const u=(t-a)/(b-a)*(frames.length+1),j=Math.floor(u),f=(1-Math.cos(Math.PI*(u-j)))/2;
- const neutral=[0,0,0,1,1,0],end=name==='spin'?[0,0,360,1,1,0]:neutral;
+ const neutral=[0,0,0,1,1,0],end=neutral;
  const left=frames[j-1]||neutral,right=frames[j]||end;
  return [name,...neutral.map((v,k)=>(left[k]??v)*(1-f)+(right[k]??v)*f)];
 }
+let patted492=-Infinity;
 let touch37=-Infinity,fireStart37=-Infinity,fireCycle37='',audio37=null,lastThunder37=-Infinity;
 function setupWeather37(){
  const pet=$('pet31');
  const pat=()=>{
-   touch37=performance.now();chirp44('pat');
+   patted492=touch37=performance.now();chirp44('pat');
    pet.classList.remove('happy37');void pet.offsetWidth;pet.classList.add('happy37');
  };
+ pet.addEventListener('animationend',e=>{if(e.animationName==='pat37')pet.classList.remove('happy37')});
  pet.onclick=pat;
  pet.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pat()}};
  document.addEventListener('pointerdown',()=>{
@@ -1953,51 +1947,25 @@ function drawWorld37(c,rect,l,w,weather,aurora){
  }
 }
 
+let scene492=-100;
 function animateRoom(now){
-  if(roomFrame>=0&&now-roomFrame<(reduceMotion.matches?1000:65))return;
+  if(roomFrame>=0&&now-roomFrame<(reduceMotion.matches?1000:31))return;
   roomFrame=now;
   const seconds=reduceMotion.matches?0:Math.max(0,(now-roomStart)/1000);
   const t=seconds%54;
-  const [action,offset,lift,angle,sx,sy,gaze]=gesture36(seconds)||['idle',0,0,0,1,1,0];
   const pet=$('pet31'),room=$('room31'),c=roomCtx??=$('weather31').getContext('2d');
-  const index=poses31.findIndex(p=>p[0]>t);
-  const a=poses31[index-1],b=poses31[index];
-  const u=(t-a[0])/(b[0]-a[0]), eased=u*u*(3-2*u);
-  const coord=(pose,n)=>{
-    const chair=Object.keys(state.decorOn||{}).find(k=>state.decorOn[k]&&furnishings[k]?.group==='chair');
-    if(pose[0]===22||pose[0]===29){
-      if(!chair)return [0,29,70,.7,0][n];
-      const seat=position33(chair);
-      return [0,seat.x/2.56,(seat.y-25)/2.56,.52,-6][n];
-    }
-    if(pose[0]===38||pose[0]===48){
-      const key=state.coinRug?'coinRug':Object.keys(state.decorOn||{}).find(k=>state.decorOn[k]&&furnishings[k]?.group==='rug');
-      if(key){const rug=position33(key);return [0,rug.x/2.56-10,(rug.y-32)/2.56,.8,84][n]}
-    }
-    return pose[n];
-  };
-  const at=n=>coord(a,n)+(coord(b,n)-coord(a,n))*eased;
   const weather=weather37(typeof serverTime==='function'?serverTime()/1000:seconds);
   const reaction=react37(weather,now,pet);
-  const {run,reach,dx,dy,tap}=reaction;
-  const moving=run||(!reach&&a[1]!==b[1]),rest=!reach&&!tap&&t>=38&&t<48;
-  const hop=moving?Math.abs(Math.sin(t*10))*1.4:Math.sin(t*2)*.36;
-  pet.dataset.gesture=tap?'pat':run?'run-to-hearth':reach?'warm':weather.bolt?'startled':weather.rain?'watch-rain':action;
-  const mix=(v,target)=>v+(target-v)*reach;
-  pet.style.left=(mix(at(1)+offset,dx)+reaction.shake)+'%';
-  pet.style.top=(mix(at(2)-lift,dy)-hop-3*tap)+'%';
-  pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth*.16/36*mix(.3+.7*at(3),.86))+')';
-  pet.dataset.moving=moving?'walk':'idle';pet.dataset.rest=rest?'yes':'no';
-  pet.firstElementChild.style.rotate=(mix(at(4)+angle,reaction.lean)+tap*13)+'deg';
-  pet.firstElementChild.style.scale=(mix(sx,1)+tap*.08)+' '+(mix(sy,1)-tap*.12);
-  pet.querySelectorAll('.eye').forEach(eye=>eye.style.translate=(rest?0:gaze|| (t>8&&t<13?2:Math.round(Math.sin(t*1.5))))+'px');
-  c.clearRect(0,0,256,256);
   const decor={...state.decorOn};
   if(confirm31){
     const group=furnishings[confirm31].group;
     if(group)for(const k of Object.keys(decor))if(furnishings[k]?.group===group)delete decor[k];
     decor[confirm31]=true;
   }
+  life39(now,seconds,weather,pet,room,reaction,decor);
+  if(now-scene492<64&&now>=scene492)return;
+  scene492=now;
+  c.clearRect(0,0,256,256);
   const pixel=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)};
   const light=(x,y,r,col)=>{
     const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');
@@ -2019,7 +1987,6 @@ function animateRoom(now){
     light(x,y,6,'#bcff5680');pixel(x,y,1,1,'#ebff96');
   }
   c.globalCompositeOperation='source-over';
-  if(room.classList)life39(now,seconds,weather,pet,room,reaction,decor);
 }
 
 let planRoom41={};
@@ -2281,6 +2248,79 @@ function sprite38(node,key,box,turn=0){
    node.style.width=width/2.56+'%';node.style.height=height/2.56+'%';
  }
 }
+// Local lengths use the 36px robot grid. Travel uses the 256-unit room.
+function act492(r,pet,{dt,t,now,travel,facing,walking,still,asleep,k,tap,reading,playing,seated,side,shock,shake,gesture,chat}){
+ const {sin,cos,abs,PI,max,min}=Math;
+ const m=r.motion??={phase:0,nextBlink:t+2.4,blink:-10};
+ const blend=(key,goal,hz=10)=>m[key]=still?goal:(m[key]??0)+(goal-(m[key]??0))*(1-Math.exp(-dt*hz));
+ const stride=blend('stride',walking?min(1,r.speed/15):0,16);
+ const dir=facing==='right'?1:facing==='left'?-1:0;
+ const back=facing==='back';
+ const mode=asleep?'sleep':tap?'pat':shock?'shock':walking?'walk':reading?'read':playing?'play':seated?'sit':k;
+ if(m.mode!==mode){m.mode=mode;m.enter=t}
+ const age=t-m.enter;
+ const sit=blend('sit',mode==='sit'?1:0,6);
+ const rest=blend('rest',asleep?1:0,4);
+ const move=mode==='walk', active=!still&&!asleep;
+ const warm=mode==='hearth',food=mode==='meal',dance=mode==='dance'||mode==='spin';
+ const smile=mode==='pat'||dance||playing;
+ const [slide,lift,lean,sx,sy,gaze]=gesture;
+ // Smooth the turn via the nearest rear corner, never through an upside-down roll.
+ let aim=dir*39;
+ if(back)aim=m.yaw<0?-180:180;
+ else if(!move&&!asleep&&!tap)aim=playing?side*24:warm?side*16:mode==='spin'?sin(age*3)*36:gaze*3;
+ if(back&&m.yaw===0&&r.dx<0)aim=-180;
+ if(dir&&abs(m.yaw)>155&&abs(m.yaw)<205&&m.yaw*dir<0)m.yaw+=360*dir;
+ const yaw=blend('yaw',still?0:aim,9);
+ const size=.52+r.y*.00065;
+ if(walking)m.phase+=PI*travel/(9*size);
+ const phase=m.phase,step=sin(phase)*stride,pass=cos(phase)*stride;
+ const breath=still?0:sin(t*(asleep?1.65:2.65));
+ const bite=food?(1-cos(age*4.85))/2:0;
+ const page=reading?Math.pow(max(0,sin(age*2.1)),6):0;
+ const petJoy=playing?max(0,sin(age*4.1)):0;
+ const spring=dance?sin(age*5):0;
+ const air=active?max(0,lift*.56+petJoy*2+spring*2+tap*3.6):0;
+ const bounce=abs(pass)*1.15;
+ const bend=blend('bend',lean*.48+dir*stride*5+step*2+spring*9+tap*8+(reading?3-page*6:warm?side*4:mode==='bow'?sin(age*2)*9:0),14);
+ const roll=still?0:bend-42*rest;
+ const pitch=blend('pitch',reading?10:food?bite*9:mode==='stars'?-9:mode==='bow'?12:playing?5:0);
+ const squash=blend('squash',max(-.13,min(.1,(sy-1)*.55))+.014*breath+.035*abs(pass)-.055*tap-.035*bite-.08*sit,18);
+ const stretch=blend('stretch',max(-.06,min(.065,(sx-1)*.3))-.5*squash);
+ const follow=blend('follow',roll,5);
+ const drift=blend('drift',slide*.45);
+ pet.style.left=r.x/2.56+'%';pet.style.top=r.y/2.56+'%';
+ pet.dataset.motion=mode;
+ const body=pet.firstElementChild;
+ body.style.transform='perspective(160px) translate3d('+(drift+(shake||0))+'px,'+(sit*4-air-bounce+rest*3)+'px,0) rotateZ('+roll+'deg) rotateY('+yaw+'deg) rotateX('+(-6+pitch)+'deg) scale('+(1+stretch)+','+(1+squash)+')';
+ const set=(name,v,unit='px')=>pet.style.setProperty('--'+name,v.toFixed(3)+unit);
+ set('shade',1-air*.06,'');
+ set('spring',(follow-roll)*1.55-7*step+breath*2,'deg');
+ set('trail',(follow-roll)*.7+dir*stride*9+step*3,'deg');
+ if(t>=m.nextBlink){m.blink=t;m.nextBlink=t+2.7+1.65*(1+sin(t*17))}
+ const close=active?max(0,1-abs(t-m.blink-.085)/.085):0;
+ const look=dir?dir*1.7:playing||warm?side*1.7:reading?sin(age*2.1)*1.8:gaze||sin(Math.floor(t/2.8)*7)*1.35;
+ set('pupil',blend('pupil',still||asleep||tap?0:look,25));
+ set('down',blend('down',food||reading||playing?1.35:mode==='stars'||mode==='view39'?-1:0));
+ set('lid',asleep?.2:max(.12,(1-close)*(shock?1.3:smile?.74:1)),'');
+ set('talk',active?(chat?abs(sin(t*14)):bite):0,'');
+ pet.dataset.expression=asleep?'sleep':shock?'shock':smile?'joy':mode==='hungry'?'hungry':'calm';
+ // Boots cycle in depth on the support phase and lift only on the return.
+ for(const sign of [-1,1]){
+  const key=sign<0?'l':'r',swing=step*sign;
+  const raise=max(0,pass*sign)*3.25;
+  set(key+'Foot',-raise+bounce+sign*roll*-.14*(1-rest)-sit*2);
+  set(key+'Depth',swing*6+sit*6-4);
+  set(key+'Toe',-swing*13-sit*24,'deg');
+  const wave=mode==='pat'&&sign>0?tap*(21+3*sin(age*26)):0;
+  const reach=reading?5+(sign>0?page*4:0):food?4+bite*7:warm?5+sin(t*6+sign):playing&&sign===side?7+petJoy*5:dance?7+sign*spring*6:mode==='stars'?15:mode==='hungry'?4:0;
+  set(key+'Hand',blend(key+'hand',-wave-reach+sign*step*2.8+breath*.6,18));
+  set(key+'Grip',blend(key+'grip',reading||food||warm||mode==='hungry'?-sign*10:wave||dance?sign*3:0,15));
+  set(key+'Palm',blend(key+'palm',reading||food||warm?5:-4-swing*6,16));
+ }
+ set('page',page*9-3,'deg');set('bite',bite*10);
+}
+
 let routine39,target44;
 function life39(now,t,w,pet,room,reaction,d){
  const active=Object.keys(d).filter(k=>d[k]&&roomBounds(k));
@@ -2305,7 +2345,7 @@ function life39(now,t,w,pet,room,reaction,d){
  if(rank>=3)tasks.splice(4,0,'stars');
  if(rank>=4)tasks.splice(5,0,'bow');
  if(rank>=5)tasks.splice(6,0,'spin');
- const sleep=night&&bed&&w.time%3600>=3300&&w.time%3600<3330&&now-touch37>30000;
+ const sleep=now>=eating42&&night&&bed&&w.time%3600>=3300&&w.time%3600<3330&&now-touch37>30000;
  if(!sleep)r.darkAt=null;
  else if(!r.darkAt&&(!d.lamp38||age>6||Math.hypot(r.x-visual40('lamp38',position33('lamp38')).x,r.y-visual40('lamp38',position33('lamp38')).y)<42))r.darkAt=now+850;
  const change=sleep&&r.darkAt&&now>=r.darkAt;
@@ -2327,7 +2367,11 @@ function life39(now,t,w,pet,room,reaction,d){
  let x=target.x,y=target.y;
  if(k==='meal'){x=r.x;y=r.y}
  if(k==='idle'){x=68+((cycle*37)%120);y=154+((cycle*23)%58)}
- if(k===companion)x+=x>128?-24:24;
+ if(k===companion){
+   if(r.petKey!==k){r.petKey=k;r.petSide=x>128?-1:1}
+   x+=24*r.petSide;
+   if(r.nearPet&&Math.hypot(x-r.x,y-r.y)<10){x=r.x;y=r.y}
+ }
  else if(group(k)==='chair')y-=15;
  else if(k==='bed38'){y-=20;x+=2}
  else if(k==='coinRug'||group(k)==='rug')y-=16;
@@ -2335,17 +2379,28 @@ function life39(now,t,w,pet,room,reaction,d){
  else if(['sofa','bench','pouf'].includes(furnishings[k]?.kind))y-=10;
  else if(active.includes(k)){x+=x>128?-20:20;y+=6}
  x=Math.max(22,Math.min(234,x));y=Math.max(78+Math.abs(x-128)*.38,Math.min(240-Math.max(0,Math.abs(x-128)-50)*.64,y));
+ if(now-patted492<880){x=r.x;y=r.y}
+ // Turn toward a new destination before pushing off.
+ if(r.destination!==k){
+   r.destination=k;r.pushAt=now+(running?100:230);r.speed=0;
+ }
+ r.dx=x-r.x;
  const distance=Math.hypot(x-r.x,y-r.y);
- r.speed=Math.min((r.speed||0)+dt*60,running?48:22,Math.sqrt(distance*110));
+ r.speed=now<r.pushAt?0:Math.min(r.speed+dt*60,running?44:20,Math.sqrt(distance*110));
  const step=still?1:Math.min(1,dt*r.speed/Math.max(.1,distance));
  r.x+=(x-r.x)*step;r.y+=(y-r.y)*step;
- const walking=!still&&distance>2,asleep=change&&!walking&&now-r.darkAt>1000;
+ const walking=!still&&distance>.45,asleep=change&&!walking&&now-r.darkAt>1000;
  const fun=!walking&&!sleep&&!still,reading=fun&&(k==='books'||k==='shelf38');
- const playing=!walking&&!sleep&&k===companion;
- const tap=reaction.tap;
- const facing=tap||!walking?'front':Math.abs(y-r.y)>Math.abs(x-r.x)?(y<r.y?'back':'front'):x<r.x?'left':'right';
+ const playing=!walking&&!sleep&&!still&&k===companion;
+ r.nearPet=playing;if(k!==companion)r.petKey=null;
+ const tap=now-patted492<670?reaction.tap:0;
+ const dy=y-r.y;
+ const vertical=Math.abs(dy)>Math.abs(r.dx)*(r.vertical ? .87 : 1.13);
+ if(walking)r.vertical=vertical;
+ const facing=tap||!walking?'front':vertical?(dy<0?'back':'front'):r.dx<0?'left':'right';
  pet.dataset.facing=facing;
- const [slide,up,tilt,sx42,sy42,look]=step42(r,now,fun&&!tap&&!reading&&k!=='meal'&&!['bed38','sofa','chair','pouf','bench'].includes(furnishings[k]?.kind||group(k)||k));
+ const seated=group(k)==='chair'||['sofa','bench','pouf'].includes(furnishings[k]?.kind)||k==='bed38';
+ const gesture=step42(r,now,fun&&!tap&&!reading&&!seated&&!playing&&['idle','view39','dance','stars'].includes(k));
  if(!walking&&!sleep&&r.said!==cycle&&now>=eating42){
    r.said=cycle;
    if(playing&&typeof document!=='undefined')chirp44('go');
@@ -2357,19 +2412,12 @@ function life39(now,t,w,pet,room,reaction,d){
   bubble.style.left=Math.max(32,Math.min(68,r.x/2.56))+'%';
   bubble.style.top=Math.max(25,(r.y-37)/2.56)+'%';
  }
- pet.querySelectorAll('.eye').forEach(eye=>eye.style.translate=(playing?Math.sign(target.x-r.x)*2:look)+'px');
- const pose=gesture36(t)||['idle',0,0,0,1,1,0];
- const bob=still||asleep?0:walking?Math.abs(Math.sin(t*10))*1.6:playing||k==='dance'?Math.abs(Math.sin(t*5))*5:Math.sin(t*2)*.55;
- pet.style.left=(r.x+slide)/2.56+'%';pet.style.top=(r.y-bob-6*tap-up)/2.56+'%';
  pet.style.transform='translate(-50%,-100%) scale('+(room.clientWidth/256*(.52+r.y*.00065))+')';
  pet.dataset.rest=asleep?'yes':'no';pet.dataset.moving=walking?'walk':'idle';
  pet.dataset.pj=change?'yes':'no';
- const body=pet.firstElementChild;
- body.style.rotate=((asleep?-48:fun&&k==='bow'?20*Math.abs(Math.sin(t*2)):fun&&(k==='dance'||k==='spin')?Math.sin(t*6)*10:walking?Math.sign(x-r.x)*4:reading?5:k==='idle'?Math.max(-10,Math.min(10,pose[3])):0)+tap*12+tilt)+'deg';
- body.style.scale=(sx42+.08*tap)+' '+(sy42-.12*tap);
- body.style.transform='perspective(140px) rotateY('+ (walking&&!tap?({front:0,back:180,left:-42,right:42})[facing]:fun&&k==='spin'?Math.sin(t*4)*15:asleep?0:still?0:Math.sin(t*1.35)*5)+'deg) rotateX(-7deg)';
+ act492(r,pet,{dt,t,now,travel:distance*step,facing,walking,still,asleep,k,tap,reading,playing,seated,side:target.x>=r.x?1:-1,shock:w.bolt&&!still,shake:reaction.shake,gesture,chat:!bubble.hidden});
  if(sleep)action=asleep?'Спит':change?'В пижаме · пора спать':'Выключает свет';
- if(playing)pet.style.setProperty('--play39',target.x>x?'34px':'-34px');
+ if(playing)pet.style.setProperty('--play39',Math.max(-48,Math.min(48,(target.x-r.x)/(.52+r.y*.00065)))+'px');
  const status=tap?'Рад тебе':running&&walking?'Бегу!':playing?'Болтает с питомцем':action;
  if(mood.textContent!==status)mood.textContent=status;
  room.classList.toggle('dim39',!!change);
@@ -2377,7 +2425,7 @@ function life39(now,t,w,pet,room,reaction,d){
  const node=room.querySelector('[data-piece="'+k+'"]');
  if(r.focus!==node){r.focus?.classList.remove('using39');r.focus=node}
  node?.classList.toggle('using39',fun);
- const prop=reading?'book':playing?'ball':fun&&k==='meal'?'apple':fun&&(k==='flowers'||furnishings[k]?.section==='garden')?'drops':fun&&['stars','tree','presents','gems','globe'].includes(k)?'star':'';
+ const prop=tap?'':reading?'book':playing?'ball':fun&&k==='meal'?'snack':fun&&(k==='flowers'||furnishings[k]?.section==='garden')?'drops':fun&&['stars','tree','presents','gems','globe'].includes(k)?'star':'';
  pet.dataset.prop=prop;
 }
 
@@ -2571,7 +2619,7 @@ function setup42(){
      food.close();
      const before=state.meal42;
      await roomAction33({type:'feed42',key,force,price:cost});
-     if(state.meal42!==before){eating42=performance.now()+5200;touch37=performance.now();say42('fed',performance.now());chirp44('fed')}
+     if(state.meal42!==before){$('snack492').innerHTML=dish43(key);eating42=performance.now()+5200;touch37=performance.now();say42('fed',performance.now());chirp44('fed')}
    };
    $('dishes42').appendChild(b);
  }
@@ -2667,9 +2715,9 @@ function step42(r,now,enabled){
  }
  const elapsed=now-r.begin42;
  if(elapsed>3800)return neutral;
- const [name,frames]=r.sequence[elapsed<1900?0:1];
+ const [,frames]=r.sequence[elapsed<1900?0:1];
  const u=elapsed%1900/1900*(frames.length+1),i=Math.floor(u),f=(1-Math.cos(Math.PI*(u-i)))/2;
- const a=frames[i-1]||neutral,b=frames[i]||(name==='spin'?[0,0,360,1,1,0]:neutral);
+ const a=frames[i-1]||neutral,b=frames[i]||neutral;
  return neutral.map((v,j)=>(a[j]??v)*(1-f)+(b[j]??v)*f);
 }
 

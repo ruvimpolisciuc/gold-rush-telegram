@@ -96,14 +96,18 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
  assert.match(pieces.find(p=>p.dataset.piece==='tree').innerHTML,/fir33.webp/);
  assert.ok(pieces.some(p=>p.dataset.piece==='chairWine'));
  const pet=get('pet31');
+ get('room31').classList={toggle(){}};
+ pet.style.setProperty=(key,value)=>{pet.style[key]=value};
  for(const width of [300,355,440]){
    get('room31').clientWidth=width;
    vm.runInContext('roomFrame=-100',env);
    for(const time of [0,9000,24000,40000,54000]){
      vm.runInContext('animateRoom('+time+')',env);
      assert.ok(!pet.style.transform.includes('NaN'));
-     assert.equal(pet.dataset.rest,time===40000?'yes':'no');
-     assert.ok(parseFloat(pet.style.left)>=16&&parseFloat(pet.style.left)<=69);
+     assert.equal(pet.dataset.rest,'no');
+     assert.ok(pet.dataset.motion);
+     assert.doesNotMatch(pet.firstElementChild.style.transform,/NaN|undefined/);
+     assert.ok(parseFloat(pet.style.left)>=8&&parseFloat(pet.style.left)<=92);
    }
  }
 });
@@ -322,4 +326,54 @@ test('Balance icon follows equipped skins and respects reduced motion',()=>{
   assert.equal(icon.src,'assets/'+(!matches&&skin.glint||skin.image+'.png'));
   readFileSync(new URL(icon.src,import.meta.url));
  }
+});
+
+function animation492(){
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const act=vm.runInNewContext(src.slice(src.indexOf('function act492'),src.indexOf('let routine39'))+';act492');
+ const vars={},pet={style:{setProperty:(k,v)=>{vars[k]=parseFloat(v)}},dataset:{},firstElementChild:{style:{}}};
+ const r={x:128,y:180,speed:20};
+ let t=0;
+ function frames(n,options={}){
+  for(let i=0;i<n;i++){
+   t+=1/30;
+   act(r,pet,{dt:1/30,t,travel:0,facing:'front',k:'idle',tap:0,side:1,gesture:[0,0,0,1,1,0],...options});
+   assert.ok(Object.values(vars).every(Number.isFinite));
+   assert.doesNotMatch(pet.firstElementChild.style.transform,/NaN|undefined|Infinity/);
+  }
+ }
+ return {r,vars,pet,frames}
+}
+test('IIWII plants alternating feet by distance, turns and settles after walking',()=>{
+ const {r,frames,vars}=animation492();
+ frames(15,{walking:true,facing:'left',travel:.7});
+ assert.ok(r.motion.yaw< -35);
+ assert.ok(Math.abs(vars['--lDepth']-vars['--rDepth'])>1);
+ const phase=r.motion.phase;
+ frames(30,{walking:true,facing:'back'});
+ assert.equal(r.motion.phase,phase);
+ assert.ok(r.motion.yaw< -175);
+ frames(30,{walking:true,facing:'right'});
+ assert.ok(Math.abs(r.motion.yaw-39)<.1);
+ frames(60);
+ assert.ok(Math.abs(r.motion.yaw)<.01);
+ assert.equal(vars['--lDepth'],vars['--rDepth']);
+});
+test('IIWII waves, reads, eats, plays and sleeps with separate facial poses',()=>{
+ const {frames,vars,pet}=animation492();
+ frames(12,{tap:1});assert.equal(pet.dataset.expression,'joy');
+ assert.ok(vars['--rHand']< -14);
+ frames(40,{reading:true,k:'books'});assert.ok(vars['--down']>1);
+ assert.ok(vars['--lGrip']>9&&vars['--rGrip']< -9);
+ frames(20,{k:'meal'});assert.ok(vars['--bite']>9);
+ frames(30,{playing:true,k:'cat',side:-1});assert.ok(vars['--pupil']< -1);
+ frames(60,{asleep:true,k:'bed38'});assert.equal(pet.dataset.expression,'sleep');
+ assert.ok(vars['--lid']<.3);
+ frames(40,{shock:true});assert.equal(pet.dataset.expression,'shock');
+});
+test('IIWII stays still with reduced motion',()=>{
+ const {frames,pet,vars}=animation492();
+ frames(1,{still:true});
+ const first=JSON.stringify([pet.firstElementChild.style,vars]);
+ frames(160,{still:true});assert.equal(JSON.stringify([pet.firstElementChild.style,vars]),first);
 });

@@ -799,11 +799,10 @@ dialog #toast.show{display:block}
 #pet31:after{pointer-events:none}
 #pet31[data-prop]:not([data-prop=""]):not(.happy37):after{content:"";position:absolute;z-index:7;left:12px;top:22px;width:12px;height:12px}
 #pet31[data-prop=book]:after{background:linear-gradient(90deg,#ffe2aa 45%,#a05334 45% 55%,#fff4d2 55%);border:2px solid #a43336;scale:1.6 1;rotate:5deg}
-#pet31[data-prop=apple]:after{background:#ed494d;border-radius:35%;box-shadow:inset 2px 2px #ff9973,1px 2px #87234b;animation:bite39 2s steps(5) infinite}
 #pet31[data-prop=ball]:after{background:radial-gradient(circle at 36% 30%,#ffefa3,#f79132 50%,#a53b39);border-radius:50%;animation:ball39 1.4s ease-in-out infinite alternate}
 #pet31[data-prop=drops]:after{background:#66cbff;clip-path:polygon(45% 0,75% 70%,50% 100%,25% 70%);animation:drop39 1s infinite}
 #pet31[data-prop=star]:after{background:#ffe578;clip-path:polygon(50% 0,63% 38%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,37% 38%);animation:bite39 2s infinite}
-@keyframes ball39{50%{translate:15px -18px}100%{translate:var(--play39,34px) 0}}
+@keyframes ball39{50%{translate:calc(var(--play39,34px) * .5) -18px}100%{translate:var(--play39,34px) 0}}
 @keyframes bite39{50%{translate:0 -8px;scale:.8}}
 @keyframes drop39{to{translate:17px 11px;opacity:0}}
 #pieces33:not(.editing33) .using39{filter:drop-shadow(0 0 5px #ffe493bb)}
@@ -918,7 +917,7 @@ html[lang=en] .legend32:before{content:'Legendary'}
 .focus44{outline:3px solid #ffd46f!important;outline-offset:2px;box-shadow:0 0 16px #ffb13a99!important}
 
 .wood450{--plank:#fffaf1}.wood451{--plank:#ecdbbb}.wood452{--plank:#9dc9bf}.wood453{--plank:#c78f99}.wood454{--plank:#62748e}.wood455{--plank:#683c40}.wood456{--plank:#28223e}.wood457{--plank:#14141d}
-#pet31:not([data-facing=back]) .back42{display:none}
+
 #chat26 .menu31{margin:10px 0}
 #dressing.colors45>:not(.tryOn),#dressing.colors45 .tryOn>:not(#dummy){display:none}
 #dressing.colors45 .tryOn{display:grid;grid-template-columns:1fr;min-height:110px}
@@ -959,3 +958,38 @@ html[lang=en] .legend32:before{content:'Legendary'}
 #options42 .close48{position:absolute;right:6px;top:6px;width:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;color:#ffdc95;font:26px/1 sans-serif}
 #options42 h2{padding-right:32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
 #options42 h2 small{font-size:12px}
+
+/* IIWII • articulated cabin character */
+#pet31 .robotBody{transition:none;transform-origin:50% 79% -6px}
+#pet31:before{scale:var(--shade,1);opacity:var(--shade,1)}
+
+#pet31 .eye{animation:none;translate:var(--pupil,0px) var(--down,0px);scale:1 var(--lid,1);box-shadow:0 0 3px #f5dafb55}
+#pet31 .mouth{height:calc(2px + 2px * var(--talk,0));border-radius:0 0 2px 2px}
+#pet31[data-expression=joy] .eye{width:6px;clip-path:polygon(0 100%,0 34%,28% 34%,28% 0,72% 0,72% 34%,100% 34%,100% 100%,70% 100%,70% 56%,30% 56%,30% 100%)}
+#pet31[data-expression=joy] .mouth{height:3px;clip-path:polygon(0 0,25% 0,25% 40%,75% 40%,75% 0,100% 0,100% 65%,75% 65%,75% 100%,25% 100%,25% 65%,0 65%)}
+#pet31[data-expression=hungry] .eye:first-child{rotate:20deg}
+#pet31[data-expression=hungry] .eye+.eye{rotate:-20deg}
+#pet31[data-expression=shock] .mouth{height:4px;width:4px}
+#pet31[data-rest=yes] .eye{height:5px;width:6px}
+#pet31:not([data-pj=yes]) .antenna{rotate:var(--spring,0deg);transform-origin:50% 100%;margin-left:-2px}
+#pet31 #cape46 .layer3{rotate:var(--trail,0deg);transform-origin:50% 41%}
+#pet31 .boot{animation:none!important;transform:translate3d(0,var(--lFoot),var(--lDepth)) rotateX(var(--lToe));border-bottom-color:var(--edge31);box-shadow:inset 0 -2px #3e245955,0 -3px #4c3568,0 1px #321941}
+#pet31 .boot+.boot{transform:translate3d(0,var(--rFoot),var(--rDepth)) rotateX(var(--rToe))}
+#pet31 .hand492{position:absolute;left:-5px;top:18px;width:7px;height:9px;background:var(--body31,#956bbd);border:1px solid #352042;border-radius:2px;box-shadow:inset 0 2px var(--edge31,#dfbdff),inset 0 -2px #34244455;transform:translate3d(var(--lGrip),var(--lHand),var(--lPalm))}
+#pet31 .hand492+.hand492{left:34px;transform:translate3d(var(--rGrip),var(--rHand),var(--rPalm))}
+#pet31[data-pj=yes] .hand492{background:#8b97dc}
+#pet31[data-prop=book]:after{rotate:var(--page);top:21px}
+#pet31[data-prop=book]:before{opacity:.85}
+#pet31[data-prop=ball]:after{top:19px;width:9px;height:9px}
+@media(prefers-reduced-motion:no-preference){
+ #companion[data-moving=walk] .robotBody{animation:workStep492 .36s ease-in-out infinite!important}
+ #companion[data-moving=walk] .boot{animation:workBoot492 .72s ease-in-out infinite}
+ #companion[data-moving=walk] .boot+.boot{animation-delay:-.36s}
+ #companion[data-moving=walk] .antenna{animation:workAerial492 .36s ease-in-out infinite alternate;transform-origin:bottom}
+}
+@keyframes workStep492{0%,100%{translate:0 0}50%{translate:0 -1.4px}}
+@keyframes workBoot492{0%,100%{translate:0 0}25%{translate:0 -2px}75%{translate:0 1.4px}}
+@keyframes workAerial492{from{rotate:-10deg}to{rotate:10deg}}
+#snack492{display:none;position:absolute;left:12px;top:21px;width:12px;height:12px;transform:translate3d(0,calc(-1 * var(--bite)),7px);z-index:6}
+#snack492 svg{display:block;width:100%;height:100%}
+#pet31[data-prop=snack] #snack492{display:block}
