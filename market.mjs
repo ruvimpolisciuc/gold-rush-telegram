@@ -95,7 +95,7 @@ export function createMarket(db,check,load,write,unlimited){
   }
   function adjust(s,delta){
     const sum=BigInt(s.coins)*100n+BigInt(s.cents||0)+BigInt(delta);
-    check(sum>=0n,'У покупателя недостаточно монет.');
+    check(sum>=0n,'У покупателя недостаточно золота.');
     check(sum/100n<=BigInt(Number.MAX_SAFE_INTEGER),'Превышен допустимый баланс.');
     s.coins=Number(sum/100n);s.cents=Number(sum%100n);
   }
@@ -179,7 +179,7 @@ export function createMarket(db,check,load,write,unlimited){
       return {gems,count};
     }
     if(i.type==='list'){
-      check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 0,10 монеты.');
+      check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 0,10 золота.');
       const item=get('SELECT * FROM pieces WHERE id=? AND owner=?',i.piece,me);
       check(item&&tradable(item.skin)&&!get('SELECT id FROM lots WHERE piece=?',i.piece),'Экземпляр недоступен.');
       run('INSERT INTO lots(piece,seller,price,created) VALUES(?,?,?,?)',item.id,me,i.price,now);
@@ -201,7 +201,7 @@ export function createMarket(db,check,load,write,unlimited){
     }
     if(i.type==='bid'){
       check(!own&&valid(i.price)&&i.price<lot.price,'Предложи от 0,10 до цены лота, не включая её.');
-      check(unlimited(p)||BigInt(s.coins)*100n+BigInt(s.cents)>=BigInt(i.price),'Недостаточно монет.');
+      check(unlimited(p)||BigInt(s.coins)*100n+BigInt(s.cents)>=BigInt(i.price),'Недостаточно золота.');
       check(!get('SELECT id FROM bids WHERE buyer=? AND lot=?',me,lot.id),'Сначала отзови старое предложение.');
       run('INSERT INTO bids(lot,buyer,amount) VALUES(?,?,?)',lot.id,me,i.price);
       const seller=load(lot.seller);note(seller,now,'За '+name+' предлагают '+money(i.price)+'. Открой «Мои сделки» → «Предложения».');write(seller);

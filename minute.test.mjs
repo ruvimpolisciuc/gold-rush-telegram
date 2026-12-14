@@ -211,15 +211,20 @@ test('3.9.1: tree mirror stays inside anchored wrapper, fire clipped to hearth',
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  const calls=[];
  const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||((...args)=>calls.push([k,...args]))});
- const env=vm.createContext({reduceMotion:{matches:false}});
+ const env=vm.createContext({...rules,...home41,reduceMotion:{matches:false}});
  vm.runInContext(src.slice(src.indexOf('function flame391('),src.indexOf('// 4.2 — care')),env);
- const canvas={getContext:()=>ctx};
+ const canvas={width:184,height:211,dataset:{turn:"0"},getContext:()=>ctx};
  env.flame391(canvas,0,false);
- assert.deepEqual(calls,[['clearRect',0,0,76,80]]);
+ assert.deepEqual(calls,[['clearRect',0,0,184,211]]);
  env.flame391(canvas,1,true);
  const clip=calls.findIndex(c=>c[0]==='clip');
  assert.ok(clip>0&&clip<calls.findIndex(c=>c[0]==='fillRect'));
  assert.equal(calls.at(-1)[0],'restore');
+ assert.deepEqual(calls.find(c=>c[0]==='transform'),['transform',.5,.19,0,.55,0,0]);
+ assert.equal(calls.find(c=>c[0]==='translate')[1],17);
+ calls.length=0;canvas.dataset.turn='1';env.flame391(canvas,2,true);
+ assert.deepEqual(calls.find(c=>c[0]==='transform'),['transform',-.5,.19,0,.55,0,0]);
+ assert.equal(calls.find(c=>c[0]==='translate')[1],29);
  assert.ok(src.includes("flame.className='fire391';node.appendChild(flame)"));
 });
 
@@ -319,8 +324,8 @@ test('4.4 English catalog, static interface, tutorial and server messages',async
   assert.equal(english44(text).match(/[А-Яа-яЁё]+/g),null,file);
  }
  assert.equal(english44('Комната сохранена'),'Room saved');
- assert.equal(english44('Купить за 30 изумрудов'),'Buy for 30 emeralds');
- assert.equal(english44('Недостаточно монет.'),'Not enough coins.');
+ assert.equal(english44('Купить за 30 коинов'),'Buy for 30 coins');
+ assert.equal(english44('Недостаточно золота.'),'Not enough gold.');
 });
 
 test('Balance icon follows equipped skins and respects reduced motion',()=>{

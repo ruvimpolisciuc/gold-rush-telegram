@@ -70,10 +70,10 @@ test('Two-finger entitlement, one charge, doubled drop and normal XP',t=>{
 });
 test('Client surfaces an insufficient funds error and refuses obsolete snapshots',async t=>{
  const api=createGameApi('test');
- t.mock.method(globalThis,'fetch',async()=>Response.json({error:'Недостаточно монет.'},{status:400}));
+ t.mock.method(globalThis,'fetch',async()=>Response.json({error:'Недостаточно золота.'},{status:400}));
  globalThis.window={location:{origin:'http://localhost'}};
  t.after(()=>delete globalThis.window);
- await assert.rejects(api({type:'buyCases'}),/Недостаточно монет/);
+ await assert.rejects(api({type:'buyCases'}),/Недостаточно золота/);
  globalThis.fetch.mock.mockImplementation(async()=>Response.json({state:{}}));
  await assert.rejects(api({type:'sync'}),/Обновление сервера/);
 });
@@ -377,7 +377,7 @@ test('4.2 feeding debits once and caps hunger',t=>{
  assert.throws(()=>act('feed','feed42',{key:'apple',price:10,force:true}),/Цена/);
  assert.equal(act('feed','feed42',{key:'apple',price:300,force:true}).state.coins,5);
  seed('empty',{...defaults(),lastSave:100000,coins:0});
- assert.throws(()=>act('empty','feed42',{key:'pie',price:1200}),/монет/);
+ assert.throws(()=>act('empty','feed42',{key:'pie',price:1200}),/золота/);
 });
 test('4.2 shelf slots are scoped to the host and survive a move',t=>{
  const {seed,act}=fixture(t);

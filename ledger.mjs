@@ -118,7 +118,7 @@ function applyAction(player, input, now) {
       requireThat(input.previous===(state.nickname || '') && (!paid || input.confirm===true),
         'Проверь имя и подтверди смену ещё раз.',409);
       if(paid){
-        requireThat(free || (state.hearts>=renamePrice.hearts && state.gems>=renamePrice.gems), 'Нужно 20 изумрудов и 35 рубинов.');
+        requireThat(free || (state.hearts>=renamePrice.hearts && state.gems>=renamePrice.gems), 'Нужно 20 коинов и 35 рубинов.');
         if(!free) state.hearts-=renamePrice.hearts;
         if(!free) state.gems=Math.round((state.gems-renamePrice.gems)*10)/10;
       }
@@ -133,7 +133,7 @@ function applyAction(player, input, now) {
       const [,cost,gain]=food42[key],before=fullness42(state,now);
       requireThat(input.price===cost,'Цена изменилась. Обнови игру.');
       requireThat(before<100||input.force===true,'Я уже сыт!');
-      requireThat(free||state.coins>=cost,'Недостаточно монет.');
+      requireThat(free||state.coins>=cost,'Недостаточно золота.');
       if(!free)state.coins-=cost;
       state.meals44=(state.meals44||0)+1;state.meal42=now;state.fed42=Math.min(100,before+gain);
       return {fullness:state.fed42};
@@ -144,7 +144,7 @@ function applyAction(player, input, now) {
       const price = upgradePrice(state, key);
       if(key==='duo'){
         requireThat(!state.levels.duo,'Уже куплено.');
-        requireThat(free || (state.hearts>=price), 'Недостаточно изумрудов.');
+        requireThat(free || (state.hearts>=price), 'Недостаточно коинов.');
         if(!free) state.hearts-=price;
         state.levels.duo=1;
         return {};
@@ -160,7 +160,7 @@ function applyAction(player, input, now) {
       requireThat(Object.hasOwn(cases, key) && isCount(count) && Number.isSafeInteger(cases[key].cost * count),
         'Укажи целое количество сундуков.');
       const cost = cases[key].cost * count;
-      requireThat(free || (state.coins >= cost), 'Недостаточно монет.');
+      requireThat(free || (state.coins >= cost), 'Недостаточно золота.');
       if(!free) state.coins -= cost;
       requireThat(Number.isSafeInteger(state.inventory[key]+count),'Слишком много сундуков.');
       state.inventory[key] += count;
@@ -191,7 +191,7 @@ function applyAction(player, input, now) {
     case 'buySkinChest': {
       const n=count===undefined?1:count;
       requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');
-      requireThat(free || state.hearts>=chestPrice*n,'Недостаточно изумрудов.');
+      requireThat(free || state.hearts>=chestPrice*n,'Недостаточно коинов.');
       if(!free)state.hearts-=chestPrice*n;
       const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
       state[stock]=(state[stock]||0)+n;
@@ -281,7 +281,7 @@ function applyAction(player, input, now) {
       if(input.mode==='buy'||input.mode==='buyPlaced'){
         requireThat(item.cost && !Object.hasOwn(state.decorOwned,key),'Уже куплено.');
         requireThat(input.price===item.cost,'Цена изменилась. Обнови игру.');
-        requireThat(free || state.coins>=item.cost,'Недостаточно монет.');
+        requireThat(free || state.coins>=item.cost,'Недостаточно золота.');
         if(!free) state.coins-=item.cost;
         state.decorOwned[key]=true;
       }else{
@@ -347,13 +347,13 @@ function applyAction(player, input, now) {
       if (!state.ownedSkins[key]) {
         requireThat(!input.equipOnly,'Этого скина больше нет в коллекции.');
         if(skin.personal){
-          requireThat(free || (state.hearts>=skin.cost&&state.gems>=skin.gems), 'Нужно 150 изумрудов и 250 рубинов.');
+          requireThat(free || (state.hearts>=skin.cost&&state.gems>=skin.gems), 'Нужно 150 коинов и 250 рубинов.');
           if(!free) state.hearts-=skin.cost;
           if(!free) state.gems=Math.round((state.gems-skin.gems)*10)/10;
         }else if (skin.event) requireThat(holidayPhase(now) === 'open', 'Новогодняя раздача сейчас закрыта.');
         else {
           requireThat(!skin.tier, 'Этот облик выпадает из сундука.');
-          requireThat(levelInfo(state).level >= skin.level && (free || state.hearts >= skin.cost), 'Нужен подходящий уровень и достаточное количество изумрудов.');
+          requireThat(levelInfo(state).level >= skin.level && (free || state.hearts >= skin.cost), 'Нужен подходящий уровень и достаточное количество коинов.');
           if(!free) state.hearts -= skin.cost;
         }
         state.ownedSkins[key] = true;
@@ -557,7 +557,7 @@ export function createLedger(db, transaction, sandbox=false) {
         requireThat(/^[0-9A-F]{24}$/.test(token),invalid);
         const digest=createHash('sha256').update(token).digest('hex');
         if(issue){
-          requireThat(Number.isSafeInteger(input.amount)&&input.amount>0,'Введи целое количество изумрудов больше нуля.');
+          requireThat(Number.isSafeInteger(input.amount)&&input.amount>0,'Введи целое количество коинов больше нуля.');
           db.prepare('INSERT INTO promo46(digest,issued,amount) VALUES(?,?,?)').run(digest,now,input.amount);
           result={emeralds:input.amount,code:token.match(/.{6}/g).join('-')};
         }else{

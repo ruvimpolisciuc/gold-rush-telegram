@@ -5,12 +5,12 @@ const cases = {
   obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1550, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
-  duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и изумруды за касание.', base:120, scale:1, icon:'icon_1_fist' },
-  tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: '+0,01 монеты за уровень. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
-  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
+  duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить золото и коины за касание.', base:120, scale:1, icon:'icon_1_fist' },
+  tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: '+0,01 золота за уровень. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 золота в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
   rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1.5, stepTenths: 2, icon: 'icon_3_rhythm' },
-  magnet: { limit:10, cap:600, name: 'МАГНИТ ИЗУМРУДОВ', desc: 'От 0,3% до 1% за 10 уровней. Изумруд гарантирован за 250 попыток в серии.', base: 18, scale: 1.5, icon: 'icon_4_magnet' },
-  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 монеты за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
+  magnet: { limit:10, cap:600, name: 'МАГНИТ КОИНОВ', desc: 'От 0,3% до 1% за 10 уровней. Коин гарантирован за 250 попыток в серии.', base: 18, scale: 1.5, icon: 'icon_4_magnet' },
+  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 золота за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
