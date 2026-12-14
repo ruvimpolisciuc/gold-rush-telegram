@@ -1,25 +1,48 @@
 // A 256-unit cutaway. Keep the ledger's normalized placement ranges.
-export function floor40(key,b,x,y){
- const size=.66,wall=key.startsWith('art:');
+// Extend the original coordinate intervals without moving existing saves.
+function projectX(key,b,x){
+ const side=x<128?-1:1,near=Math.min(x,256-x);
  if(key==='view39'){
-   const side=x<128?-1:1;
-   return {x:128+side*(37+Math.abs(x-128)*.32),y:74+Math.abs(x-128)*.12+(y-123)*.55};
+   if(near<66)return x;
+   return 128+side*(37+Math.abs(x-128)*.32);
  }
- if(wall)return {x:x<128?25+(x-23)*.6:231-(233-x)*.6,y:85+(y-56)*.37};
- const edge=5+b.w*size/2,px=edge+(x-b.left)/(b.right-b.left)*(256-2*edge);
- const dist=Math.abs(px-128),top=92+dist*.38,low=246-Math.max(0,dist+b.w*.23-51)*.64;
- const rug=b.w===156;
- return {x:px,y:(rug?top+42:top)+(y-b.top)/(b.bottom-b.top)*(low-top-(rug?42:0))};
+ if(key.startsWith('art:')){
+   const offset=near<23?near*25/23:25+(near-23)*.6;
+   return side<0?offset:256-offset;
+ }
+ const edge=5+b.w*.33;
+ if(near<b.left){
+   const offset=2+(edge-2)*near/b.left;
+   return side<0?offset:256-offset;
+ }
+ return edge+(x-b.left)/(b.right-b.left)*(256-2*edge);
+}
+export function floor40(key,b,x,y){
+ const px=projectX(key,b,x),dist=Math.abs(px-128);
+ const window=key==='view39',wall=key.startsWith('art:');
+ if(window||wall){
+   const base=window?74+Math.min(62,Math.abs(x-128))*.12+Math.max(0,dist-57)*.38:85+Math.max(0,dist-103)*.38;
+   const high=window?34:20;
+   return {x:px,y:y<b.top?high+(base-high)*y/b.top:base+(y-b.top)*(window?.55:.37)};
+ }
+ const rug=b.w===156,top=92+dist*.38+(rug?42:0);
+ const low=246-Math.max(0,Math.min(dist,123-b.w*.33)+b.w*.23-51)*.64;
+ const end=256+Math.min(9,Math.floor(b.h*.16));
+ return {x:px,y:y>b.bottom?low+(end-low)*(y-b.bottom)/80:top+(y-b.top)/(b.bottom-b.top)*(low-top)};
+}
+function nearest40(lo,hi,value,at){
+ const start=lo;
+ while(lo<hi){
+   const mid=(lo+hi)>>1;
+   if(at(mid)<value)lo=mid+1;else hi=mid;
+ }
+ return lo>start&&Math.abs(at(lo-1)-value)<Math.abs(at(lo)-value)?lo-1:lo;
 }
 export function unproject40(key,b,x,y){
- const clamp=(a,min,max)=>Math.max(min,Math.min(max,Math.round(a)));
- let u;
- if(key==='view39')u=x<128?128-Math.max(1,(128-x-37)/.32):128+Math.max(0,(x-165)/.32);
- else if(key.startsWith('art:'))u=x<128?clamp(23+(x-25)/.6,23,35):clamp(233-(231-x)/.6,221,233);
- else {const edge=5+b.w*.33;u=b.left+(x-edge)*(b.right-b.left)/(256-2*edge)}
- u=clamp(u,b.left,b.right);
- const a=floor40(key,b,u,b.top).y,z=floor40(key,b,u,b.bottom).y;
- return {x:u,y:clamp(b.top+(y-a)/(z-a)*(b.bottom-b.top),b.top,b.bottom)};
+ const wall=key.startsWith('art:'),vertical=wall||key==='view39';
+ const u=nearest40(wall&&x>=128?221:0,wall&&x<128?35:256,x,n=>projectX(key,b,n));
+ const v=nearest40(vertical?0:b.top,vertical?b.bottom:b.bottom+80,y,n=>floor40(key,b,u,n).y);
+ return {x:u,y:v};
 }
 
 export function room40(canvas,color,pattern,floor){

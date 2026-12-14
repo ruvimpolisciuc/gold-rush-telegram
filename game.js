@@ -1,6 +1,6 @@
 'use strict';
 import {plan41,paint41,model41} from './home41.js?v=495';
-import {room40,floor40,unproject40} from './loft40.js?v=499';
+import {room40,floor40,unproject40} from './loft40.js?v=4910';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
@@ -2639,7 +2639,7 @@ function onTop42(host,slot){
  const base=visual40(host,position33(host)),[width,depth,height]=model41(host,furnishings[host]);
  const top=({table:13,desk:16,radio:17,bench:11,pouf:11})[furnishings[host].kind]??height-1;
  const side=furnishings[host].kind==='pouf'?0:(slot?1:-1)*width*.26;
- return {x:base.x+side,y:base.y-top-.19*(width+depth)+side*.38*(turn41(host,base.x)%2?-1:1)};
+ return {x:Math.max(4,Math.min(252,base.x+side)),y:Math.min(256,base.y-top-.19*(width+depth)+side*.38*(turn41(host,base.x)%2?-1:1))};
 }
 let eating42=0;
 function care42(now){

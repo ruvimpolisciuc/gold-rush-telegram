@@ -706,3 +706,29 @@ test('Mail dot stays until visible, clear is personal and preserves gifts and un
  assert.ok(!mail('read').messages.some(m=>m.id===reply.id));
  assert.equal(staff('read',{thread:'a'}).messages.length,2);
 });
+
+test('Edge placement survives reopening and can be moved back',async t=>{
+ const {act,seed,restart}=fixture(t);
+ const {roomBounds,furnishings}=await import('./rules.js');
+ const {floor40,unproject40}=await import('./loft40.js');
+ for(const key of [...Object.keys(furnishings).filter(k=>roomBounds(k)),'view39','art:epic','coinRug']){
+  const b=roomBounds(key),wall=key==='view39'||key==='art:epic';
+  for(const x of [-100,356]){
+   const pos=unproject40(key,b,x,wall?-100:356);
+   const edge=floor40(key,b,pos.x,pos.y);
+   assert.ok(x<0?edge.x<=2:edge.x>=254,key);
+   assert.ok(wall?edge.y>=20&&edge.y<=34:edge.y>=256&&edge.y<256+b.h*.33,key);
+   assert.deepEqual(unproject40(key,b,edge.x,edge.y),pos);
+  }
+ }
+ seed('edge',{...defaults(),decorOn:{tree:true}});
+ const move=(key,x,y)=>act('edge','moveFurniture',{key,x,y});
+ move('tree',0,324);move('view39',256,0);act('edge','save43');restart();
+ const positions=act('edge').state.placement;
+ assert.deepEqual(positions.tree,{x:0,y:324});
+ assert.deepEqual(positions.view39,{x:256,y:0});
+ assert.throws(()=>move('tree',-1,324));
+ assert.throws(()=>move('tree',256,325));
+ move('view39',128,128);move('tree',128,180);
+ assert.equal(act('edge').state.placement.tree.x,128);
+});

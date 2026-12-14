@@ -274,7 +274,8 @@ function applyAction(player, input, now) {
         state.placement[key]=host==='hearth'?{shelf}:{shelf,host};
         return {};
       }
-      requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom,'Проверь место предмета.');
+      const wall=key==='view39'||key.startsWith('art:');
+      requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=256&&y>=(wall?0:box.top)&&y<=(wall?box.bottom:box.bottom+80),'Проверь место предмета.');
       state.placement??={};
       requireThat(!key.startsWith('art:')||frameX(x)===x,'По центру окно. Выбери место сбоку.');
       if(key==='view39'||key.startsWith('art:')){
