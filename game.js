@@ -5,9 +5,9 @@ import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=studio39";
-import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta49';
-import {createGameApi} from './online.js?v=beta49';
+import {art,clothesMarkup} from "./outfit.js?v=491";
+import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta491';
+import {createGameApi} from './online.js?v=beta491';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -241,12 +241,12 @@ function drawSkins(){
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
-  const source=s.card?'Royal Chest · 30 изумрудов':s.personal?'100 изумрудов + 1 000 рубинов · только для себя':t?'Treasure Chest · 30 изумрудов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' изумрудов':'Стартовый скин';
+  const source=s.card?'Royal Chest · 25 изумрудов':s.personal?'150 изумрудов + 250 рубинов · только для себя':t?'Treasure Chest · 25 изумрудов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' изумрудов':'Стартовый скин';
   $('featured').innerHTML=`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source}</p>${s.limit?'<p>Лимит · '+s.limit+'</p>':''}</div>`;
   let action='';
   if(k!==active){
     if(have) action='<button class="action" data-use>Выбрать</button>';
-    else if(s.personal) action='<button class="action" data-use>Купить за 100 изумрудов и 1 000 рубинов</button>';
+    else if(s.personal) action='<button class="action" data-use>Купить за 150 изумрудов и 250 рубинов</button>';
     else if(t) action='<button class="action" data-chest>К сундукам</button>';
     else if(s.event) action=phase==='open'?'<button class="action" data-use>Забрать бесплатно</button>':'<span>'+(phase==='ended'?'Событие завершено':'До начала '+countdown(holidayStart,serverTime()))+'</span>';
     else action='<button class="action" data-use '+(xpNow().level<s.level?'data-locked':'')+'>Купить за '+s.cost+' изумрудов</button>';
@@ -362,7 +362,7 @@ function promptName(){
   nameBefore=state.nickname||'';
   $('nickname').value=nameBefore;
   $('hello').textContent=nameBefore?'Сменить имя':'Привет! Я IIWII. Как тебя называть?';
-  $('namePrice').textContent=nameBefore?'Смена стоит 200 изумрудов и 2 000 рубинов.':'Первое имя бесплатно. Оно видно только тебе. Смена стоит 200 изумрудов и 2 000 рубинов.';
+  $('namePrice').textContent=nameBefore?'Смена стоит 20 изумрудов и 35 рубинов.':'Первое имя бесплатно. Оно видно только тебе. Смена стоит 20 изумрудов и 35 рубинов.';
   resetName();$('intro').showModal();
 }
 function resetName(){
@@ -428,7 +428,7 @@ function render() {
     const button = $('buy-' + key);
     if(key==='duo'){
       button.disabled=!!state.levels.duo;
-      button.innerHTML=state.levels.duo?'Куплено':'<img class="heart-icon" src="assets/emerald46.svg" alt="изумрудов"> 150';
+      button.innerHTML=state.levels.duo?'Куплено':'<img class="heart-icon" src="assets/emerald46.svg" alt="изумрудов"> '+price;
       continue;
     }
     button.disabled = state.levels[key]>=(upgrades[key].limit??Infinity);
@@ -1621,7 +1621,7 @@ async function signIn() {
     layoutDirty=true;lastActivity=performance.now();
     companionMessage('happy',data.mined ? 'С последнего сохранения я добыл '+money26(data.mined)+' монет!' :
       'До следующего уровня '+(xpNow().need-xpNow().remain)+' XP.',5000,performance.now(),0);
-    if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 100 изумрудов и 1 000 рубинов. Тираж «Fiery Sun» — 100 штук.');
+    if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 150 изумрудов и 250 рубинов. Тираж «Fiery Sun» — 100 штук.');
     if(window.firstLanguage45)await new Promise(resolve=>{
       const dialog=$('language45');
       dialog.oncancel=e=>e.preventDefault();
@@ -2695,7 +2695,7 @@ function hintIndex44(s,seen,now){
   [3,worked&&(stock||s.coins>=cases.wood.cost&&!s.gems&&!Object.values(s.levels).some(Boolean))],
   [4,s.gems>=1&&!Object.values(s.levels).some(Boolean)],
   [6,Object.values(s.extras||{}).some(Boolean)&&s.activeSkin==='luck'],
-  [9,worked&&s.coins>=180&&!Object.values(s.decorOn||{}).some(Boolean)],
+  [9,worked&&s.coins>=furnishings.books.cost&&!Object.values(s.decorOn||{}).some(Boolean)],
   [10,Object.values(s.decorOn||{}).some(Boolean)&&!s.saved43],
   [8,s.saved43&&!Object.values(s.outfit||{}).some(Boolean)]
  ];

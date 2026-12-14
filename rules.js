@@ -1,29 +1,29 @@
 const cases = {
-  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 55, bonusBase: 5, min: 1, max: 3 },
-  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 170, bonusBase: 15, min: 4, max: 9 },
-  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 590, bonusBase: 50, min: 18, max: 30 },
-  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1850, bonusBase: 150, min: 72, max: 96 }
+  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, bonusBase: 5, min: 1, max: 3 },
+  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, bonusBase: 15, min: 4, max: 9 },
+  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 490, bonusBase: 50, min: 18, max: 30 },
+  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1550, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
-  duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и изумруды за касание.', base:150, scale:1, icon:'icon_1_fist' },
+  duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и изумруды за касание.', base:120, scale:1, icon:'icon_1_fist' },
   tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: '+0,01 монеты за уровень. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
-  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 40, stepTenths: 8, icon: 'icon_2_robot' },
-  rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 4, icon: 'icon_3_rhythm' },
-  magnet: { limit:10, cap:2500, name: 'МАГНИТ ИЗУМРУДОВ', desc: 'От 0,3% до 1% за 10 уровней. Изумруд гарантирован за 250 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
-  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 монеты за уровень. Серия умножает бонус.', base: 4, stepTenths: 8, icon: 'icon_5_press' }
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
+  rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1.5, stepTenths: 2, icon: 'icon_3_rhythm' },
+  magnet: { limit:10, cap:600, name: 'МАГНИТ ИЗУМРУДОВ', desc: 'От 0,3% до 1% за 10 уровней. Изумруд гарантирован за 250 попыток в серии.', base: 18, scale: 1.5, icon: 'icon_4_magnet' },
+  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 монеты за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
   silver: { name: 'Silver', image: 'coin_02_silver', level: 1, cost: 0 },
-  copper: { name: 'Copper', image: 'coin_03_copper', level: 4, cost: 5 },
-  gold: { name: 'Gold', image: 'coin_01_gold', level: 5, cost: 10 },
-  emerald: { name: 'Emerald', image: 'coin_04_emerald', level: 6, cost: 15 },
-  ice: { name: 'Ice', image: 'coin_05_ice', level: 7, cost: 20 },
-  rose: { name: 'Rose', image: 'coin_08_rose', level: 8, cost: 25 },
-  iron: { name: 'Steel', image: 'coin_09_iron', level: 9, cost: 30 },
-  lava: { name: 'Lava', image: 'coin_07_lava', level: 10, cost: 40 },
-  mythic: { name: 'Mythic', image: 'coin_06_mythic', level: 11, cost: 50 },
-  holo: { name: 'Holographic', image: 'coin_10_holo', level: 12, cost: 75 },
+  copper: { name: 'Copper', image: 'coin_03_copper', level: 4, cost: 8 },
+  gold: { name: 'Gold', image: 'coin_01_gold', level: 5, cost: 15 },
+  emerald: { name: 'Emerald', image: 'coin_04_emerald', level: 6, cost: 22 },
+  ice: { name: 'Ice', image: 'coin_05_ice', level: 7, cost: 30 },
+  rose: { name: 'Rose', image: 'coin_08_rose', level: 8, cost: 40 },
+  iron: { name: 'Steel', image: 'coin_09_iron', level: 9, cost: 50 },
+  lava: { name: 'Lava', image: 'coin_07_lava', level: 10, cost: 65 },
+  mythic: { name: 'Mythic', image: 'coin_06_mythic', level: 11, cost: 85 },
+  holo: { name: 'Holographic', image: 'coin_10_holo', level: 12, cost: 110 },
   newyear: { name: 'New Year 2027', image: 'coin_11_newyear', event: true }
 };
 const defaults = () => ({
@@ -49,7 +49,7 @@ function upgradePrice(state, key) {
   const { base, scale, stepTenths, cap } = upgrades[key];
   if(key==='tap'){
     const n=state.levels.tap;
-    return Math.min(cap*10,10+2*n+Math.floor(n*n/100))/10;
+    return Math.min(cap*10,10+2*n+Math.floor(n*n/200))/10;
   }
   if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
@@ -70,7 +70,8 @@ const holidayPhase = now => now < holidayStart ? 'upcoming' : now < holidayEnd ?
 export { cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,heartGuarantee,heartChance,holidayStart,holidayEnd,holidayPhase };
 
 // Новые облики добавляй в нужный список items. Не меняй ключи старых обликов.
-export const chestPrice = 30;
+export const chestPrice = 25;
+export const renamePrice={hearts:20,gems:35};
 export const tiers = [
   {label:'Обычный', weight:500, color:'#d7cedb', items:{common:'Sunset'}},
   {label:'Необычный',weight:250,color:'#7ae3a4',items:{uncommon:'Saber'}},
@@ -98,7 +99,7 @@ for(const [key,tint,rays] of [
   skins[key]={name:key[0].toUpperCase()+key.slice(1),image,tier:tiers[3],card:true,tint,rays,glow:image+'.gif',glint:image+'.gif'};
 }
 skins.legendary.limit=100;
-skins.dawn={name:'First Ray',image:'skins/dawn',tier:tiers[4],personal:true,cost:100,gems:1000};
+skins.dawn={name:'First Ray',image:'skins/dawn',tier:tiers[4],personal:true,cost:150,gems:250};
 export function tierForRoll(roll) {
   for (const tier of tiers) if ((roll-=tier.weight)<0) return tier;
   throw Error('Проверь сумму весов');
@@ -119,7 +120,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=33';
+export {closet,slots} from './closet2.js?v=491';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {
@@ -197,7 +198,7 @@ export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
 }
 export const auto42=(s,sec,now)=>Math.floor(autoUnits43(s,sec,now)/25);
 export const incomeFactor43=(s,now)=>fullness42(s,now)>0?1:.8;
-export const food42={apple:['Яблоко',1000,20],soup:['Суп',2500,55],pie:['Пирог',4000,100]};
+export const food42={apple:['Яблоко',300,20],soup:['Суп',720,55],pie:['Пирог',1200,100]};
 export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
 export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
 export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
@@ -211,21 +212,21 @@ export const frameX=x=>x<128?Math.min(x,35):Math.max(x,221);
 
 // Three coordinated fabric and wood finishes for each studio piece.
 const collections40=[
- ['sofa','Диван',1200,80,52,181,186,'soft','Отдыхает на диване'],
- ['pouf','Пуф',320,40,30,155,210,'soft','Сидит на пуфе'],
- ['bench','Банкетка',550,66,35,86,197,'soft','Отдыхает'],
- ['table','Чайный стол',480,64,43,120,193,'wood','Пьёт чай'],
- ['desk','Письменный стол',850,74,55,63,163,'wood','Рисует'],
- ['cabinet','Комод',720,60,56,185,159,'wood','Складывает одежду'],
- ['plant','Пальма',350,44,64,158,158,'garden','Поливает пальму'],
- ['bouquet','Букет',210,38,43,84,172,'garden','Любуется цветами'],
- ['cactus','Кактус',180,36,46,213,185,'garden','Ухаживает за кактусом'],
- ['aquarium','Аквариум',950,66,52,131,160,'things','Кормит рыбок'],
- ['clock','Часы',620,40,80,99,157,'things','Сверяет время'],
- ['radio','Радиола',700,56,47,176,198,'things','Слушает музыку'],
- ['cake','Торт',270,42,37,118,207,'things','Угощается'],
- ['lantern','Фонарь',250,30,42,71,193,'things','Зажигает фонарь'],
- ['tent','Домик питомца',850,64,54,206,207,'soft','Играет в прятки']
+ ['sofa','Диван',3600,80,52,181,186,'soft','Отдыхает на диване'],
+ ['pouf','Пуф',600,40,30,155,210,'soft','Сидит на пуфе'],
+ ['bench','Банкетка',1250,66,35,86,197,'soft','Отдыхает'],
+ ['table','Чайный стол',990,64,43,120,193,'wood','Пьёт чай'],
+ ['desk','Письменный стол',2100,74,55,63,163,'wood','Рисует'],
+ ['cabinet','Комод',1750,60,56,185,159,'wood','Складывает одежду'],
+ ['plant','Пальма',380,44,64,158,158,'garden','Поливает пальму'],
+ ['bouquet','Букет',180,38,43,84,172,'garden','Любуется цветами'],
+ ['cactus','Кактус',120,36,46,213,185,'garden','Ухаживает за кактусом'],
+ ['aquarium','Аквариум',4500,66,52,131,160,'things','Кормит рыбок'],
+ ['clock','Часы',1350,40,80,99,157,'things','Сверяет время'],
+ ['radio','Радиола',2200,56,47,176,198,'things','Слушает музыку'],
+ ['cake','Торт',300,42,37,118,207,'things','Угощается'],
+ ['lantern','Фонарь',290,30,42,71,193,'things','Зажигает фонарь'],
+ ['tent','Домик питомца',1950,64,54,206,207,'soft','Играет в прятки']
 ];
 for(const [kind,name,cost,w,h,x,y,section,activity] of collections40){
  ['Роза','Шалфей','Черника'].forEach((title,tone)=>{
@@ -238,11 +239,15 @@ Object.assign(wallpapers,{"wall450": ["Снег", "#fffaf1", "lace"], "wall451":
 Object.assign(wallpapers,{butter:['Мёд','#ffdfac','stars'],sage:['Шалфей','#c4d5b5','sprigs'],blush:['Зефир','#ffd3d1','dots'],dusk:['Сумерки','#9897bf','stars']});
 
 Object.assign(wallpapers,{meadow43:['Ромашки','#d9e9c9','daisy'],porcelain43:['Фарфор','#dceafa','lace'],apricot43:['Абрикос','#fff0c9','roses']});
-for(const [key,v] of Object.entries(furnishings)){
- if(['bed38','shelf38','lamp38'].includes(key)||v.group==='chair'||['sofa','pouf','bench','desk','table','cabinet','tent','clock','radio','aquarium'].includes(v.kind))
-   v.cost=Math.round(v.cost*2);
-}
 
-for(const item of Object.values(furnishings)){
- if(item.cost>=1000 && (item.paint||item.group==='pet38'||item.group==='window'||item.group==='rug'))item.cost=Math.round(item.cost*1.5);
+// Whole-coin room prices. Free starter pieces and finishes stay available.
+const roomPrices={
+ mint:220,berry:480,gold:2400,sparks:360,gems:1100,aurora:3200,
+ tree:1800,presents:240,flowers:160,books:90,cat:1200,dog38:1200,goose38:750,frog38:420,
+ bed38:2800,shelf38:1650,lamp38:540,globe:650,rugBlue:580,rugPine:720,rugLilac:890,
+ chairWine:1950,chairSky:1950,chairHoney:2150
+};
+for(const [key,item] of Object.entries(furnishings)){
+ if(Object.hasOwn(roomPrices,key))item.cost=roomPrices[key];
+ else if(item.paint&&item.cost)item.cost=450;
 }

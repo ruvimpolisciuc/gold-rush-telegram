@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -118,9 +118,9 @@ function applyAction(player, input, now) {
       requireThat(input.previous===(state.nickname || '') && (!paid || input.confirm===true),
         'Проверь имя и подтверди смену ещё раз.',409);
       if(paid){
-        requireThat(free || (state.hearts>=200 && state.gems>=2000), 'Нужно 200 изумрудов и 2 000 рубинов.');
-        if(!free) state.hearts-=200;
-        if(!free) state.gems=Math.round((state.gems-2000)*10)/10;
+        requireThat(free || (state.hearts>=renamePrice.hearts && state.gems>=renamePrice.gems), 'Нужно 20 изумрудов и 35 рубинов.');
+        if(!free) state.hearts-=renamePrice.hearts;
+        if(!free) state.gems=Math.round((state.gems-renamePrice.gems)*10)/10;
       }
       state.nickname=name;
       return {paid};
@@ -338,7 +338,7 @@ function applyAction(player, input, now) {
       if (!state.ownedSkins[key]) {
         requireThat(!input.equipOnly,'Этого скина больше нет в коллекции.');
         if(skin.personal){
-          requireThat(free || (state.hearts>=skin.cost&&state.gems>=skin.gems), 'Нужно 100 изумрудов и 1 000 рубинов.');
+          requireThat(free || (state.hearts>=skin.cost&&state.gems>=skin.gems), 'Нужно 150 изумрудов и 250 рубинов.');
           if(!free) state.hearts-=skin.cost;
           if(!free) state.gems=Math.round((state.gems-skin.gems)*10)/10;
         }else if (skin.event) requireThat(holidayPhase(now) === 'open', 'Новогодняя раздача сейчас закрыта.');

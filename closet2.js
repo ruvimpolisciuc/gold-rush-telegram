@@ -9,7 +9,7 @@ const names=[
 const colors='ee5966 4bdac1 ff8873 889eff d099ff ffc05f 77ef95 fff1c9 e48bdc ffad3c 9de4ff a9a1e9 ff729f ff5155 6dc5ff 75e6db 7ce5ff fff2a0 ff6e3a ffd350'.split(' ');
 export const closet=names.flatMap((line,slot)=>line.split('|').map((name,n)=>{
  const currency=n<15?'gems':'hearts';
- const price=(n<8?10*(n+1):n<15?100+25*(n-8):[5,10,20,35,50][n-15])*(slot===4?2:1);
+ const price=(n<8?6*(n+1):n<15?60+15*(n-8):[8,15,25,40,55][n-15])*(slot===4?2:1);
  return {key:'wear'+slot+'_'+n,slot,n,name,currency,price,color:'#'+(slot===4?['d7eaff','50ff93','38daff','ff8960','ce81ff','97ffa8','ffca39','a5d9ff','42d6ff','ff75d7','c5a7ff','66e7f3','b586ff','3effbc','f483bc','86aaff','ff422e','7cefff','be6fff','ffb62b'][n]:colors[n])};
 }));
 
@@ -19,7 +19,7 @@ for(const [theme,parts] of [
 ]){
  const n=theme==='#ffd866'?20:21;
  parts.forEach((name,slot)=>closet.push({key:'wear'+slot+'_'+n,n,slot,name,
-   legendary:true,color:theme,currency:'hearts',price:[90,75,80,100,100][slot]}));
+   legendary:true,color:theme,currency:'hearts',price:[125,90,95,135,150][slot]}));
 }
 
 const collections33=[
@@ -33,5 +33,5 @@ const collections33=[
 collections33.forEach(([color,accent,line],theme)=>line.split('|').forEach((name,slot)=>{
  const n=22+theme;
  closet.push({key:'wear'+slot+'_'+n,n,slot,name,color,accent,theme,
-   currency:slot>=3?'hearts':'gems',price:slot>=3?15+5*theme:60+30*theme+10*slot});
+   currency:slot>=3?'hearts':'gems',price:slot>=3?18+7*theme:45+20*theme+8*slot});
 }));

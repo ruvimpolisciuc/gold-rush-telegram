@@ -21,10 +21,10 @@ function setup(t){
 }
 test('30 hearts, no direct unlock, one drop per chest and safe retries',t=>{
  const {act,state,save}=setup(t);
- state.hearts=29;state.coins=100000;save();
+ state.hearts=24;state.coins=100000;save();
  assert.throws(()=>act('buySkinChest'));
  assert.throws(()=>act('openSkinChest'));
- state.hearts=30;save();
+ state.hearts=25;save();
  assert.throws(()=>act('skin','eye'));
  const buy=randomUUID(), open=randomUUID();
  assert.equal(act('buySkinChest',null,buy).state.hearts,0);
@@ -54,12 +54,12 @@ test('Duplicate drops and removed fixed-price sale',t=>{
 
 test('Free name, shared names, ID persistence, atomic confirmed rename and retry',t=>{
  const {store,state,save}=setup(t);
- state.hearts=200;state.gems=2000;state.levels.auto=8;
+ state.hearts=20;state.gems=35;state.levels.auto=8;
  state.lastSave=Date.now();save();
  const set=(name,previous='',confirm=false)=>({type:'nickname',name,previous,confirm,requestId:randomUUID()});
  const a=store.act('9',set('Рувим'));
- assert.equal(a.state.hearts,200);
- assert.equal(a.state.gems,2000);
+ assert.equal(a.state.hearts,20);
+ assert.equal(a.state.gems,35);
  const b=store.act('10',set('Рувим'));
  assert.notEqual(a.playerId,b.playerId);
  assert.throws(()=>store.act('9',set('Марк','Рувим')));
@@ -77,7 +77,7 @@ test('Free name, shared names, ID persistence, atomic confirmed rename and retry
 test('No partial name payment',t=>{
  const {store,state,save}=setup(t);
  state.nickname='Даниил';
- for(const [hearts,gems] of [[199,2000],[200,1999]]){
+ for(const [hearts,gems] of [[19,35],[20,34]]){
   Object.assign(state,{hearts,gems});save();
   assert.throws(()=>store.act('9',{type:'nickname',name:'Никита',previous:'Даниил',requestId:randomUUID(),confirm:true}));
   const s=store.act('9',{type:'sync'}).state;
@@ -89,7 +89,7 @@ test('All four new prices, unchanged stock and 15 minute automatic income cap',t
  const now=Date.now();
  state.lastSave=now;state.levels.auto=8;state.coins=50000;save();
  let balance=50000;
- for(const [key,price] of Object.entries({wood:55,gold:170,myth:590,obsidian:1850})){
+ for(const [key,price] of Object.entries({wood:50,gold:145,myth:490,obsidian:1550})){
   const r=store.act('9',{type:'buyCases',key,count:1,requestId:randomUUID()},now);
   balance-=price;
   assert.equal(r.state.coins,balance);assert.equal(r.state.inventory[key],1);
@@ -130,13 +130,13 @@ test('Equip-only requests never purchase a missing skin, even with enough funds'
  assert.deepEqual([after.hearts,after.gems,after.ownedSkins.dawn],[500,3000,undefined]);
 });
 
-test('Royal chest is separate, costs 30 hearts and awards one exchangeable card per request',async t=>{
+test('Royal chest is separate, costs 25 emeralds and awards one exchangeable card per request',async t=>{
  const {royalCards}=await import('./rules.js');
  const {store,state,save,act}=setup(t);
- state.hearts=29;state.skinChests=1;save();
+ state.hearts=24;state.skinChests=1;save();
  assert.throws(()=>act('buyRoyalChest'));
  assert.throws(()=>act('openRoyalChest'));
- state.hearts=30;save();
+ state.hearts=25;save();
  const purchase=randomUUID(),open=randomUUID();
  for(let n=0;n<2;n++){
   const s=act('buyRoyalChest',undefined,purchase).state;
