@@ -17,7 +17,7 @@ function fixture(t,sandbox=false){
  let store=start();
  const act=(id,type='sync',fields={})=>store.act(id,{type,requestId:randomUUID(),...fields},100000);
  const seed=(id,s)=>db.prepare('INSERT INTO players VALUES(?,?,?,?)').run(id,id,JSON.stringify(s),JSON.stringify({at:90000,credit:10,combo:0}));
- return {db,act,seed,authorize:id=>store.authorizeTest(id),restart:()=>{store=start()}};
+ return {db,act,seed,at:(id,time,input)=>store.act(id,{requestId:randomUUID(),...input},time),authorize:id=>store.authorizeTest(id),restart:()=>{store=start()}};
 }
 
 test('2.8 migration, offline seller payment, offer, snapshots and restart',t=>{
@@ -717,7 +717,7 @@ test('Edge placement survives reopening and can be moved back',async t=>{
    const pos=unproject40(key,b,x,wall?-100:356);
    const edge=floor40(key,b,pos.x,pos.y);
    assert.ok(x<0?edge.x<=2:edge.x>=254,key);
-   assert.ok(wall?edge.y>=20&&edge.y<=34:edge.y>=256&&edge.y<256+b.h*.33,key);
+   assert.ok(b.door?edge.y===82+Math.abs(edge.x-128)*.38:wall?edge.y>=20&&edge.y<=34:edge.y>=256&&edge.y<256+b.h*.33,key);
    assert.deepEqual(unproject40(key,b,edge.x,edge.y),pos);
   }
  }
@@ -731,4 +731,39 @@ test('Edge placement survives reopening and can be moved back',async t=>{
  assert.throws(()=>move('tree',256,325));
  move('view39',128,128);move('tree',128,180);
  assert.equal(act('edge').state.placement.tree.x,128);
+});
+
+test('Announcements expire at 48 hours including unclaimed rewards while support remains',t=>{
+ const {act,seed,at,db,restart}=fixture(t),dev='GR-7A65C97213AD45D4';
+ seed(dev,defaults());seed('a',defaults());
+ act(dev,'test36',{action:{type:'support47',mode:'broadcast',gift:8,requestId:randomUUID(),body:'gift'}});
+ act('a','support47',{mode:'send',body:'Help'});
+ const end=100000+48*3600000;
+ const {id}=at('a',end-1,{type:'support47',mode:'news'}).result.messages[0];
+ restart();
+ assert.throws(()=>at('a',end,{type:'support47',mode:'gift',id}));
+ assert.equal(at('a',end,{type:'support47',mode:'news'}).result.messages.length,0);
+ assert.equal(at('a',end,{type:'support47',mode:'read'}).result.messages[0].body,'Help');
+ assert.equal(db.prepare('SELECT count(*) n FROM receipts498').get().n,0);
+});
+test('Ruby exchange fixed rate, no overdraft, fractional balance and retries',t=>{
+ const {act,seed,restart}=fixture(t);
+ seed('a',{...defaults(),hearts:7,gems:1.3});
+ for(const count of [0,-1,8,2.5,'2',null,1e30])assert.throws(()=>act('a','rubies411',{count}));
+ const packet={count:6,requestId:randomUUID(),gems:99999};
+ const r=act('a','rubies411',packet);
+ assert.equal(r.state.gems,19.3);assert.equal(r.state.hearts,1);
+ restart();assert.equal(act('a','rubies411',packet).state.gems,19.3);
+ assert.equal(act('a','rubies411',{count:1}).state.hearts,0);
+ assert.throws(()=>act('a','rubies411',{count:1}));
+});
+test('Wall doors can be bought at the edge, replaced and moved. Window stays independent',async t=>{
+ const {act,seed,restart}=fixture(t),{furnishings}=await import('./rules.js');
+ seed('a',{...defaults(),coins:30000});
+ for(const key of ['oakDoor','moonDoor','sageDoor'])act('a','decorate',{key,mode:'buyPlaced',turns:0,price:furnishings[key].cost,place:{x:0,y:153}});
+ for(const key of ['clearPane','horizonPane','loftPane','ivoryPane'])act('a','decorate',{key,mode:'buy',price:furnishings[key].cost});
+ act('a','moveFurniture',{key:'sageDoor',x:219,y:153});
+ restart();const s=act('a').state;
+ assert.equal(s.placement.sageDoor.x,219);
+ assert.ok(s.decorOn.sageDoor&&s.decorOn.ivoryPane&&!s.decorOn.moonDoor&&!s.decorOn.clearPane);
 });

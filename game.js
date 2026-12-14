@@ -1,12 +1,12 @@
 'use strict';
-import {plan41,paint41,model41} from './home41.js?v=495';
-import {room40,floor40,unproject40} from './loft40.js?v=4910';
+import {plan41,paint41,model41} from './home41.js?v=4911';
+import {room40,floor40,unproject40} from './loft40.js?v=4911';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=491";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta498';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta4911';
 import {createGameApi} from './online.js?v=beta498';
 let state = defaults();
 let toastTimer;
@@ -918,6 +918,36 @@ function odds28(counts){
 }
 function setup() {
   setup42();
+  const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411');
+  let swapping=false,pendingSwap;
+  const funds=()=>state.unlimited?Infinity:(heartPreview?.hearts??state.hearts);
+  function updateQuote(){
+    const n=qty.valueAsNumber;
+    const valid=Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n*30);
+    submit.disabled=swapping||!valid||n>funds();
+    quote.innerHTML=!valid?'Введи целое количество коинов больше нуля.':n>funds()?'Недостаточно коинов.':'−'+format(n)+' '+koinIcon+' → +'+format(3*n)+' '+rubyIcon;
+    $('minus411').disabled=swapping||!(n>1);
+    $('plus411').disabled=swapping||n>=funds();
+  }
+  $('skinSwap411').onclick=$('ruby411').onclick=$('koin411').onclick=()=>{
+    if(!signedIn||swapping||swap.open)return;
+    qty.value='1';updateQuote();swap.showModal();
+  };
+  qty.oninput=updateQuote;
+  for(const [id,step] of [['minus411',-1],['plus411',1]])$(id).onclick=()=>{
+    qty.value=Math.max(1,Math.floor(qty.valueAsNumber||0)+step);updateQuote();
+  };
+  $('exchange411').onsubmit=async e=>{
+    e.preventDefault();updateQuote();if(submit.disabled)return;
+    const count=qty.valueAsNumber;
+    if(pendingSwap?.count!==count)pendingSwap={type:'rubies411',count,requestId:crypto.randomUUID()};
+    swapping=qty.disabled=true;updateQuote();
+    try{
+      const result=await enqueue(async()=>{await flushTaps();return send(pendingSwap)});
+      pendingSwap=null;swap.close();toast('Получено '+result.gems+' рубинов');
+    }catch(error){if(error.status)pendingSwap=null;quote.textContent=error.message}
+    finally{swapping=qty.disabled=false;submit.disabled=false}
+  };
   for(const type of ['gesturestart','gesturechange','gestureend','dblclick'])
     document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
   document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
@@ -1855,6 +1885,7 @@ function renderCabin(){
     const k=slot.parentElement.dataset.item, box=roomBounds(k);
     if(k==='tree')slot.innerHTML='<img src="assets/fir33.webp" alt="">';
     else if(furnishings[k].group==='rug')slot.innerHTML='<span class="weave33 '+k+'"></span>';
+    else if(box?.door)slot.innerHTML=door411(k);
     else if(box)sprite38(slot,k,box);
     else slot.classList.add(k,'sample38');
   }
@@ -2167,7 +2198,7 @@ function dragSetup33(){
    d.node.classList.toggle('snap37',d.pos.shelf!==undefined);
    if(d.key.startsWith('art:'))d.pos.x=frameX(d.pos.x);
    const center=d.key==='view39'?d.pos.x:position33('view39').x;
-   const clearance=state.decorOn?.panorama?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
+   const clearance=(state.decorOn?.panorama||state.decorOn?.horizonPane)?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
    if(d.key==='view39'&&(state.frame||[]).some(k=>Math.abs(position33('art:'+k).x-center)<clearance)){
      d.pos.x=b.x;
    }
@@ -2187,11 +2218,11 @@ function dragSetup33(){
      const d=preview493(key);
      if(d===dragOrigin.draft&&e.type==='pointerup'){
        if(moved)d.pos=pos;
-       else if(tap391&&furnishings[key].group!=='pet38')d.turns=(d.turns+1)%4;
+       else if(tap391&&!start.door&&furnishings[key].group!=='pet38')d.turns=(d.turns+1)%4;
      }
      layer.dataset.stamp='';paintRoom33();return;
    }
-   if(e.type==='pointerup'&&tap391&&furnishings[key]&&furnishings[key].group!=='pet38'){
+   if(e.type==='pointerup'&&tap391&&furnishings[key]&&!start.door&&furnishings[key].group!=='pet38'){
      roomAction33({type:'turn39',key});return;
    }
    if(e.type==='pointerup'&&moved){
@@ -2207,7 +2238,7 @@ function dragSetup33(){
 function place33(node,position){
  const key=node.dataset.piece,{x,y}=visual40(key,position),shelf=position.shelf;
  const slope=x<128?'-20.8deg':'20.8deg';
- if(key.startsWith('art:')||key==='view39')node.style.transform='translate(-50%,-100%) skewY('+slope+')';
+ if(key.startsWith('art:')||key==='view39'||furnishings[key]?.group==='door')node.style.transform='translate(-50%,-100%) skewY('+slope+')';
  if(node.dataset.piece==='view39'){
    const view=$('vista34');
    view.style.left=x/2.56+'%';view.style.top=y/2.56+'%';
@@ -2236,7 +2267,7 @@ function paintRoom33(){
  const keys=Object.keys(on).filter(k=>on[k]&&roomBounds(k));
  if(state.coinRug&&state.ownedSkins[state.coinRug]&&!keys.some(k=>furnishings[k]?.group==='rug'))keys.push('coinRug');
  for(const id of (state.frame||[]).slice(0,2))if(state.ownedSkins[id])keys.push('art:'+id);
- const stamp=JSON.stringify([keys,confirm31,draft,state.auto41,state.manual41,state.fixed42,state.turns39,on.arch,on.panorama,on.cottage,state.placement,state.coinRug,state.ornaments]);
+ const stamp=JSON.stringify([keys,confirm31,draft,state.auto41,state.manual41,state.fixed42,state.turns39,on.arch,on.panorama,on.cottage,on.horizonPane,on.loftPane,on.clearPane,on.ivoryPane,state.placement,state.coinRug,state.ornaments]);
  if(layer.dataset.stamp===stamp)return;
  layer.dataset.stamp=stamp;
  const saved={...state.fixed42,...draft?.anchors};
@@ -2249,7 +2280,7 @@ function paintRoom33(){
  layer.replaceChildren();
  const windowNode=document.createElement('div');
  windowNode.dataset.piece='view39';windowNode.className='piece33 view39';
- windowNode.style.width=(on.panorama?128:on.arch?82:on.cottage?104:92)*.51/2.56+'%';windowNode.style.height='23%';
+ windowNode.style.width=((on.panorama||on.horizonPane)?128:on.arch?82:on.cottage?104:92)*.51/2.56+'%';windowNode.style.height='23%';
  place33(windowNode,position33('view39'));windowNode.style.zIndex='0';layer.appendChild(windowNode);
  for(const key of keys){
    const box=position33(key),node=document.createElement('div');
@@ -2259,7 +2290,10 @@ function paintRoom33(){
    layer.appendChild(node);
    const turn=turn41(key,visual40(key,box).x);
    node.dataset.turn=String(turn);
-   if(key==='tree'){
+   if(box.door){
+     node.style.zIndex='2';node.style.width='13%';node.style.height='26%';
+     node.innerHTML=door411(key);
+   }else if(key==='tree'){
      node.style.width='21%';node.style.height='24%';
      node.innerHTML='<div class="fir391"><img src="assets/fir33.webp" alt="Ёлка">'+(state.ornaments||[]).map((id,i)=>{
        const [x,y]=[[51,25],[39,43],[63,49],[28,65],[54,72],[75,68]][i];
@@ -2281,17 +2315,24 @@ function paintRoom33(){
    }
  }
 }
+function door411(key){
+ const sage=key==='sageDoor',moon=key==='moonDoor';
+ const [edge,paint,light]=sage?['#344c48','#63988a','#b6debb']:moon?['#33243e','#494471','#978bb8']:['#6c3829','#bc693a','#ffbc70'];
+ const pane=moon?'<circle cx="24" cy="28" r="14" fill="#272751"/><path d="M26 18a10 10 0 1 0 7 14A10 10 0 0 1 26 18" fill="#ffe09b" stroke="none"/><path d="M17 28h4m-2-2v4m10-8h3" stroke="#fffaca"/>':sage?'<path fill="#b7e2e6" d="M11 43V24a13 13 0 0 1 26 0v19Z"/><path d="M24 11v32M11 28h26" stroke-width="2"/>':'<path fill="'+light+'" d="M11 13h11v31H11zm15 0h11v31H26z"/><path fill="'+paint+'" d="M14 16h5v25h-5zm15 0h5v25h-5z"/>';
+ return '<svg viewBox="0 0 48 96" width="100%" height="100%" stroke="'+edge+'" stroke-width="1.5"><path fill="'+light+'" d="M1 95V2h46v93Z"/><path fill="'+paint+'" d="M5 94V7h38v87Z"/><path stroke="'+light+'" d="M8 90V9h32"/>'+pane+'<path fill="'+light+'" d="M11 58h26v26H11Z"/><path fill="'+paint+'" d="M14 61h20v20H14Z"/><path d="M3 92h42" stroke-width="4"/><circle fill="#ffce61" cx="36" cy="51" r="3.5"/><circle fill="#fff6c4" stroke="none" cx="35" cy="50" r="1.4"/></svg>';
+}
 function vista34(d,weather){
  const t=weather.time;
- const canvas=$('vista34'),stamp=[d.arch,d.cottage,d.panorama,Math.floor(t*12),!!d.aurora].join(':');
+ const canvas=$('vista34'),stamp=[d.arch,d.cottage,d.panorama,d.loftPane,d.ivoryPane,d.clearPane,d.horizonPane,Math.floor(t*12),!!d.aurora].join(':');
  if(canvas._stamp===stamp)return;
  canvas._stamp=stamp;
- const c=canvas.getContext('2d'),w=d.panorama?116:d.arch?70:d.cottage?92:80,l=128-w/2,r=l+w;
+ const c=canvas.getContext('2d'),glass=d.clearPane||d.horizonPane,w=(d.panorama||d.horizonPane)?116:d.arch?70:d.cottage?92:80,l=128-w/2,r=l+w;
  const rect=(x,y,a,b,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),a,b)};
  const top=x=>d.arch?Math.round(48-Math.sqrt(Math.max(0,35**2-(x-128)**2))):d.panorama?22:16;
  c.clearRect(0,0,256,144);
- for(let x=l-6;x<r+6;x++){
+ if(!glass)for(let x=l-6;x<r+6;x++){
    const h=top(Math.max(l,Math.min(r-1,x)));
+   if(d.ivoryPane||d.loftPane){rect(x,h-6,1,128-h,d.ivoryPane?'#ffedcc':'#312739');rect(x,h-5,1,1,'#ffda98');continue}
    rect(x,h-6,1,128-h,'#492138');
    rect(x,h-5,1,124-h,(x-l+6)%4?'#99523b':'#713340');
    rect(x,h-5,1,2,'#ffbd78');rect(x,h-2,1,2,'#602c36');
@@ -2300,6 +2341,18 @@ function vista34(d,weather){
  for(let x=l;x<r;x++)c.rect(x,top(x),1,114-top(x));
  c.clip();
  drawWorld37(c,rect,l,w,weather,d.aurora);
+ if(glass){
+   rect(l,16,w,1,'#ffffffdb');rect(l,16,1,98,'#aff3ff');rect(r-1,16,1,98,'#524054');rect(l,113,w,1,'#fff8df');
+   for(let y=16;y<114;y++){rect(r-6-y*.43,y,9,1,'#dcfcff35');rect(r-10-y*.43,y,2,1,'#ffffff66')}
+   c.restore();return;
+ }
+ if(d.ivoryPane||d.loftPane){
+   const color=d.ivoryPane?'#fff1d3':'#302737';
+   for(let x=l;x<=r;x+=d.ivoryPane?40:20)rect(x-1,16,3,98,color);
+   for(const y of d.ivoryPane?[43]:[48,81])rect(l,y,w,3,color);
+   for(let y=18;y<114;y++)rect(r-y*.38,y,5,1,'#ffffff20');
+   c.restore();rect(l-8,114,w+16,5,color);rect(l-8,119,w+16,2,'#493249');return;
+ }
  for(let x=l;x<r;x++){
    const h=top(x);
    rect(x,h,1,2,'#33182a');rect(x,h+2,1,3,'#7f453a');rect(x,h+5,1,6,'#231c3940');
@@ -2594,7 +2647,7 @@ function flame391(canvas,time,lit){
  const flip=canvas.dataset.turn==='1';
  const [width,depth,height]=model41('hearth',furnishings.hearth);
  const span=width+depth,H=height+.38*span+2;
- const cx=1+width/2+(flip?depth:0),cy=H-1-.38*width/2-4.6;
+ const cx=1+width/2+(flip?depth:0),cy=H-1-.38*width/2-7;
  c.scale(canvas.width/(span+2),canvas.height/H);
  c.translate(cx,cy);
  c.transform(flip?-.5:.5,.19,0,.55,0,0);
@@ -2654,6 +2707,10 @@ function setupSupport47(){
  let thread='',label='',revision=0,busy=false,before,oldest,stamp='',polling=false;
  let news=true,serial=0,reading=false;
  const clear=$('clear499');
+ $('mailInfo411').onclick=()=>{
+   const panel=$('rules411');panel.hidden=!panel.hidden;
+   $('mailInfo411').setAttribute('aria-expanded',String(!panel.hidden));
+ };
  async function visible(){
    if(reading||!chat.open||document.hidden||clear.hidden)return;
    const box=log.getBoundingClientRect();
@@ -2742,6 +2799,7 @@ function setupSupport47(){
          node.className=own?'mine47':'';
          const title=document.createElement('b');
          title.textContent=(news?'IIWII':item.staff?'Gold Rush':own?(window.en44?'You':'Вы'):thread)+' · '+new Date(item.sent).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+         if(news)title.textContent+=' · '+(window.en44?'Expires':'До удаления')+' '+new Date(item.sent+172800000).toLocaleString(window.en44?'en-GB':'ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
          node.append(title,document.createTextNode(item.ask?(window.en44?'I would like a promo code. What is the price?':'Хочу получить промокод. Сколько он стоит?'):item.body));
        }
        if(news&&item.gift){
@@ -2771,7 +2829,7 @@ function setupSupport47(){
  chat.onclose=()=>{revision++;busy=false};
  async function poll(){
    if(!signedIn||document.hidden||busy||reading||polling)return;
-   if(chat.open&&!before){refresh();return}
+   if(chat.open&&(!before||news)){refresh();return}
    const rev=revision,seq=++serial;
    polling=true;
    try{const r=await fetch47('badge');if(rev===revision&&seq===serial)badge(r)}catch{}finally{polling=false}
@@ -2788,7 +2846,7 @@ function setup42(){
  $('settings42').onclick=()=>{$('hint44').hidden=true;settings.showModal()};
  for(const b of document.querySelectorAll('[data-close42]'))b.onclick=()=>b.closest('dialog').close();
  const promo=$('promo46'),issue=$('issue46'),claim=$('claim46'),code=$('token46'),notice=$('notice46'),issued=$('issued46');
- for(const id of ['about497','options42','food42','promo46','chat26','chat47']){
+ for(const id of ['swap411','about497','options42','food42','promo46','chat26','chat47']){
    const sheet=$(id);
    const outside=e=>{
      const b=sheet.getBoundingClientRect();
@@ -2864,6 +2922,13 @@ function setup42(){
  ['cabin','В гардеробе примерь одежду. В разделе «Корпус» меняй мой цвет.','wear31'],
  ['cabin','Давай обустроимся! В разделе «Дом» выбери мебель. Перетаскивай её пальцем, а для поворота просто коснись.','decor31'],
  ['cabin','Поставь маленький декор на стол или камин. Нажми «Сохранить», чтобы выйти из расстановки. Потом коснись мебели, и я побегу к ней!','decor31'],
+ ["cabin", "В конверте мои письма и подарки. Забери подарок за 48 часов после отправки. Красная точка означает, что осталось непрочитанное.", "inbox47"],
+ ["cabin", "Вторая вкладка почты — поддержка. Нажми i для правил. Корзина убирает прочитанные письма, а незабранные подарки остаются до конца срока.", "inbox47"],
+ ["cases", "В Treasure и Royal выпадает либо скин с шансом 45%, либо от 1 до 25 коинов с шансом 55%. Раскрой список под сундуком, чтобы увидеть скины.", "chestNav"],
+ ["skins", "Базовые скины за 1 коин меняют вид золота. Для бонуса надень скин с редкостью. Кнопка i покажет прибавку за нажатия и автодобычу.", "skinNav28"],
+ ["cabin", "В разделе «Окна и двери» примерь дверь и выбери окно с рамой или без неё. Перетащи их вдоль стены. Мебель можно выдвинуть за край и вернуть за видимую часть.", "decor31"],
+ ["cabin", "Поверни камин топкой к себе, чтобы увидеть огонь. На полку можно поставить маленький декор.", "decor31"],
+ ['cabin','Нажми на коин или рубин в балансе. Выбери количество и подтверди обмен. За 1 коин ты получишь 3 рубина. Обратного обмена нет.','koin411'],
  ['cabin','В настройках можно сменить язык, имя и громкость. Вернись сюда, чтобы повторить обучение.','settings42']
  ];
  let i=0,single=false;
@@ -3001,7 +3066,7 @@ function chirp44(event){
 }
 function controls44(){
  const menu=$('roomGroup');
- const names=['Обстановка','Сиденья','Столы','Растения','Декор','Питомцы','Пол','Окна','Обои','Ковры','Картины','Ёлка'];
+ const names=['Обстановка','Сиденья','Столы','Растения','Декор','Питомцы','Пол','Окна и двери','Обои','Ковры','Картины','Ёлка'];
  const icons=['M2 3h12v11H2zM3 7h10M8 7v6','M3 9V4h10v5M1 8h3v3h8V8h3v5H1z','M1 5h14v3H1zM3 8v6M13 8v6','M8 10V4M8 8L3 4v4h5l5-6v5H9M5 11h6v3H5z','M8 1l2 5h5l-4 4 1 5-4-3-4 3 1-5-4-4h5z','M3 7V2l4 3h2l4-3v9l-3 3H6l-3-3zM6 8v2M10 8v2','M1 6l7-4 7 4-7 4zM1 10l7 4 7-4','M2 2h12v12H2zM8 2v12M2 8h12','M2 3h10v11H2zM5 3v11M9 3v11M13 2h2v9h-2','M2 4h12v8H2zM4 2v12M12 2v12','M2 2h12v12H2zM3 11l4-5 3 4 2-2 2 3','M8 1l4 6h-2l4 5H2l4-5H4zM8 12v3'];
  for(const [i,opt] of Array.from(menu.options).entries()){
   const b=document.createElement('button');b.dataset.group=opt.value;

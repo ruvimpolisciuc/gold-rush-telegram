@@ -89,7 +89,9 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
   for(let i=14;i<W-2;i+=5)box(i,0,14,1,D,.3,cream,cream,light);
   box(W-3,0,4,3,D,back?17:7);
  }else if(['table','desk','cabinet','shelf38','radio','aquarium','hearth'].includes(k)){
-  feet();let z=({table:12,desk:15,radio:16,aquarium:19})[k]||H-2;
+  if(k==='hearth')box(0,0,0,W,D,3.5,'#ffce92','#bc7757','#894c40');
+  else feet();
+  let z=({table:12,desk:15,radio:16,aquarium:19})[k]||H-2;
   if(k==='shelf38'){
    box(0,0,3,W,1,z-3);
    for(const x of [0,W-2])box(x,0,3,2,D,z-3);
@@ -101,14 +103,27 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
    for(const x of [1,W-3])for(const y of [1,D-3])box(x,y,2,2,2,z-2);
    box(1,1,z-5,W-2,D-2,4,cream,base,deep);dot(W/2,D-1,z-3,.75,gold)
   }else{
-   box(1,1,3,W-2,D-2,z-3,honey,k==='hearth'?'#efaa7c':base,deep);
+   box(1,1,3,W-2,D-2,z-3,honey,k==='hearth'?'#efaa7c':base,k==='hearth'?'#a55a44':deep);
    if(k==='hearth'){
-    for(let i=0;i<7;i++)for(let j=0;j<5;j++)box(1+i*4.3,D-1,4+j*5.3,4.1,.5,5,honey,(i+j)%3?'#e39469':'#f4b681',wood);
-    for(let i=-10;i<=10;i++){
-     const h=11+Math.sqrt(100-i*i);
-     poly([P(W/2+i,D,4),P(W/2+i+1,D,4),P(W/2+i+1,D,4+h),P(W/2+i,D,4+h)],'#502539','#502539');
+    for(let j=0;j<7;j++)for(let i=j%2?-3:0;i<30;i+=6){
+      const a=1+Math.max(0,i),b=1+Math.min(30,i+6),h=3.5+j*4;
+      poly([P(a,D,h),P(b,D,h),P(b,D,h+4),P(a,D,h+4)],(i+j)%3?'#de8d64':'#efad7a','#995339',.27);
     }
-    box(0,0,1,W,D,3);dot(W/2,D,28,1.7,gold)
+    if(!back){
+      const arch=(r,z,col)=>{
+        const path=[P(16-r,D,z),P(16+r,D,z)];
+        for(let i=0;i<=24;i++)path.push(P(16+r*Math.cos(i*Math.PI/24),D,15+r*Math.sin(i*Math.PI/24)));
+        poly(path,col,'#723e36',.38);
+      };
+      arch(12,3.5,'#ffcb8a');arch(10.6,4,'#783830');arch(10,4.6,'#301b2c');
+      for(let i=1;i<12;i++){
+        const a=i*Math.PI/12;
+        c.beginPath();c.moveTo(...P(16+10.6*Math.cos(a),D,15+10.6*Math.sin(a)));
+        c.lineTo(...P(16+12*Math.cos(a),D,15+12*Math.sin(a)));c.strokeStyle='#92503e';c.stroke();
+      }
+      for(let i=0;i<3;i++)poly([P(8+i,D,5+i),P(24-i,D,5+i),P(23-i,D,6+i),P(9+i,D,6+i)],i===1?'#a34826':'#643323');
+      dot(W/2,D,29,1.35,gold);
+    }
    }else if(k==='cabinet'){
     for(let j=0;j<3;j++){box(2,D-1,4+j*5.5,W-4,1,5,cream,light,base);dot(W/2,D,6+j*5.5,1,gold)}
    }else if(k==='radio'){
@@ -119,7 +134,7 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
     for(let i=0;i<3;i++){dot(6+i*7,D,9+i%2*3,2,'#ff9840',1.25);dot(7+i*7,D,9+i%2*3,.4,dark)}
    }
   }
-  if(back&&k!=='table')box(1,D-2,3,W-2,2,z-3);
+  if(back&&k!=='table'&&k!=='hearth')box(1,D-2,3,W-2,2,z-3);
   box(0,0,z-1,W,D,2,cream,honey,wood);
   if(!occupied&&(k==='desk'||k==='table')){cup(W*.7,D*.6,z+1);box(4,4,z+1,7,5,1,light,base,deep)}
  }else if(k==='clock'){

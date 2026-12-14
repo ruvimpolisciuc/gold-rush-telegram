@@ -146,6 +146,14 @@ function applyAction(player, input, now) {
       state.meals44=(state.meals44||0)+1;state.meal42=now;state.fed42=Math.min(100,before+gain);
       return {fullness:state.fed42};
     }
+    case 'rubies411': {
+      requireThat(Number.isSafeInteger(count)&&count>0,'Введи целое количество коинов больше нуля.');
+      requireThat(free||state.hearts>=count,'Недостаточно коинов.');
+      const total=Math.round(state.gems*10)+count*30;
+      requireThat(Number.isSafeInteger(total),'Слишком большой баланс.');
+      if(!free){state.hearts-=count;state.gems=total/10}
+      return {gems:count*3};
+    }
     case 'upgrade35':
     case 'upgrade': {
       requireThat(Object.hasOwn(upgrades, key), 'Улучшение не найдено.');
@@ -237,7 +245,7 @@ function applyAction(player, input, now) {
             const used=items.map(id=>state.placement['art:'+id]?.x??32);
             const x=used.some(x=>x<128)?224:32;
             const center=state.placement.view39?.x??128;
-            requireThat(Math.abs(center-x)>= (state.decorOn?.panorama?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69),'Сдвинь окно, чтобы освободить стену.');
+            requireThat(Math.abs(center-x)>= ((state.decorOn?.panorama||state.decorOn?.horizonPane)?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69),'Сдвинь окно, чтобы освободить стену.');
             state.placement['art:'+key]={x,y:66};
           }
           items.push(key);
@@ -275,12 +283,12 @@ function applyAction(player, input, now) {
         return {};
       }
       const wall=key==='view39'||key.startsWith('art:');
-      requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=256&&y>=(wall?0:box.top)&&y<=(wall?box.bottom:box.bottom+80),'Проверь место предмета.');
+      requireThat(box&&enabled&&(!box.door||y===153)&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=256&&y>=(wall?0:box.top)&&y<=(wall?box.bottom:box.bottom+80),'Проверь место предмета.');
       state.placement??={};
       requireThat(!key.startsWith('art:')||frameX(x)===x,'По центру окно. Выбери место сбоку.');
       if(key==='view39'||key.startsWith('art:')){
         const center=key==='view39'?x:state.placement.view39?.x??128;
-        const gap=state.decorOn?.panorama?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
+        const gap=(state.decorOn?.panorama||state.decorOn?.horizonPane)?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
         const frames=key==='view39'?(state.frame||[]).map((id,i)=>state.placement['art:'+id]?.x??(i?224:32)):[x];
         requireThat(frames.every(v=>Math.abs(v-center)>=gap),'Здесь картина. Сдвинь её или окно.');
       }
@@ -304,7 +312,7 @@ function applyAction(player, input, now) {
         requireThat(!item.cost||Object.hasOwn(state.decorOwned,key),'Сначала купи предмет.');
       }
       if(item.group==='window'&&state.frame?.length){
-        const gap=input.mode==='remove'?69:key==='panorama'?87:key==='arch'?64:75;
+        const gap=input.mode==='remove'?69:(key==='panorama'||key==='horizonPane')?87:key==='arch'?64:75;
         const center=state.placement?.view39?.x??128;
         if(state.frame.some((id,i)=>Math.abs((state.placement?.['art:'+id]?.x??(i?224:32))-center)<gap)){
           state.placement??={};state.placement.view39={x:128,y:state.placement.view39?.y??128};
@@ -488,6 +496,17 @@ export function createLedger(db, transaction, sandbox=false) {
     state.units43=units%25;
     state.lastSave += Math.floor((now - state.lastSave) / 1000) * 1000;
   }
+  const ttl411=48*3600000;
+  function expire411(now=Date.now()){
+    const cutoff=now-ttl411;
+    if(db.prepare('SELECT 1 FROM news498 WHERE sent<=? LIMIT 1').get(cutoff)){
+      db.prepare('DELETE FROM receipts498 WHERE news IN (SELECT id FROM news498 WHERE sent<=?)').run(cutoff);
+      db.prepare("DELETE FROM hidden499 WHERE viewer LIKE 'news:%' AND msg IN (SELECT id FROM news498 WHERE sent<=?)").run(cutoff);
+      db.prepare('DELETE FROM news498 WHERE sent<=?').run(cutoff);
+    }
+    const next=db.prepare('SELECT min(sent) AS ts FROM news498').get().ts;
+    return next==null?null:next+ttl411;
+  }
   function act(telegramId, input, now = Date.now()) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Некорректный запрос.');
     const admin=!sandbox&&input.type==='test36';
@@ -500,6 +519,7 @@ export function createLedger(db, transaction, sandbox=false) {
     const mutation = input.type !== 'sync' && input.type !== 'market';
     requireThat(!mutation || (typeof input.requestId === 'string' && requestIdPattern.test(input.requestId)), 'Некорректный номер операции.');
     if(input.type==='support47')return transaction(()=>{
+      expire411(now);
       const row=byTelegram.get(telegramId);
       requireThat(row&&!sandbox,'Нет доступа.',403);
       const staff=Number(admin);
@@ -531,7 +551,7 @@ export function createLedger(db, transaction, sandbox=false) {
           requireThat(admin,'Нет доступа.',403);
           const body=typeof input.body==='string'?input.body.trim():'',gift=input.gift??0;
           requireThat(body&&body.length<=1000&&Number.isSafeInteger(gift)&&gift>=0&&gift<=1000000,'Введите сообщение.');
-          db.prepare('INSERT OR IGNORE INTO news498(body,gift,sent,request) VALUES(?,?,?,?)').run(body,gift,now,input.requestId);
+          db.prepare('INSERT OR IGNORE INTO news498(id,body,gift,sent,request) SELECT max(?,coalesce(max(id),0)+1),?,?,?,? FROM news498').run(now,body,gift,now,input.requestId);
         }
         if(input.mode==='gift'){
           requireThat(!admin&&Number.isSafeInteger(input.id),'Нет доступа.',403);
@@ -666,7 +686,7 @@ export function createLedger(db, transaction, sandbox=false) {
     if(admin)return {state:{economy:29,testMode:true},result:response.result};
     return response;
   }
-  return { act, authorizeTest(telegramId){
+  return { act, expire411:(now)=>transaction(()=>expire411(now)), authorizeTest(telegramId){
     requireThat(!sandbox&&byTelegram.get(telegramId)?.public_id===developerId,'Тестовый режим недоступен.',403);
   }};
 }

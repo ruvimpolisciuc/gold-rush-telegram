@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=beta4910">
-  <script type="module" src="locale44.js?v=499"></script>
-  <script type="module" src="game.js?v=beta4910"></script>
+  <link rel="stylesheet" href="style.css?v=beta4911">
+  <script type="module" src="locale44.js?v=4911"></script>
+  <script type="module" src="game.js?v=beta4911"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -27,8 +27,8 @@
     <div id="profiles36" hidden><button id="personal36">Личный</button><button id="test36">Тест · ∞</button><small id="testHint36" hidden>Тестовый прогресс и рынок изолированы</small></div>
     <section class="stats" aria-label="Баланс и доход">
       <div class="stat stat-gold"><span class="stat-icon"><img id="balanceSkin" src="assets/currency.webp" alt=""></span><div><small id="coinLabel">Золото</small><strong id="coins">0</strong></div></div>
-      <div class="stat stat-ruby"><span class="stat-icon"><img src="assets/ruby.webp" alt=""></span><div><small>Рубины</small><strong id="gems">0</strong></div></div>
-      <div class="stat stat-power"><img width="22" src="assets/koin495.svg" alt="Коины"><strong id="hearts">0</strong></div></section>
+      <button id="ruby411" class="stat stat-ruby" aria-label="Обмен коинов на рубины"><span class="stat-icon"><img src="assets/ruby.webp" alt=""></span><span><small>Рубины</small><strong id="gems">0</strong></span></button>
+      <button id="koin411" class="stat stat-power" aria-label="Обмен коинов на рубины"><img width="22" src="assets/koin495.svg" alt="Коины"><strong id="hearts">0</strong></button></section>
     <nav class="dock" id="dock28" aria-label="Разделы игры">
       <button class="tab active" aria-current="page" data-tab="cabin"><svg viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffce74" d="M14 1h5v4h-5zM16 5h1v4h-1z"/><path fill="#6c489b" stroke="#cdabfc" stroke-width="2" d="M4 9h24v17H4zM7 28h5v1H7zm13 0h5v1h-5z"/><path fill="#211135" d="M7 12h18v11H7z"/><path fill="#f2d9ff" d="M10 15h3v4h-3zm9 0h3v4h-3zm-5 5h4v1h-4z"/></svg>IIWII</button>
       <button class="tab" data-tab="click"><img src="assets/nav/game-29.webp" alt="">Работа</button>
@@ -78,7 +78,7 @@
       <div id="life39"><span id="mood39"></span><small id="comfort39"></small></div>
       <div id="care42"><label>Сытость <progress id="hunger42" max="100"></progress> <b id="percent42"></b></label><button id="feed42" aria-label="Покормить Иви"></button></div>
       <small id="hungry43" hidden>Иви голоден · доход −20%</small><div class="menu31"><button id="wear31">Гардероб</button><button id="decor31" aria-expanded="false">Дом</button></div>
-      <div id="studio33" hidden><button id="layout41" type="button" hidden>Сохранить</button><div id="groups44" aria-label="Раздел уюта"></div><select hidden id="roomGroup" aria-label="Раздел уюта"><option value="decor">Мебель и декор</option><option value="soft">Диваны и пуфы</option><option value="wood">Столы и комоды</option><option value="garden">Растения</option><option value="things">Детали интерьера</option><option value="pet38">Питомцы</option><option value="floor">Пол</option><option value="window">Окна и свет</option><option value="paper">Стены</option><option value="rug">Ковры</option><option value="frame">Картины</option><option value="ornaments">Украшения ёлки</option></select><small id="help33"></small></div>
+      <div id="studio33" hidden><button id="layout41" type="button" hidden>Сохранить</button><div id="groups44" aria-label="Раздел уюта"></div><select hidden id="roomGroup" aria-label="Раздел уюта"><option value="decor">Мебель и декор</option><option value="soft">Диваны и пуфы</option><option value="wood">Столы и комоды</option><option value="garden">Растения</option><option value="things">Детали интерьера</option><option value="pet38">Питомцы</option><option value="floor">Пол</option><option value="window">Окна и двери</option><option value="paper">Стены</option><option value="rug">Ковры</option><option value="frame">Картины</option><option value="ornaments">Украшения ёлки</option></select><small id="help33"></small></div>
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
     <section id="market" class="page">
@@ -126,7 +126,7 @@
       <div id="caseInventory" class="case-grid"></div>
     </section>
     <section id="skins" class="page">
-      <header class="section-head"><h2>Скины</h2><span class="skin-balance"><img class="heart-icon" src="assets/koin495.svg" alt="Коины"> <b id="skinHearts"></b></span></header>
+      <header class="section-head"><h2>Скины</h2><button id="skinSwap411" class="skin-balance" aria-label="Обмен коинов на рубины"><img class="heart-icon" src="assets/koin495.svg" alt="Коины"> <b id="skinHearts"></b></button></header>
       <div class="focus497"><div id="featured"></div><button class="info497" id="skinInfo497" type="button" aria-label="О скине">i</button></div>
       <div class="progress25"><strong>Коллекция</strong><progress id="completion"></progress><b id="collected"></b></div>
       <div id="filters"><button>Все</button><button>Мои</button><button>Дубликаты</button><button>Закрытые</button></div>
@@ -140,7 +140,7 @@
       
     </section>
 
-      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.10 БЕТА <span id="online498" hidden></span></small>
+      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.11 БЕТА <span id="online498" hidden></span></small>
   </main>
   <dialog id="dawn28"><h2>First Ray</h2><p>Купить и надеть за 150 коинов и 250 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
@@ -177,7 +177,7 @@
     <div><button id="duplicates35">Только дубликаты</button><button id="all35">Все копии</button></div>
   </div>
   <p aria-live="polite"></p><form method="dialog"><button class="action" value="no">Отмена</button><button class="action" value="yes">Продать</button></form></dialog><dialog id="about497" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><div id="facts497"></div></dialog><dialog id="options42"  class="sheet42">
-<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.10 · Бета</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
+<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.11 · Бета</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
 <div id="prefs44">
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Звук <input type="checkbox" id="sound44"></label>
@@ -189,7 +189,16 @@
 <dialog class="sheet42" id="food42"><h2>Обед для IIWII</h2><p>Сытость снижается на 1% за 6 минут. При нулевой сытости нажатия и автодобыча дают на 20% меньше золота. Любая еда вернёт полный доход.</p><div id="dishes42"></div><button data-close42>Назад</button></dialog>
 <aside id="hint44" hidden><b class="botIcon"></b><span id="tip44"></span><button id="show44">Показать</button><button id="stop44">Пропустить</button></aside>
 <dialog class="sheet42" id="tour42"><div id="guide42"><span class="botIcon"></span><b>IIWII</b><button id="skip42" aria-label="Пропустить обучение">Пропустить ✕</button></div><p id="lesson42"></p><button id="next42"></button></dialog>
-<dialog id="language45" class="sheet42"><h2>Choose your language</h2><button value="en" class="action" autofocus>English</button><button value="ru">Русский</button></dialog><dialog class="sheet42" id="promo46">
+<dialog id="swap411" class="sheet42">
+<button class="close48" data-close42 aria-label="Закрыть">×</button>
+<h2>Обмен коинов на рубины</h2>
+<p>1 <img src="assets/koin495.svg" alt="коин"> → 3 <img src="assets/ruby.webp" alt="рубинов"></p>
+<form id="exchange411">
+<label for="qty411">Количество коинов</label>
+<div class="swapRow411"><button type="button" id="minus411">−</button><input type="number" inputmode="numeric" min="1" step="1" required id="qty411" value="1"><button type="button" id="plus411">+</button></div>
+<p id="quote411" aria-live="polite"></p>
+<button id="submit411" class="action">Обменять</button></form></dialog>
+<dialog id="language45"  class="sheet42"><h2>Choose your language</h2><button value="en" class="action" autofocus>English</button><button value="ru">Русский</button></dialog><dialog class="sheet42" id="promo46">
 <img width="44" src="assets/koin495.svg" alt=""><h2>Промокоды</h2>
 <p>Каждый промокод можно активировать только один раз.</p>
 <form id="redeem46"><input required id="token46" placeholder="Введи промокод" aria-label="Введи промокод" maxlength="48" autocomplete="off" spellcheck="false">
@@ -200,7 +209,7 @@
 <button id="issue46">Создать код</button></form>
 <input id="issued46" hidden readonly aria-label="Промокоды">
 <button data-close42>Закрыть</button></dialog><dialog id="chat47" class="sheet42">
-<h2>Почта <button id="clear499" hidden aria-label="Удалить прочитанные" title="Удалить прочитанные"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5H18M7 5V2H13V5M5 7V18H15V7M8 8V15M12 8V15"/></svg></button></h2><div class="mail498"><button id="news498">IIWII <b id="new498"></b></button><button id="talk47">Техподдержка <b id="count47"></b></button></div><div id="who47"></div>
+<h2>Почта <button id="mailInfo411" aria-label="Правила почты" aria-expanded="false" aria-controls="rules411">i</button> <button id="clear499" hidden aria-label="Удалить прочитанные" title="Удалить прочитанные"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5H18M7 5V2H13V5M5 7V18H15V7M8 8V15M12 8V15"/></svg></button></h2><div id="rules411" hidden><strong>Правила почты</strong><p>Письма IIWII и незабранные подарки удаляются через 48 часов после отправки. Получить подарок можно один раз. Ответить на рассылку нельзя.</p><p>Поддержка хранит переписку отдельно. До 1000 символов в сообщении и до 5 сообщений в минуту. Корзина убирает прочитанное только у тебя.</p></div><div class="mail498"><button id="news498">IIWII <b id="new498"></b></button><button id="talk47">Техподдержка <b id="count47"></b></button></div><div id="who47"></div>
 <button id="back47">Все диалоги</button>
 <button id="older47">Показать предыдущие</button>
 <div id="log47" aria-live="polite"></div>

@@ -1078,3 +1078,22 @@ body img.gold498[src*="luck"]{transform:scale(1.5)}
 #featured{background:radial-gradient(circle at 21% 50%,#524e89ad,#242445c7 47%,#251931ad)}
 .sheet42,#chat26,#card27,#deal26,#sell34{background:linear-gradient(145deg,#392141f2,#21142ef5);border-radius:20px;border:1px solid #ffe1b85c;box-shadow:0 16px 48px #08031275}
 dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.stats button.stat{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:42px}
+.stats .stat-ruby .stat-icon{display:grid;place-items:center;width:24px;height:24px}
+#swap411 h2{padding-right:30px;font-size:19px}
+#swap411 .close48{position:absolute;top:5px;right:5px;width:38px;background:none;border:none;box-shadow:none;font-size:22px}
+#swap411 img{width:23px;height:23px;vertical-align:middle}
+#swap411 p{text-align:center;color:#ffdc91}
+.swapRow411{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+#qty411{width:100%;min-width:0;font-size:18px;text-align:center;background:#1c1127;color:#fff1ce;border:1px solid #966e92;padding:10px;border-radius:10px}
+#submit411:disabled{opacity:.55}
+#chat47 #mailInfo411{display:inline-grid;place-items:center;border-radius:50%;font:bold 16px Georgia;width:25px;height:25px;min-height:0;vertical-align:middle;padding:0;margin:0 4px}
+#rules411{padding:10px;background:#190e2488;border-radius:12px;font-size:14px;line-height:1.4}
+#rules411 p{margin:6px 0}
+.thumb38 svg{height:55px;width:auto}
+.sample38:is(.clearPane,.horizonPane,.loftPane,.ivoryPane){background:linear-gradient(120deg,transparent 35%,#fff6 36% 42%,transparent 43%),linear-gradient(#649de0,#ffdbb8 63%,#6672a0 64%,#38594e);border:1px solid #def7ff;width:53%;border-radius:2px}
+.sample38.horizonPane{width:89%;height:42px}
+.sample38:is(.loftPane,.ivoryPane){border:4px solid #272136;color:#272136}
+.sample38.ivoryPane{border-color:#fff4db;color:#fff4db}
+.sample38:is(.loftPane,.ivoryPane):after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,currentColor 47% 53%,transparent 53%),linear-gradient(transparent 45%,currentColor 45% 52%,transparent 52%)}
+.sample38.loftPane:after{background-size:50% 100%,100% 50%}

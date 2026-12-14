@@ -151,6 +151,13 @@ export const furnishings = {
   gold:{name:'Золото',paint:'#c47820',edge:'#ffe488',cost:1200},
   sparks:{name:'Светлячки',cost:450},
   gems:{name:'Кристаллы',cost:900},
+  oakDoor:{group:'door',section:'window',name:'Дверь «Мёд»',cost:1150},
+  sageDoor:{group:'door',section:'window',name:'Дверь «Шалфей»',cost:1750},
+  moonDoor:{group:'door',section:'window',name:'Дверь «Ночной сад»',cost:2400},
+  loftPane:{group:'window',name:'Окно «Лофт»',cost:1450},
+  ivoryPane:{group:'window',name:'Окно «Слоновая кость»',cost:1600},
+  clearPane:{group:'window',name:'Безрамное окно',cost:1900},
+  horizonPane:{group:'window',name:'Безрамная панорама',cost:2700},
   panorama:{group:'window',name:'Панорамное окно',cost:0},
   arch:{group:'window',name:'Арочное окно',cost:0},
   cottage:{group:'window',name:'Окно с переплётом',cost:0},
@@ -203,6 +210,7 @@ const furnitureBoxes={
  rug:[128,232,156,63],art:[32,85,46,54]
 };
 export function roomBounds(key){
+ if(furnishings[key]?.group==='door')return {door:true,x:206,y:153,w:50,h:100,left:18,right:238,top:153,bottom:153};
  if(key==='view39')return {x:128,y:128,w:128,h:120,left:66,right:190,top:123,bottom:137};
  const group=key.startsWith('art:')?'art':key==='coinRug'?'rug':furnishings[key]?.group||key;
  if(!Object.hasOwn(furnitureBoxes,group))return null;

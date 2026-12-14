@@ -39,13 +39,22 @@ export class GameLedger extends DurableObject {
         run: (...params) => { sql.exec(statement, ...params); }
       })
     }, operation => ctx.storage.transactionSync(operation),this.sandbox);
+    if(!this.sandbox)ctx.blockConcurrencyWhile(()=>this.alarm());
+  }
+  async alarm(){
+    const next=this.ledger.expire411();
+    if(next!=null)await this.ctx.storage.setAlarm(next);
   }
   async fetch(request) {
     const { identity, input } = await request.json();
     try {
       if(!this.sandbox&&input.type==='test36'){
         this.ledger.authorizeTest(identity);
-        if(['support47','issue471'].includes(input.action?.type))return Response.json(this.ledger.act(identity,input));
+        if(['support47','issue471'].includes(input.action?.type)){
+          const response=this.ledger.act(identity,input);
+          if(input.action.type==='support47'&&input.action.mode==='broadcast')await this.alarm();
+          return Response.json(response);
+        }
         return await this.testRoom().fetch('https://ledger.internal/test',{
           method:'POST',body:JSON.stringify({identity,input:input.action})
         });
@@ -73,7 +82,7 @@ export default {
       return Response.json(object, { status, headers });
     }
     const path = new URL(request.url).pathname;
-    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4910, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
+    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4911, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
     if (path !== '/api/game') return json({ error:'Страница не найдена.' }, 404);
     if (origin !== env.PAGES_ORIGIN) return json({ error:'Открой игру через кнопку бота Telegram.' }, 403);
     headers.set('Access-Control-Allow-Origin', origin);
