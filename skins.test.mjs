@@ -84,18 +84,18 @@ test('No partial name payment',t=>{
   assert.deepEqual([s.hearts,s.gems,s.nickname],[hearts,gems,'Даниил']);
  }
 });
-test('All four new prices, unchanged stock and one hour automatic income cap',t=>{
+test('All four new prices, unchanged stock and 15 minute automatic income cap',t=>{
  const {store,state,save}=setup(t);
  const now=Date.now();
  state.lastSave=now;state.levels.auto=8;state.coins=50000;save();
  let balance=50000;
- for(const [key,price] of Object.entries({wood:50,gold:150,myth:500,obsidian:1500})){
+ for(const [key,price] of Object.entries({wood:55,gold:170,myth:590,obsidian:1850})){
   const r=store.act('9',{type:'buyCases',key,count:1,requestId:randomUUID()},now);
   balance-=price;
   assert.equal(r.state.coins,balance);assert.equal(r.state.inventory[key],1);
  }
  const r=store.act('9',{type:'sync'},now+7200000);
- assert.equal(r.mined,205200);assert.equal(r.state.coins,balance+2052);
+ assert.equal(r.mined,51300);assert.equal(r.state.coins,balance+513);
  assert.equal(store.act('9',{type:'sync'},now+7200000).state.coins,r.state.coins);
 });
 test('2.9 chest rewards and bonus bases',async()=>{

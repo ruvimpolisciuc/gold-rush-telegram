@@ -53,7 +53,7 @@ test('2.8 migration, offline seller payment, offer, snapshots and restart',t=>{
 });
 test('Two-finger entitlement, one charge, doubled drop and normal XP',t=>{
  const {seed,act}=fixture(t);
- const s=defaults();s.hearts=150;s.heartAttempts=99;seed('A',s);
+ const s=defaults();s.hearts=150;s.heartAttempts=249;seed('A',s);
  const taps={gaps:Array(6).fill(120),doubles:[5]};
  assert.throws(()=>act('A','tap',taps));
  assert.equal(act('A','upgrade',{key:'duo'}).state.hearts,0);
@@ -61,8 +61,8 @@ test('Two-finger entitlement, one charge, doubled drop and normal XP',t=>{
  assert.throws(()=>act('A','tap',{...taps,doubles:[5,5]}));
  const r=act('A','tap',taps).state;
  assert.deepEqual([r.cents,r.hearts,r.xp],[35,2,6]);
- assert.equal(heartGuarantee(s),100);
- assert.equal(heartChance(s),.01);s.levels.magnet=15;assert.equal(heartChance(s),.03);
+ assert.equal(heartGuarantee(s),250);
+ assert.equal(heartChance(s),.003);s.levels.magnet=15;assert.equal(heartChance(s),.01);
  for(const [currency,lo,hi] of [['gems',10,500],['hearts',5,100]]){
   const prices=closet.filter(x=>x.currency===currency).map(x=>x.price);
   assert.deepEqual([Math.min(...prices),Math.max(...prices)],[lo,hi]);
@@ -147,7 +147,7 @@ test('370 resets only developer progress once and retires listed pieces',t=>{
 });
 test('upgrade prices plateau at individual caps',()=>{
  const s=defaults();
- for(const [key,cap] of Object.entries({epic:450,auto:450,tap:1,rhythm:450,magnet:2500,duo:150})){
+ for(const [key,cap] of Object.entries({epic:450,auto:450,tap:1000000,rhythm:450,magnet:2500,duo:150})){
   s.levels[key]=key==='magnet'?9:5000;
   assert.equal(upgradePrice(s,key),cap);
  }
@@ -200,10 +200,10 @@ test('both special chests charge once, validate batches and award a piece per dr
 });
 test('rug and chair swaps preserve other decor and owned variants',t=>{
  const {seed,act,restart}=fixture(t);
- seed('room',{...defaults(),coins:5476});
+ seed('room',{...defaults(),coins:6900});
  const choose=(key,price)=>act('room','decorate',{key,price,mode:price?'buy':'equip'}).state;
- choose('tree',1200);choose('rugBlue',700);choose('chairSky',1188);choose('rugPine',700);
- const s=choose('chairWine',1188);
+ choose('tree',1200);choose('rugBlue',700);choose('chairSky',1900);choose('rugPine',700);
+ const s=choose('chairWine',1900);
  assert.deepEqual(s.decorOn,{tree:true,rugPine:true,chairWine:true});
  restart();
  assert.equal(choose('chairSky').coins,500);
@@ -267,11 +267,11 @@ test('3.4 market migration, exchange prices, retry and ownership',t=>{
 test('3.5 exact tenth prices, caps and debit for all three tracks',t=>{
  const {seed,act}=fixture(t);
  for(const key of ['auto','epic','rhythm']){
-  const s=defaults();s.gems=key==='rhythm'?3.3:4.8;seed(key,s);
-  for(const [level,price] of [[0,1],[1,1.1],[2,1.2],[4489,449.9],[4490,450],[9999,450]]){
-   s.levels[key]=level;assert.equal(upgradePrice(s,key),Math.min(450,price+(key==='rhythm'?0:.5)));
+  const s=defaults();const [base,step]=({auto:[200,8],epic:[20,6],rhythm:[10,4]})[key];s.gems=(3*base+3*step)/10;seed(key,s);
+  for(const level of [0,1,2,250,499,999,9999]){
+   s.levels[key]=level;assert.equal(upgradePrice(s,key),Math.min(450,(base+step*level)/10));
   }
-  for(const expected of (key==='rhythm'?[2.3,1.2,0]:[3.3,1.7,0]))assert.equal(act(key,'upgrade35',{key}).state.gems,expected);
+  for(const expected of [(2*base+3*step)/10,(base+2*step)/10,0])assert.equal(act(key,'upgrade35',{key}).state.gems,expected);
   assert.throws(()=>act(key,'upgrade35',{key}));
  }
 });
@@ -314,10 +314,10 @@ test('mantel has two slots, follows fireplace and releases items when removed',t
 
 test('3.8: pet and floor swaps, furniture, persistence and rejected purchases',t=>{
  const {seed,act,restart}=fixture(t);
- seed('studio',{...defaults(),coins:5443});
+ seed('studio',{...defaults(),coins:7070});
  const pick=(key,price)=>act('studio','decorate',{mode:price?'buy':'equip',key,price}).state;
  pick('ash38');pick('cat',850);pick('dog38',850);pick('goose38',650);pick('frog38',350);
- pick('bed38',1375);pick('lamp38',400);pick('shelf38',938);pick('oak38');
+ pick('bed38',2200);pick('lamp38',640);pick('shelf38',1500);pick('oak38');
  restart();
  const state=pick('cat');
  assert.deepEqual(state.decorOn,{bed38:true,lamp38:true,shelf38:true,oak38:true,cat:true});
@@ -328,8 +328,8 @@ test('3.8: pet and floor swaps, furniture, persistence and rejected purchases',t
 
 test('4.0: loft purchases, rotations and styles persist with previous room',t=>{
  const {seed,act,restart}=fixture(t);
- seed('loft',{...defaults(),coins:3200,decorOn:{tree:true},placement:{tree:{x:160,y:162}}});
- for(const key of ['sofa40_0','sofa40_2'])act('loft','decorate',{key,mode:'buy',price:1500});
+ seed('loft',{...defaults(),coins:5000,decorOn:{tree:true},placement:{tree:{x:160,y:162}}});
+ for(const key of ['sofa40_0','sofa40_2'])act('loft','decorate',{key,mode:'buy',price:2400});
  act('loft','moveFurniture',{key:'sofa40_2',x:130,y:170});
  act('loft','turn39',{key:'sofa40_2'});
  act('loft','wallpaper',{key:'sage'});
@@ -359,17 +359,17 @@ test('4.2 level boundaries, permanent fist levels survive taps',t=>{
   assert.equal(act(key,'upgrade35',{key}).state.levels[key],limit);
   assert.throws(()=>act(key,'upgrade35',{key}),/максимум/);
  }
- const s=defaults();s.levels.tap=2;s.gems=2;seed('work',s);
+ const s=defaults();s.levels.tap=2;s.gems=15;seed('work',s);
  const req={key:'tap',requestId:randomUUID()};
  assert.equal(act('work','upgrade',req).state.levels.tap,3);
- restart();assert.equal(act('work','upgrade',req).state.gems,1);
+ restart();assert.equal(act('work','upgrade',req).state.gems,9);
  assert.equal(act('work','upgrade',{key:'tap'}).state.levels.tap,4);
  assert.equal(act('work','tap',{gaps:[200,5,200]}).state.levels.tap,4);
 });
 test('4.2 feeding debits once and caps hunger',t=>{
  const {seed,act,restart}=fixture(t);
- seed('feed',{...defaults(),lastSave:100000,coins:5505});
- const meal={key:'soup',price:4500,requestId:randomUUID()};
+ seed('feed',{...defaults(),lastSave:100000,coins:3505});
+ const meal={key:'soup',price:2500,requestId:randomUUID()};
  assert.equal(act('feed','feed42',meal).state.fed42,100);
  restart();assert.equal(act('feed','feed42',meal).state.coins,1005);
  assert.throws(()=>act('feed','feed42',{key:'apple',price:1000}),/сыт/);
@@ -377,7 +377,7 @@ test('4.2 feeding debits once and caps hunger',t=>{
  assert.throws(()=>act('feed','feed42',{key:'apple',price:10,force:true}),/Цена/);
  assert.equal(act('feed','feed42',{key:'apple',price:1000,force:true}).state.coins,5);
  seed('empty',{...defaults(),lastSave:100000,coins:0});
- assert.throws(()=>act('empty','feed42',{key:'pie',price:10000}),/монет/);
+ assert.throws(()=>act('empty','feed42',{key:'pie',price:4000}),/монет/);
 });
 test('4.2 shelf slots are scoped to the host and survive a move',t=>{
  const {seed,act}=fixture(t);
@@ -468,4 +468,16 @@ test('Existing unused codes retain 500 emeralds after migration',async t=>{
  db.prepare('INSERT INTO promo46(digest,issued) VALUES(?,?)').run(createHash('sha256').update(code).digest('hex'),1);
  restart();
  assert.equal(act('old','promoRedeem',{code}).state.hearts,500);
+});
+
+test('4.8 price progression, permanent fist taper and meal efficiency',async()=>{
+ const {bonus42,food42}=await import('./rules.js');
+ const s=defaults();
+ for(const [n,cost,bonus] of [[0,1,0],[1,3,20],[10,46,200],[11,53,202],[100,2701,380]]){
+   s.levels.tap=n;
+   assert.equal(upgradePrice(s,'tap'),cost);
+   assert.equal(bonus42(s),bonus);
+ }
+ const prices=Object.values(food42).map(([,price,gain])=>price/gain);
+ assert.ok(prices[0]>prices[1]&&prices[1]>prices[2]);
 });

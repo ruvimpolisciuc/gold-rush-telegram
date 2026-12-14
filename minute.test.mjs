@@ -151,7 +151,7 @@ test('Telegram fullscreen toggles, disables minimize gestures and respects both 
  const env=vm.createContext({window:{Telegram:{WebApp:app}},$:()=>full,document:{addEventListener(){},documentElement:{style:{setProperty(k,v){style[k]=v}}}}});
  vm.runInContext(src.slice(src.indexOf('function setupTelegram()'),src.indexOf('let previous = performance.now()'))+';setupTelegram()',env);
  assert.ok(locked);assert.equal(style['--telegram-top'],'89px');
- await full.onclick();assert.equal(enter,1);
+ assert.equal(enter,1);await full.onclick();assert.equal(enter,2);
  app.isFullscreen=true;events.fullscreenChanged();await full.onclick();assert.equal(exit,1);
 });
 test('all 24 cabin gestures run on the clothed body and settle to neutral',()=>{

@@ -6,7 +6,7 @@ import {animal38,furniture38,village38} from './studio38.js';
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=studio39";
-import {incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta46';
+import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta48';
 import {createGameApi} from './online.js?v=studio39';
 let state = defaults();
 let toastTimer;
@@ -433,7 +433,7 @@ function render() {
     }
     button.disabled = state.levels[key]>=(upgrades[key].limit??Infinity);
     if(button.disabled){button.textContent='Максимум';continue}
-    button.innerHTML = `${rubyIcon} ${format(price)}<small>${key==='tap'?'УР. '+format(state.levels.tap)+' · +'+money26(state.levels.tap*20):'УР. '+format(state.levels[key])+(upgrades[key].limit?' / '+upgrades[key].limit:'')}</small>`;
+    button.innerHTML = `${rubyIcon} ${format(price)}<small>${key==='tap'?'УР. '+format(state.levels.tap)+' · +'+money26(bonus42(state)):'УР. '+format(state.levels[key])+(upgrades[key].limit?' / '+upgrades[key].limit:'')}</small>`;
   }
   let total = 0;
   for (const key of caseKeys) {
@@ -1036,6 +1036,9 @@ function setupTelegram() {
   app.setHeaderColor?.('#120e1a');
   app.ready();
   app.expand();
+  if(!app.isFullscreen&&supports('8.0')&&app.requestFullscreen){
+    try{app.requestFullscreen()}catch{app.expand()}
+  }
 }
 let previous = performance.now();
 function tick(now) {
@@ -1058,7 +1061,7 @@ requestAnimationFrame(tick);
 setInterval(() => {
   if(!signedIn || document.hidden)return;
   const elapsed=Math.max(0,Math.floor((serverTime()-state.lastSave)/1000));
-  previewAuto=auto42(state,Math.min(3600,elapsed),state.lastSave+elapsed*1000);
+  previewAuto=auto42(state,Math.min(offlineLimit48,elapsed),state.lastSave+elapsed*1000);
   if(page==='click'){
    $('power').textContent='+'+money26(tapReward(state,1,pendingTaps.length+(outstanding?.gaps?.length||0),serverTime()));
    $('autoRate').textContent=income42(state)+' / сек';
@@ -2508,6 +2511,19 @@ function setup42(){
  $('settings42').onclick=()=>{$('hint44').hidden=true;settings.showModal()};
  for(const b of document.querySelectorAll('[data-close42]'))b.onclick=()=>b.closest('dialog').close();
  const promo=$('promo46'),issue=$('issue46'),claim=$('claim46'),code=$('token46'),notice=$('notice46'),issued=$('issued46');
+ for(const id of ['options42','food42','promo46','chat26','chat47']){
+   const sheet=$(id);
+   const outside=e=>{
+     const b=sheet.getBoundingClientRect();
+     return e.target===sheet&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom);
+   };
+   let started=false;
+   sheet.addEventListener('pointerdown',e=>{started=outside(e)});
+   sheet.addEventListener('click',e=>{
+     if(started&&outside(e)&&!(id==='chat47'&&$('text47').value.trim())&&!(id==='promo46'&&(!$('issued46').hidden||$('token46').value||$('amount471').value)))sheet.close();
+     started=false;
+   });
+ }
  setupSupport47();
  $('promoOpen46').onclick=()=>{
    if(state.testMode)return toast('Промокоды доступны в личном профиле.');
@@ -2564,8 +2580,8 @@ function setup42(){
  ['cabin','При нулевой сытости я зарабатываю на 20% меньше монет за нажатия и автодобычу. Нажми на яблоко и выбери еду. Сытость падает на 1% за 6 минут.','feed42'],
  ['click','Здесь мы работаем. Нажимай на монету в ритме. С шестого нажатия в серии можно получить изумруд.','coinButton'],
  ['cases','За монеты покупай сундуки с рубинами. За изумруды можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
- ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до часа за раз.','upgrades'],
- ['shop','Каждый уровень сильного кулака навсегда добавляет 0,2 монеты за нажатие. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
+ ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до 15 минут за раз.','upgrades'],
+ ['shop','Сильный кулак повышает доход за нажатие. После 10 уровня прибавка уменьшается. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
  ['skins','Здесь твоя коллекция. Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','skinNav28'],
  ['skins','На маркет можно выставить легендарные и мифические скины из сундуков. Комиссия 20%. Остальные скины из сундуков можно обменять на рубины.','skinNav28'],
  ['cabin','В гардеробе примерь одежду. В разделе «Корпус» меняй мой цвет.','wear31'],
@@ -2676,7 +2692,7 @@ function hintIndex44(s,seen,now){
  const options=[
   [1,fullness42(s,now)<=25&&s.coins>=food42.apple[1]],
   [2,!s.clicks&&s.meals44>0],
-  [3,worked&&(stock||s.coins>=50&&!s.gems&&!Object.values(s.levels).some(Boolean))],
+  [3,worked&&(stock||s.coins>=cases.wood.cost&&!s.gems&&!Object.values(s.levels).some(Boolean))],
   [4,s.gems>=1&&!Object.values(s.levels).some(Boolean)],
   [6,Object.values(s.extras||{}).some(Boolean)&&s.activeSkin==='luck'],
   [9,worked&&s.coins>=180&&!Object.values(s.decorOn||{}).some(Boolean)],

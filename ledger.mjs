@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -437,7 +437,7 @@ export function createLedger(db, transaction, sandbox=false) {
     db.prepare('INSERT INTO changes28 VALUES(370)').run();
   });
   function accrue(state, now) {
-    const seconds = Math.min(3600, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
+    const seconds = Math.min(offlineLimit48, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;
     const units=autoUnits43(state,seconds,state.lastSave+Math.floor((now-state.lastSave)/1000)*1000);
     addCoins(state,Math.floor(units/25));

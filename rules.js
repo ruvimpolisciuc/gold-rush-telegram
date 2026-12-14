@@ -1,16 +1,16 @@
 const cases = {
-  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, bonusBase: 5, min: 1, max: 3 },
-  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 150, bonusBase: 15, min: 4, max: 9 },
-  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 500, bonusBase: 50, min: 18, max: 30 },
-  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1500, bonusBase: 150, min: 72, max: 96 }
+  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 55, bonusBase: 5, min: 1, max: 3 },
+  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 170, bonusBase: 15, min: 4, max: 9 },
+  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 590, bonusBase: 50, min: 18, max: 30 },
+  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1850, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
   duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и изумруды за касание.', base:150, scale:1, icon:'icon_1_fist' },
-  tap: { cap:1, name: 'СИЛЬНЫЙ КУЛАК', desc: 'Каждый уровень навсегда добавляет 0,2 монеты за нажатие. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
-  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 1.5, stepTenths: 1, icon: 'icon_2_robot' },
-  rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 1, icon: 'icon_3_rhythm' },
-  magnet: { limit:10, cap:2500, name: 'МАГНИТ ИЗУМРУДОВ', desc: 'От 1% до 3% за 10 уровней. Изумруд гарантирован за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
-  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,01 монеты за нажатие', base: 1.5, stepTenths: 1, icon: 'icon_5_press' }
+  tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: 'Первые 10 уровней дают по 0,2 монеты за нажатие, затем по 0,02. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 20, stepTenths: 8, icon: 'icon_2_robot' },
+  rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 4, icon: 'icon_3_rhythm' },
+  magnet: { limit:10, cap:2500, name: 'МАГНИТ ИЗУМРУДОВ', desc: 'От 0,3% до 1% за 10 уровней. Изумруд гарантирован за 250 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
+  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,01 монеты за нажатие', base: 2, stepTenths: 6, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -32,7 +32,7 @@ const defaults = () => ({
   inventory: Object.fromEntries(Object.keys(cases).map(key => [key, 0])), lastSave: Date.now()
 });
 
-export const bonus42=s=>s.levels.tap*20;
+export const bonus42=s=>20*Math.min(10,s.levels.tap)+2*Math.max(0,s.levels.tap-10);
 function clickPower(state) {
   return 5 + Math.min(500,state.levels.epic)+bonus42(state); // cents
 }
@@ -47,6 +47,10 @@ function levelInfo(state) {
 }
 function upgradePrice(state, key) {
   const { base, scale, stepTenths, cap } = upgrades[key];
+  if(key==='tap'){
+    const n=state.levels.tap;
+    return Math.min(cap,1+2*n+Math.floor(n*n/4));
+  }
   if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
 }
@@ -58,8 +62,8 @@ function tapReward(state, combo, offset=0, now=Date.now()) {
   const earned=value*incomeFactor43(state,now);
   return combo % 2 ? Math.ceil(earned) : Math.floor(earned);
 }
-const heartGuarantee = state => 100;
-const heartChance = state => Math.min(.03,.01 + .002 * state.levels.magnet);
+const heartGuarantee = state => 250;
+const heartChance = state => Math.min(100,30+7*state.levels.magnet)/10000;
 const holidayStart = Date.parse('2026-12-31T00:00:00+02:00');
 const holidayEnd = Date.parse('2027-01-01T00:00:00+02:00');
 const holidayPhase = now => now < holidayStart ? 'upcoming' : now < holidayEnd ? 'open' : 'ended';
@@ -184,7 +188,7 @@ export function roomBounds(key){
  return {x,y,w,h,left:w/2,right:256-w/2,top:wall?h+2:group==='rug'?218:153,bottom:wall?139:group==='rug'?253:244};
 }
 
-export const autoCents=50;
+export const autoCents=50, offlineLimit48=900;
 export const rate42=s=>s.levels.auto?245+5*Math.min(s.levels.auto,500):0;
 export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
  const end=(s.meal42??s.lastSave)+(s.fed42??70)*360000;
@@ -193,7 +197,7 @@ export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
 }
 export const auto42=(s,sec,now)=>Math.floor(autoUnits43(s,sec,now)/25);
 export const incomeFactor43=(s,now)=>fullness42(s,now)>0?1:.8;
-export const food42={apple:['Яблоко',1000,20],soup:['Суп',4500,55],pie:['Пирог',10000,100]};
+export const food42={apple:['Яблоко',1000,20],soup:['Суп',2500,55],pie:['Пирог',4000,100]};
 export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
 export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
 export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
@@ -235,5 +239,9 @@ Object.assign(wallpapers,{butter:['Мёд','#ffdfac','stars'],sage:['Шалфе�
 Object.assign(wallpapers,{meadow43:['Ромашки','#d9e9c9','daisy'],porcelain43:['Фарфор','#dceafa','lace'],apricot43:['Абрикос','#fff0c9','roses']});
 for(const [key,v] of Object.entries(furnishings)){
  if(['bed38','shelf38','lamp38'].includes(key)||v.group==='chair'||['sofa','pouf','bench','desk','table','cabinet','tent','clock','radio','aquarium'].includes(v.kind))
-   v.cost=Math.round(v.cost*1.25);
+   v.cost=Math.round(v.cost*2);
+}
+
+for(const item of Object.values(furnishings)){
+ if(item.cost>=1000 && (item.paint||item.group==='pet38'||item.group==='window'||item.group==='rug'))item.cost=Math.round(item.cost*1.5);
 }

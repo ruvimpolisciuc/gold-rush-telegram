@@ -955,3 +955,7 @@ html[lang=en] .legend32:before{content:'Legendary'}
 #log47 b{display:block;font-size:12px;color:#ffdb8d}
 #compose47 input{font-size:16px;color:white;background:#190f21;border:1px solid #905f89;border-radius:9px;padding:12px;width:100%;user-select:text;-webkit-user-select:text}
 #err47{color:#ffc295}
+
+#options42 .close48{position:absolute;right:6px;top:6px;width:44px;min-height:44px;margin:0;padding:0;border:0;background:transparent;color:#ffdc95;font:26px/1 sans-serif}
+#options42 h2{padding-right:32px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+#options42 h2 small{font-size:12px}
