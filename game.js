@@ -6,7 +6,7 @@ import {animal38,furniture38,village38} from './studio38.js';
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=491";
-import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta495';
+import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta496';
 import {createGameApi} from './online.js?v=beta491';
 let state = defaults();
 let toastTimer;
@@ -244,7 +244,7 @@ function drawSkins(){
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
   const source=s.card?'Royal Chest · 25 коинов':s.personal?'150 коинов + 250 рубинов · только для себя':t?'Treasure Chest · 25 коинов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' коинов':'Стартовый скин';
-  $('featured').innerHTML=`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source.replace('коинов',koinIcon).replace('рубинов',rubyIcon)}</p>${s.limit?'<p>Лимит · '+s.limit+'</p>':''}</div>`;
+  $('featured').innerHTML=`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source.replace('коинов',koinIcon).replace('рубинов',rubyIcon)}</p>${s.limit?'<p>'+supply496(k)+'</p>':''}</div>`;
   let action='';
   if(k!==active){
     if(have) action='<button class="action" data-use>Выбрать</button>';
@@ -859,16 +859,25 @@ function showReward({ total, gems, bonus }) {
   $('modal').showModal();
   $('closeModal').focus();
 }
-let sun28=-1;
-function odds28(count){
- if(count===sun28)return;
- sun28=count;
- const sold=count>=100;
- $('odds').innerHTML=tiers.map(t=>{
-   const sun=!!t.items.legendary;
-   const rate=sold&&sun?0:t.weight*100/(sold?975:1000);
-   return '<div style="color:'+t.color+'"><span>'+t.label+'</span><span>'+rate.toLocaleString('ru-RU',{maximumFractionDigits:2})+'%</span><span>'+(sun?(sold?'Тираж исчерпан':'Fiery Sun · осталось '+(100-count)+' из 100'):'')+'</span></div>';
+let counts496=null;
+function supply496(key){
+ const cap=skins[key].limit;
+ if(!counts496)return 'Лимит · '+cap;
+ const left=Math.max(0,cap-counts496[key]);
+ return left?'осталось '+left+' из '+cap:'Тираж исчерпан';
+}
+function odds28(counts){
+ counts496=counts||null;
+ const available=k=>!skins[k].limit||!counts||counts[k]<skins[k].limit;
+ const percent=(weight,total)=>(weight*100/total).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+ const weights=tiers.map(t=>Object.keys(t.items).some(available)?t.weight:0);
+ const sum=weights.reduce((a,b)=>a+b,0);
+ $('odds').innerHTML=tiers.map((t,i)=>{
+   const info=Object.keys(t.items).filter(k=>skins[k].limit).map(k=>skins[k].name+' · '+supply496(k)).join(' · ');
+   return '<div style="color:'+t.color+'"><span>'+t.label+'</span><span>'+percent(weights[i],sum)+'</span><span>'+info+'</span></div>';
  }).join('');
+ const total=royalCards.reduce((n,k)=>n+(available(k)?royalWeights[k]:0),0);
+ $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+percent(available(k)?royalWeights[k]:0,total)+'</strong></figcaption></figure>').join('')+'<small style="grid-column:1/-1;color:'+skins.royal.tier.color+'">Royal · '+supply496('royal')+'</small>';
 }
 function setup() {
   setup42();
@@ -923,7 +932,7 @@ function setup() {
       button.onclick=()=>chestAction(mode+kind+'Chest');
     }
   }
-  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+(royalWeights[k]/10).toLocaleString('ru-RU')+'%</strong></figcaption></figure>').join('');
+  odds28(null);
   $('openAll').addEventListener('click', () => openCases({ ...state.inventory }));
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.tab,.page').forEach(element => {
@@ -1142,7 +1151,7 @@ function applySnapshot(data) {
   clockOffset = data.serverTime - Date.now();
   $('playerId').textContent = data.playerId;
   $('copyPlayerId').title=data.playerId;
-  if(data.sunIssued!==undefined)odds28(data.sunIssued);
+  if(data.mythicIssued&&(!counts496||counts496.eye!==data.mythicIssued.eye||counts496.royal!==data.mythicIssued.royal))odds28(data.mythicIssued);
   if (changedSkin) updateCoin();
   render();
 }
@@ -1623,7 +1632,7 @@ async function signIn() {
     layoutDirty=true;lastActivity=performance.now();
     companionMessage('happy',data.mined ? 'С последнего сохранения я добыл '+money26(data.mined)+' золота!' :
       'До следующего уровня '+(xpNow().need-xpNow().remain)+' XP.',5000,performance.now(),0);
-    if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 150 коинов и 250 рубинов. Тираж «Fiery Sun» — 100 штук.');
+    if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 150 коинов и 250 рубинов.');
     if(window.firstLanguage45)await new Promise(resolve=>{
       const dialog=$('language45');
       dialog.oncancel=e=>e.preventDefault();

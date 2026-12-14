@@ -98,7 +98,8 @@ for(const [key,tint,rays] of [
   const image='royal/'+key;
   skins[key]={name:key[0].toUpperCase()+key.slice(1),image,tier:tiers[3],card:true,tint,rays,glow:image+'.gif',glint:image+'.gif'};
 }
-skins.legendary.limit=100;
+skins.royal.tier=tiers[5];
+for(const skin of Object.values(skins))if(skin.tier===tiers[5])skin.limit=450;
 skins.dawn={name:'First Ray',image:'skins/dawn',tier:tiers[4],personal:true,cost:150,gems:250};
 export function tierForRoll(roll) {
   for (const tier of tiers) if ((roll-=tier.weight)<0) return tier;
@@ -204,7 +205,7 @@ export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cab
 export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
 export function exchange(key){
  if(!Object.hasOwn(skins,key)||skins[key].personal)return 0;
- if(skins[key].card)return {venom:12,frost:22,ember:22,eclipse:36,royal:100}[key]||0;
+ if(skins[key].card)return {venom:12,frost:22,ember:22,eclipse:36}[key]||0;
  return [10,20,35,50][tiers.indexOf(skins[key].tier)]||0;
 }
 export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;

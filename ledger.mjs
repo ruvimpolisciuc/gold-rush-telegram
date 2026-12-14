@@ -519,7 +519,7 @@ export function createLedger(db, transaction, sandbox=false) {
       if (row) {
         const state = JSON.parse(row.state);
         if (!(state.frame?.length>2) && state.economy===29 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && (!state.levels.auto || now - state.lastSave < 1000))
-          return { sunIssued:market.supply('legendary'),playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
+          return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }
     const response = transaction(() => {
@@ -584,7 +584,7 @@ export function createLedger(db, transaction, sandbox=false) {
       if (JSON.stringify(player.state) !== row.state || JSON.stringify(player.tap) !== row.tap)
         write(player);
       if (mutation && !prior) remember.run(telegramId, input.requestId, payload, JSON.stringify(result), now);
-      return { sunIssued:market.supply('legendary'),playerId: player.public_id, state:snapshot(player,player.state), mined, result, serverTime: now };
+      return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: player.public_id, state:snapshot(player,player.state), mined, result, serverTime: now };
     });
     if (now >= nextCleanup) nextCleanup = now + 3600000;
     return response;

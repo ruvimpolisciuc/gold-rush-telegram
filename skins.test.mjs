@@ -150,6 +150,11 @@ test('Royal chest is separate, costs 25 emeralds and awards one exchangeable car
  assert.equal(act('skin',first.result.id).state.activeSkin,first.result.id);
  const request=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args});
  const rows=view=>request('market',{view,skin:first.result.id}).result.rows;
+ if(first.result.id==='royal'){
+   assert.equal(rows('stock').length,1);
+   assert.equal(exchange('royal'),0);
+   return;
+ }
  assert.equal(rows('stock').length,0);
  const price=exchange(first.result.id);assert.equal(request('exchange',{key:first.result.id,price}).result.gems,price);
  assert.throws(()=>act('skin',first.result.id));
