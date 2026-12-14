@@ -95,12 +95,12 @@ test('All four new prices, unchanged stock and one hour automatic income cap',t=
   assert.equal(r.state.coins,balance);assert.equal(r.state.inventory[key],1);
  }
  const r=store.act('9',{type:'sync'},now+7200000);
- assert.equal(r.mined,288000);assert.equal(r.state.coins,balance+2880);
+ assert.equal(r.mined,5760);assert.equal(r.state.coins,balance+57);
  assert.equal(store.act('9',{type:'sync'},now+7200000).state.coins,r.state.coins);
 });
 test('2.9 chest rewards and bonus bases',async()=>{
  const {cases}=await import('./rules.js');
- assert.deepEqual(Object.values(cases).map(c=>[c.bonusBase,c.min,c.max]),[[5,1,5],[15,5,20],[50,20,75],[150,75,250]]);
+ assert.deepEqual(Object.values(cases).map(c=>[c.bonusBase,c.min,c.max]),[[5,1,3],[15,4,9],[50,18,30],[150,72,96]]);
 });
 
 test('Luck is free on first login and does not replace a returning player’s selection',t=>{
@@ -151,7 +151,7 @@ test('Royal chest is separate, costs 30 hearts and awards one exchangeable card 
  const request=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args});
  const rows=view=>request('market',{view,skin:first.result.id}).result.rows;
  assert.equal(rows('stock').length,0);
- assert.equal(request('exchange',{key:first.result.id,price:500}).result.gems,500);
+ assert.equal(request('exchange',{key:first.result.id,price:50}).result.gems,50);
  assert.throws(()=>act('skin',first.result.id));
  for(const id of royalCards)assert.ok(existsSync(new URL('./assets/'+skins[id].glow,import.meta.url)));
 });

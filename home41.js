@@ -18,6 +18,7 @@ export function plan41(keys,items,positions){
  for(const k of list){
   const [w,d,h,u,v]=model41(k,items[k]),r=(w+d)/2;
   const goal=positions[k]||{x:u,y:v};
+  if(positions[k]){out[k]={...goal,r,h};taken.push(out[k]);continue}
   let best=Infinity,choice;
   for(let x=8+Math.ceil(r);x<=248-r;x+=3){
    const y0=Math.ceil(86+.38*(Math.abs(x-128)+r)+d*.32);

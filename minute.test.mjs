@@ -33,20 +33,20 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
  }
  let c=boot();
  const tap=()=>c.run('mine({isTrusted:true,detail:0})');
- for(let j=0;j<300;j++){
-   tap();if(!j)assert.equal(c.get('coins').textContent,'0,10');
-   now+=200;
+ for(let j=0;j<600;j++){
+   tap();if(!j)assert.equal(c.get('coins').textContent,'0,05');
+   now+=j%2?110:90;
    if(j%15===0)c.run('synchronize()');
  }
  assert.equal(calls.length,0);
- assert.equal(c.run("shownLevel"),rules.levelInfo({xp:300}).level);assert.equal(login().state.xp,0);
+ assert.equal(c.run("shownLevel"),rules.levelInfo({xp:600}).level);assert.equal(login().state.xp,0);
  const preview=Number(c.get("hearts").textContent);assert.ok(preview>=2);assert.equal(c.shown(),preview);assert.equal(login().state.hearts,0);
  const timer=[...c.timers.values()].find(t=>t.at===60000);
  assert.ok(timer);timer.fn();await c.run('queue');
- assert.equal(calls.length,1);assert.equal(login().state.clicks,300);
+ assert.equal(calls.length,1);assert.equal(login().state.clicks,600);
  assert.equal(login().state.hearts,preview);assert.equal(c.get("hearts").textContent,String(preview));
- assert.equal(c.run("xpNow().level"),rules.levelInfo({xp:300}).level);
- assert.equal(c.get('coins').textContent,'56,10');
+ assert.equal(c.run("xpNow().level"),rules.levelInfo({xp:600}).level);
+ assert.equal(c.get('coins').textContent,'58,05');
  tap();now+=200;drop=true;
  await assert.rejects(c.run('flushTaps()'));
  const balance=login().state.coins;
@@ -57,7 +57,7 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
  c.run("runAction('buyCases',{key:'wood',count:1})");await c.run('queue');
  assert.deepEqual(calls.slice(-2).map(x=>x.type),['tapMinute','buyCases']);
  assert.equal(login().state.inventory.wood,1);
- assert.equal(login().state.clicks,302);
+ assert.equal(login().state.clicks,602);
 });
 
 test('Double tap requires two quick taps on the same owned, inactive skin',()=>{
@@ -178,8 +178,8 @@ test('diagonal swipes keep the original axis after the threshold',()=>{
 test('season cycle, thunder, fire route, petting and moving shelf coordinates',()=>{
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  const state={decorOn:{hearth:true},placement:{hearth:{x:120,y:180},flowers:{shelf:0},globe:{shelf:1}}};
- const ctx=vm.createContext({...rules,state,$:()=>({}),reduceMotion:{matches:false}});
- vm.runInContext(src.slice(src.indexOf('let touch37='),src.indexOf('function animateRoom('))+src.slice(src.indexOf('let drag33='),src.indexOf('async function roomAction33')),ctx);
+ const ctx=vm.createContext({...rules,...home41,...loft40,state,$:()=>({}),reduceMotion:{matches:false}});
+ vm.runInContext(src.slice(src.indexOf('let touch37='),src.indexOf('function animateRoom('))+src.slice(src.indexOf('let planRoom41='),src.indexOf('async function roomAction33'))+src.slice(src.indexOf('function onTop42('),src.indexOf('let eating42=')),ctx);
  assert.deepEqual([0,86400,172800,259200,345600].map(t=>ctx.weather37(t).season),[0,1,2,3,0]);
  assert.ok(ctx.weather37(86460).bolt&&ctx.weather37(259300).snow&&ctx.weather37(100).rain);
  const pet={dataset:{}},cold=ctx.weather37(259300);
@@ -188,10 +188,12 @@ test('season cycle, thunder, fire route, petting and moving shelf coordinates',(
  assert.equal(ctx.react37(cold,2500,pet).lit,true);
  vm.runInContext('touch37=2500',ctx);
  assert.ok(ctx.react37(cold,2800,pet).tap>.9);
- assert.equal(ctx.position33('flowers').x,102);
+ const spot=k=>ctx.visual40(k,ctx.position33(k));
+ const left=spot('flowers'),right=spot('globe');
+ assert.ok(left.x<right.x&&left.y<spot('hearth').y);
  state.placement.hearth.x=160;
- assert.equal(ctx.position33('globe').x,178);
- assert.equal(ctx.position33('globe').y,114);
+ assert.ok(spot('globe').x>right.x);
+ assert.ok(spot('globe').y<spot('hearth').y);
 });
 
 test('3.9.1: tree mirror stays inside anchored wrapper, fire clipped to hearth',()=>{
@@ -202,7 +204,7 @@ test('3.9.1: tree mirror stays inside anchored wrapper, fire clipped to hearth',
  const calls=[];
  const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]||((...args)=>calls.push([k,...args]))});
  const env=vm.createContext({reduceMotion:{matches:false}});
- vm.runInContext(src.slice(src.indexOf('function flame391(')),env);
+ vm.runInContext(src.slice(src.indexOf('function flame391('),src.indexOf('// 4.2 — care')),env);
  const canvas={getContext:()=>ctx};
  env.flame391(canvas,0,false);
  assert.deepEqual(calls,[['clearRect',0,0,76,80]]);
@@ -239,4 +241,48 @@ test('Bright room cycle and stable arrangement with free mantel slots',()=>{
  for(const a of Object.values(out))for(const b of Object.values(out)){
   if(a!==b)assert.ok(Math.abs(a.x-b.x)>=a.r+b.r||Math.abs(a.y-b.y)>=(a.y>b.y?a.h:b.h));
  }
+});
+
+test('4.2 complete motion deck, session speech and affordable chest counts',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const ctx=vm.createContext({state:{},$:()=>({})});
+ vm.runInContext(src.slice(src.indexOf('const gestures36='),src.indexOf('function gesture36('))+src.slice(src.indexOf('function limit42(')),ctx);
+ const r={},seen=new Set();
+ for(let i=0;i<300;i++){
+   ctx.step42(r,5000*i,true);seen.add(r.sequence.map(([k])=>k).join('/'));
+ }
+ assert.equal(seen.size,300);
+ for(let i=0;i<50;i++)ctx.say42('pet',i);
+ assert.equal(vm.runInContext('spoken42.size===lines42.pet.length',ctx),true);
+ const el={value:100,dataset:{}};
+ ctx.limit42(el,100000,5000);assert.equal(el.value,20);
+ ctx.limit42(el,85,30);assert.equal(el.value,2);
+ ctx.limit42(el,29,30);assert.equal(el.value,0);
+ ctx.state.unlimited=true;el.value=8;ctx.limit42(el,0,30);assert.equal(el.value,8);
+});
+test('4.2 passive accumulation retains fractions, food and charges expire correctly',()=>{
+ const s=rules.defaults();s.levels.auto=1;s.charges42=1;s.meal42=1000;s.fed42=40;
+ assert.equal(rules.auto42(s,4),0);s.fifth42=4;assert.equal(rules.auto42(s,1),1);
+ assert.equal(rules.tapReward(s,60,0),30);assert.equal(rules.tapReward(s,61,1),10);
+ assert.equal(rules.fullness42(s,361000),39);assert.equal(rules.fullness42(s,86400000),0);
+ const efficiency=Object.values(rules.cases).map(c=>(c.min+c.max)/(2*c.cost));
+ assert.ok(efficiency.every((v,i)=>!i||v>efficiency[i-1]));
+});
+
+test('4.2 room life turns the complete robot and talks to its pet',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const decorOn={cat:true,bed38:true,shelf38:true,flowers:true,tree:true},state={...rules.defaults(),decorOn,placement:{flowers:{host:'shelf38',shelf:0}}};
+ const pet={style:{setProperty(){}},dataset:{},firstElementChild:{style:{}},querySelectorAll:()=>[]};
+ const room={classList:{toggle(){}},querySelector:()=>null,clientWidth:360};
+ const els={};
+ const ctx=vm.createContext({...rules,...loft40,...home41,state,pet,room,$:k=>els[k]??={style:{}},reduceMotion:{matches:false}});
+ vm.runInContext(src.slice(src.indexOf('let roomStart=')),ctx);
+ const dirs=new Set();
+ for(let ms=0;ms<220000;ms+=100){
+  ctx.life39(ms,ms/1000,{time:ms/1000,sun:1},pet,room,{tap:0,reach:0},decorOn);
+  dirs.add(pet.dataset.facing);
+  assert.doesNotMatch(pet.firstElementChild.style.transform,/NaN|undefined/);
+ }
+ assert.ok(vm.runInContext('lines42.pet.some(line=>spoken42.has(line))',ctx));
+ assert.equal(dirs.size,4);
 });

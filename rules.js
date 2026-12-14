@@ -1,16 +1,16 @@
 const cases = {
-  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, bonusBase: 5, min: 1, max: 5 },
-  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 150, bonusBase: 15, min: 5, max: 20 },
-  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 500, bonusBase: 50, min: 20, max: 75 },
-  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1500, bonusBase: 150, min: 75, max: 250 }
+  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, bonusBase: 5, min: 1, max: 3 },
+  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 150, bonusBase: 15, min: 4, max: 9 },
+  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 500, bonusBase: 50, min: 18, max: 30 },
+  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1500, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
   duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и сердца за касание.', base:150, scale:1, icon:'icon_1_fist' },
-  tap: { cap:750, name: 'СИЛЬНЫЙ КЛИК', desc: '+0,05 монеты за нажатие', base: 2, scale: 1.3, icon: 'icon_1_fist' },
-  auto: { cap:450, name: 'АВТОДОБЫЧА IIWII', desc: '+0,10 монеты в секунду. Кирка меняется с уровнем.', base: 1, stepTenths: 1, icon: 'icon_2_robot' },
-  rhythm: { cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 1, icon: 'icon_3_rhythm' },
-  magnet: { cap:2500, name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
-  epic: { cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,25 монеты за нажатие', base: 1, stepTenths: 1, icon: 'icon_5_press' }
+  tap: { cap:1, name: 'СИЛЬНЫЙ КУЛАК', desc: 'Ещё 100 нажатий с бонусом +0,2 за каждое. Запас суммируется. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: '+0,01 монеты каждые 5 секунд. Кирка меняется с уровнем.', base: 1.5, stepTenths: 1, icon: 'icon_2_robot' },
+  rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 1, icon: 'icon_3_rhythm' },
+  magnet: { limit:10, cap:2500, name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
+  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,01 монеты за нажатие', base: 1.5, stepTenths: 1, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -32,8 +32,10 @@ const defaults = () => ({
   inventory: Object.fromEntries(Object.keys(cases).map(key => [key, 0])), lastSave: Date.now()
 });
 
+export const charges42=s=>s.charges42??s.levels.tap*100;
+export const bonus42=(s,i=0)=>charges42(s)>i?20:0;
 function clickPower(state) {
-  return 10 + 5 * state.levels.tap + 25 * state.levels.epic; // cents
+  return 5 + Math.min(500,state.levels.epic)+bonus42(state); // cents
 }
 function levelInfo(state) {
   let level = 1, remain = state.xp, need = 50;
@@ -49,11 +51,11 @@ function upgradePrice(state, key) {
   if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
 }
-const comboWindow = state => 420 + 280 * state.levels.rhythm / (state.levels.rhythm + 8);
+const comboWindow = state => 420 + 280 * Math.min(1000,state.levels.rhythm) / (Math.min(1000,state.levels.rhythm) + 8);
 const comboMultiplier = combo => combo >= 60 ? 2 : combo >= 20 ? 1.5 : 1;
 // Alternate rounding within a streak so balances stay integral across batches.
-function tapReward(state, combo) {
-  const value = clickPower(state) * comboMultiplier(combo);
+function tapReward(state, combo, offset=0) {
+  const value = (clickPower(state)-bonus42(state))*comboMultiplier(combo)+bonus42(state,offset);
   return combo % 2 ? Math.ceil(value) : Math.floor(value);
 }
 const heartGuarantee = state => 100;
@@ -181,10 +183,16 @@ export function roomBounds(key){
  return {x,y,w,h,left:w/2,right:256-w/2,top:wall?h+2:group==='rug'?218:153,bottom:wall?139:group==='rug'?253:244};
 }
 
-export const autoCents=10;
+export const autoCents=.2;
+export const rate42=s=>Math.min(s.levels.auto,500);
+export const auto42=(s,sec)=>Math.floor((sec*rate42(s)+(s.fifth42||0))/5);
+export const food42={apple:['Яблоко',5,20],soup:['Суп',12,55],pie:['Пирог',20,100]};
+export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
+export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet'].includes(furnishings[k]?.kind);
+export const small42=k=>['books','flowers','gems','globe'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
 export function exchange(key){
  if(!Object.hasOwn(skins,key)||skins[key].personal)return 0;
- return [100,200,350,500][tiers.indexOf(skins[key].tier)]||0;
+ return [10,20,35,50][tiers.indexOf(skins[key].tier)]||0;
 }
 export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;
 export const frameX=x=>x<128?Math.min(x,35):Math.max(x,221);

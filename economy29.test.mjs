@@ -60,7 +60,7 @@ test('Two-finger entitlement, one charge, doubled drop and normal XP',t=>{
  assert.throws(()=>act('A','upgrade',{key:'duo'}));
  assert.throws(()=>act('A','tap',{...taps,doubles:[5,5]}));
  const r=act('A','tap',taps).state;
- assert.deepEqual([r.cents,r.hearts,r.xp],[70,2,6]);
+ assert.deepEqual([r.cents,r.hearts,r.xp],[35,2,6]);
  assert.equal(heartGuarantee(s),100);
  assert.equal(heartChance(s),.01);s.levels.magnet=15;assert.equal(heartChance(s),.03);
  for(const [currency,lo,hi] of [['gems',10,500],['hearts',5,100]]){
@@ -147,7 +147,7 @@ test('370 resets only developer progress once and retires listed pieces',t=>{
 });
 test('upgrade prices plateau at individual caps',()=>{
  const s=defaults();
- for(const [key,cap] of Object.entries({epic:450,auto:450,tap:750,rhythm:450,magnet:2500,duo:150})){
+ for(const [key,cap] of Object.entries({epic:450,auto:450,tap:1,rhythm:450,magnet:2500,duo:150})){
   s.levels[key]=key==='magnet'?9:5000;
   assert.equal(upgradePrice(s,key),cap);
  }
@@ -235,7 +235,7 @@ test('room ownership, positioning, frame removal on sale and save across restart
  assert.deepEqual(room.ornaments,['epic','copper']);
  assert.equal(room.coins,800);
  assert.throws(()=>move('art:epic',128,85));
- assert.equal(act('room','exchange',{key:'epic',price:500}).result.gems,500);
+ assert.equal(act('room','exchange',{key:'epic',price:50}).result.gems,50);
  assert.deepEqual(act('room').state.frame,[]);
  assert.deepEqual(act('room').state.ornaments,['copper']);
  assert.equal(act('visitor').state.placement,undefined);
@@ -253,25 +253,25 @@ test('3.4 market migration, exchange prices, retry and ownership',t=>{
  assert.deepEqual(act('a','market',{view:'stock'}).result.rows.map(i=>i.skin).sort(),['eye','legendary']);
  assert.throws(()=>act('a','list',{piece,price:200}));
  for(const key of ['eye','legendary','dawn','copper','silver','common'])assert.throws(()=>act('a','exchange',{key,price:500}));
- const op={requestId:randomUUID(),key:'common',price:100};
+ const op={requestId:randomUUID(),key:'common',price:10};
  act('a','exchange',op);restart();
- assert.equal(act('a','exchange',op).state.gems,100);
+ assert.equal(act('a','exchange',op).state.gems,10);
  assert.equal(act('a').state.activeSkin,'common');
- for(const [key,price] of Object.entries({common:100,uncommon:200,rare:350,epic:500})){
+ for(const [key,price] of Object.entries({common:10,uncommon:20,rare:35,epic:50})){
   act('a','exchange',{key,price});
   assert.throws(()=>act('a','exchange',{key,price}));
  }
  assert.equal(act('a').state.activeSkin,'silver');
- assert.equal(act('a').state.gems,1250);
+ assert.equal(act('a').state.gems,125);
 });
 test('3.5 exact tenth prices, caps and debit for all three tracks',t=>{
  const {seed,act}=fixture(t);
  for(const key of ['auto','epic','rhythm']){
-  const s=defaults();s.gems=3.3;seed(key,s);
+  const s=defaults();s.gems=key==='rhythm'?3.3:4.8;seed(key,s);
   for(const [level,price] of [[0,1],[1,1.1],[2,1.2],[4489,449.9],[4490,450],[9999,450]]){
-   s.levels[key]=level;assert.equal(upgradePrice(s,key),price);
+   s.levels[key]=level;assert.equal(upgradePrice(s,key),Math.min(450,price+(key==='rhythm'?0:.5)));
   }
-  for(const expected of [2.3,1.2,0])assert.equal(act(key,'upgrade35',{key}).state.gems,expected);
+  for(const expected of (key==='rhythm'?[2.3,1.2,0]:[3.3,1.7,0]))assert.equal(act(key,'upgrade35',{key}).state.gems,expected);
   assert.throws(()=>act(key,'upgrade35',{key}));
  }
 });
@@ -279,17 +279,17 @@ test('3.5 sell selected, duplicates and last copy with decimal balance',t=>{
  const {seed,act,restart,db}=fixture(t);
  const s=defaults();s.ownedSkins.common=true;s.activeSkin='common';
  s.gems=0.7;s.extras={common:128};s.frame=['common'];seed('batch',s);
- const sell=(count,owned,requestId=randomUUID())=>act('batch','exchange35',{count,owned,requestId,key:'common',price:100});
+ const sell=(count,owned,requestId=randomUUID())=>act('batch','exchange35',{count,owned,requestId,key:'common',price:10});
  for(const n of [0,130,1.2,-1,'3',null])assert.throws(()=>sell(n,129));
  const id=randomUUID();
- assert.equal(sell(10,129,id).state.gems,1000.7);restart();
- assert.equal(sell(10,129,id).state.gems,1000.7);
+ assert.equal(sell(10,129,id).state.gems,100.7);restart();
+ assert.equal(sell(10,129,id).state.gems,100.7);
  assert.throws(()=>sell(119,129));
  const last=sell(118,119).state;
- assert.equal(last.gems,12800.7);assert.equal(last.activeSkin,'common');assert.equal(last.extras.common,0);
+ assert.equal(last.gems,1280.7);assert.equal(last.activeSkin,'common');assert.equal(last.extras.common,0);
  assert.equal(db.prepare("SELECT COUNT(*) n FROM pieces WHERE owner='batch'").get().n,1);
  const empty=sell(1,1).state;
- assert.equal(empty.gems,12900.7);assert.deepEqual(empty.frame,[]);assert.equal(empty.activeSkin,'silver');
+ assert.equal(empty.gems,1290.7);assert.deepEqual(empty.frame,[]);assert.equal(empty.activeSkin,'silver');
  assert.throws(()=>sell(1,1));
 });
 test('mantel has two slots, follows fireplace and releases items when removed',t=>{
@@ -350,4 +350,41 @@ test('Room layouts retain manual positions across automatic furnishing and resta
  assert.equal(act('flat','moveFurniture',{key:'bed38',x:80,y:182}).state.manual41.bed38,true);
  restart();
  assert.equal(act('flat','layout41',{auto:false}).state.placement.bed38.x,80);
+});
+
+test('4.2 level boundaries, stackable charges and no charge for rejected taps',t=>{
+ const {seed,act,restart}=fixture(t);
+ for(const [key,limit] of Object.entries({auto:500,epic:500,rhythm:1000})){
+  const s=defaults();s.levels[key]=limit-1;s.gems=500;seed(key,s);
+  assert.equal(act(key,'upgrade35',{key}).state.levels[key],limit);
+  assert.throws(()=>act(key,'upgrade35',{key}),/максимум/);
+ }
+ const s=defaults();s.levels.tap=2;s.gems=2;seed('work',s);
+ const req={key:'tap',requestId:randomUUID()};
+ assert.equal(act('work','upgrade',req).state.charges42,300);
+ restart();assert.equal(act('work','upgrade',req).state.gems,1);
+ assert.equal(act('work','upgrade',{key:'tap'}).state.charges42,400);
+ assert.equal(act('work','tap',{gaps:[200,5,200]}).state.charges42,398);
+});
+test('4.2 feeding debits once and caps hunger',t=>{
+ const {seed,act,restart}=fixture(t);
+ seed('feed',{...defaults(),lastSave:100000,coins:20});
+ const meal={key:'soup',requestId:randomUUID()};
+ assert.equal(act('feed','feed42',meal).state.fed42,100);
+ restart();assert.equal(act('feed','feed42',meal).state.coins,8);
+ assert.throws(()=>act('feed','feed42',{key:'apple'}),/сыт/);
+ assert.throws(()=>act('feed','feed42',{key:'bogus'}));
+ seed('empty',{...defaults(),lastSave:100000,coins:0});
+ assert.throws(()=>act('empty','feed42',{key:'pie'}),/монет/);
+});
+test('4.2 shelf slots are scoped to the host and survive a move',t=>{
+ const {seed,act}=fixture(t);
+ seed('decor',{...defaults(),decorOn:{shelf38:true,hearth:true,flowers:true,globe:true,books:true}});
+ const put=(key,host)=>act('decor','moveFurniture',{key,shelf:0,host});
+ put('flowers','shelf38');put('globe','hearth');
+ assert.throws(()=>put('books','shelf38'));
+ assert.throws(()=>put('books','flowers'));
+ const moved=act('decor','moveFurniture',{key:'shelf38',x:110,y:190,anchors:{hearth:{x:119,y:148}}}).state;
+ assert.deepEqual(moved.placement.flowers,{host:'shelf38',shelf:0});
+ assert.deepEqual(moved.fixed42.hearth,{x:119,y:148});
 });

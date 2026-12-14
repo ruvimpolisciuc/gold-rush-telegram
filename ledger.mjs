@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  autoCents, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  charges42,rate42,auto42,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -46,11 +46,21 @@ const requestIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const developerId = 'GR-7A65C97213AD45D4';
 const testId='TEST-ROOM-36';
 const unlimited = row => row.public_id === testId;
-const snapshot = (row,state) => ({...state,canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
+const snapshot = (row,state) => ({...state,levels:{...state.levels,
+  epic:Math.min(500,state.levels.epic),auto:rate42(state),rhythm:Math.min(1000,state.levels.rhythm)},canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
 function applyAction(player, input, now) {
   const free=unlimited(player);
   const state = player.state;
   const { type, key, count, counts, gaps } = input;
+  // A drag fixes the other visible items at their current floor coordinates.
+  if((type==='moveFurniture'||type==='decorate')&&state.auto41!==false&&input.anchors){
+    state.fixed42??={};
+    for(const [k,p] of Object.entries(input.anchors)){
+      if(!Object.hasOwn(furnishings,k)||!state.decorOn?.[k]||state.manual41?.[k]||k===key)continue;
+      if(Number.isInteger(p?.x)&&Number.isInteger(p.y)&&p.x>=8&&p.x<=248&&p.y>=85&&p.y<=246)
+        state.fixed42[k]={x:p.x,y:p.y};
+    }
+  }
   switch (type) {
     case 'sync':
       return {};
@@ -85,7 +95,7 @@ function applyAction(player, input, now) {
         player.tap.combo = continuing && gap <= comboWindow(state) ? player.tap.combo + 1 : 1;
         continuing = true;
         const factor=pairs.has(index)?2:1;
-        coins += factor*tapReward(state, player.tap.combo);
+        coins += factor*tapReward(state, player.tap.combo,accepted);
         if (player.tap.combo >= 6 && rollHeart(state)) hearts+=factor;
         accepted++;
       }
@@ -93,6 +103,7 @@ function applyAction(player, input, now) {
       player.tap.at = Math.max(now, player.tap.at);
       player.tap.tail = idle;
       addCoins(state, coins);
+      state.charges42=Math.max(0,charges42(state)-accepted);
       state.clicks += accepted;
       state.xp += accepted;
       state.hearts += hearts;
@@ -114,6 +125,15 @@ function applyAction(player, input, now) {
       state.nickname=name;
       return {paid};
     }
+    case 'feed42': {
+      requireThat(Object.hasOwn(food42,key),'Выбери еду.');
+      const [,cost,gain]=food42[key],before=fullness42(state,now);
+      requireThat(before<100,'Я уже сыт!');
+      requireThat(free||state.coins>=cost,'Недостаточно монет.');
+      if(!free)state.coins-=cost;
+      state.meal42=now;state.fed42=Math.min(100,before+gain);
+      return {fullness:state.fed42};
+    }
     case 'upgrade35':
     case 'upgrade': {
       requireThat(Object.hasOwn(upgrades, key), 'Улучшение не найдено.');
@@ -125,9 +145,10 @@ function applyAction(player, input, now) {
         state.levels.duo=1;
         return {};
       }
-      requireThat(key!=='magnet'||state.levels.magnet<10,'Достигнут максимум.');
+      requireThat(state.levels[key]<(upgrades[key].limit??Number.MAX_SAFE_INTEGER),'Достигнут максимум.');
       requireThat(free || (state.gems >= price), 'Недостаточно рубинов.');
       if(!free) state.gems=(Math.round(state.gems*10)-Math.round(price*10))/10;
+      if(key==='tap')state.charges42=charges42(state)+100;
       state.levels[key]++;
       return {};
     }
@@ -209,7 +230,7 @@ function applyAction(player, input, now) {
     case 'layout41': {
       requireThat(typeof input.auto==='boolean','Выбери расстановку.');
       state.auto41=input.auto;
-      state.manual41={};
+      state.manual41={};state.fixed42={};
       return {};
     }
     case 'turn39': {
@@ -224,11 +245,11 @@ function applyAction(player, input, now) {
       const box=roomBounds(key);
       const enabled=key==='view39'?true:key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
       if(input.shelf!==undefined){
-        const shelf=input.shelf;
-        requireThat(enabled&&['flowers','globe','books','gems'].includes(key)&&state.decorOn?.hearth&&[0,1].includes(shelf),'Поставь камин и выбери предмет.');
+        const shelf=input.shelf,host=input.host??'hearth';
+        requireThat(enabled&&small42(key)&&typeof host==='string'&&surface42(host)&&state.decorOn?.[host]&&[0,1].includes(shelf),'Выбери свободную поверхность.');
         state.placement??={};
-        requireThat(!Object.entries(state.placement).some(([k,v])=>k!==key&&state.decorOn[k]&&v.shelf===shelf),'Эта сторона полки занята.');
-        state.placement[key]={shelf};
+        requireThat(!Object.entries(state.placement).some(([k,v])=>k!==key&&state.decorOn[k]&&(v.host??'hearth')===host&&v.shelf===shelf),'Эта сторона полки занята.');
+        state.placement[key]=host==='hearth'?{shelf}:{shelf,host};
         return {};
       }
       requireThat(box&&enabled&&Number.isInteger(x)&&Number.isInteger(y)&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom,'Проверь место предмета.');
@@ -274,8 +295,9 @@ function applyAction(player, input, now) {
         }
         state.decorOn[key]=input.mode!=='remove';
         if(input.mode==='remove'){
+          if(state.fixed42)delete state.fixed42[key];
           if(state.placement?.[key]?.shelf!==undefined)delete state.placement[key];
-          if(key==='hearth')for(const [k,v] of Object.entries(state.placement||{}))if(v.shelf!==undefined)delete state.placement[k];
+          if(surface42(key))for(const [k,v] of Object.entries(state.placement||{}))if(v.shelf!==undefined&&(v.host??'hearth')===key)delete state.placement[k];
         }
       }
       return {};
@@ -296,6 +318,7 @@ function applyAction(player, input, now) {
         requireThat(state.clothes[key] && ['equip','remove'].includes(input.mode),'Предмет недоступен.');
       }
       if(input.mode==='remove'){
+          if(state.fixed42)delete state.fixed42[key];
         requireThat(state.outfit[slot]===key,'Предмет уже снят.');
         delete state.outfit[slot];
       }else state.outfit[slot]=key;
@@ -395,7 +418,8 @@ export function createLedger(db, transaction, sandbox=false) {
   function accrue(state, now) {
     const seconds = Math.min(3600, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;
-    addCoins(state, seconds * state.levels.auto * autoCents);
+    addCoins(state,auto42(state,seconds));
+    state.fifth42=((state.fifth42||0)+rate42(state)*seconds)%5;
     state.lastSave += Math.floor((now - state.lastSave) / 1000) * 1000;
   }
   function act(telegramId, input, now = Date.now()) {
@@ -423,6 +447,7 @@ export function createLedger(db, transaction, sandbox=false) {
       }
       const player = decode(row);
       player.state.ownedSkins.luck = true;
+      player.state.meal42??=player.state.lastSave||now;
       if(player.state.frame?.length>2)player.state.frame=player.state.frame.slice(0,2);
       market.migrate(player);
       player.state.heartCursor ||= randomInt(1, 4294967296);

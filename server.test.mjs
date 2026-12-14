@@ -91,7 +91,7 @@ test('1000 accounts, two simulated minutes, retries and continuous combo', t => 
     const b=db.act(id,packet(),now+120000);
     assert.equal(b.result.combo,600);
     assert.equal(b.state.clicks,600);
-    assert.equal(b.state.coins*100+b.state.cents,11610);
+    assert.equal(b.state.coins*100+b.state.cents,5805);
   }
 });
 test('A minute packet cannot mint time or supply a balance', t=>{
@@ -100,7 +100,7 @@ test('A minute packet cannot mint time or supply a balance', t=>{
   const now=Date.now();
   db.act('1',{type:'sync'},now);
   const packet=(n,gap=55)=>operation('tapMinute',{gaps:Array(n).fill(gap),tail:0,coins:999999});
-  assert.equal(db.act('1',packet(1100),now).state.cents,30);
+  assert.equal(db.act('1',packet(1100),now).state.cents,15);
   assert.equal(db.act('1',packet(1100),now).result.accepted,0);
   assert.equal(db.act('1',packet(1100,20),now+60000).result.accepted,0);
   assert.throws(()=>db.act('1',packet(1301),now+60000),{status:400});
@@ -111,9 +111,9 @@ test('Integer combo awards with and without upgrades', async () => {
   const {defaults,tapReward}=await import('./rules.js');
   const state=defaults();
   const rewards=()=>[19,20,59,60,61].map(n=>tapReward(state,n));
-  assert.deepEqual(rewards(),[10,15,15,20,20]);
+  assert.deepEqual(rewards(),[5,7,8,10,10]);
   state.levels.tap=1;
-  assert.deepEqual(rewards(),[15,22,23,30,30]);
+  assert.deepEqual(rewards(),[25,27,28,30,30]);
   state.levels.epic=1;
-  assert.deepEqual(rewards(),[40,60,60,80,80]);
+  assert.deepEqual(rewards(),[26,29,29,32,32]);
 });

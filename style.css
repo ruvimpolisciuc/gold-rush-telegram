@@ -858,3 +858,33 @@ dialog #toast.show{display:block}
 #room31:not(:has(.editing33)) [data-piece=tree] .bauble33{animation:glow41 3s ease-in-out infinite alternate}
 #room31:not(:has(.editing33)) [data-piece=tree] .bauble33:nth-child(even){animation-delay:-2s}
 @media(prefers-reduced-motion:reduce){#pieces33 *:after,#room31 .bauble33{animation:none!important}}
+
+/* 4.2 — beta controls */
+#settings42,#care42 button,.sheet42 button{background:#392444;color:#ffdf9d;border:1px solid #865d80;border-radius:10px;padding:9px;font-weight:700}
+#settings42{display:grid;place-items:center;padding:6px}
+#care42,#guide42,#care42 label,.sheet42 button strong{display:flex;align-items:center;gap:7px}
+#care42,#guide42{justify-content:space-between;margin:6px 0 10px;font-size:13px}
+#care42 progress{width:clamp(48px,19vw,120px);accent-color:#89dcac}
+#care42 button:disabled{opacity:.55}
+.sheet42{width:min(92vw,390px);padding:18px;background:linear-gradient(145deg,#392141,#21142e);color:#fff1da;border:1px solid #b07f96;border-radius:18px;line-height:1.45;max-height:76dvh;overflow:auto}
+.sheet42::backdrop{background:#1009179e}
+.sheet42 h2{font-size:20px;margin:0 0 14px}
+.sheet42 small{float:right;color:#ffcf88;font-size:14px}
+.sheet42 button,#options42 #copyPlayerId{display:flex;width:100%;max-width:none;justify-content:center;margin:7px 0;font-size:14px;min-height:42px;align-items:center}
+.sheet42 details{padding:10px 0;font-size:14px}
+.sheet42 a{color:#ffc687}
+#dishes42 button{justify-content:space-between}
+#tour42{margin:auto auto max(14px,env(safe-area-inset-bottom));position:fixed;inset:0;box-shadow:0 0 32px #12091a88}
+#tour42::backdrop{background:#160b1e44}
+#guide42 #skip42{width:auto;margin:0 0 0 auto;background:none;font-size:12px}
+#next42,#care42 button{background:#ffd591;color:#371c31}
+#speech42{position:absolute;z-index:470;pointer-events:none;max-width:62%;font-size:clamp(11px,3.2vw,15px);line-height:1.25;text-align:center;background:#fff4ddee;color:#4a2838;padding:7px 10px;border:2px solid #a56961;border-radius:12px;box-shadow:0 3px 0 #63264122;transform:translate(-50%,-100%)}
+#pet31 .back42{position:absolute;inset:0 0 auto;height:28px;border:3px solid var(--edge31);background:var(--body31);transform:translateZ(-12px) rotateY(180deg);backface-visibility:hidden}
+#pet31 .back42:before{content:"";position:absolute;inset:7px 8px;background:repeating-linear-gradient(#342749 0 2px,transparent 2px 4px)}
+#pet31 .companion-face,#pet31 #gear31{backface-visibility:hidden}
+#pet31 .side39:not(.other39){transform:translateZ(-12px) rotateY(-90deg)}
+#pet31 .robotBody{transform-origin:50% 50% -6px;transition:transform .26s ease-out}
+#pet31 .back42 .wearArt{transform:scaleX(-1)}
+#pet31[data-pj=yes] .back42{background:#879fd5}
+#pet31[data-pj=yes] .back42>*{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){#guide42 .botIcon{animation:hello42 1.8s ease-in-out infinite alternate}@keyframes hello42{to{translate:0 -4px;rotate:6deg}}}
