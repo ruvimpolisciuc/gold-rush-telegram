@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  charges42,rate42,auto42,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  charges42,rate42,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -53,7 +53,7 @@ function applyAction(player, input, now) {
   const state = player.state;
   const { type, key, count, counts, gaps } = input;
   // A drag fixes the other visible items at their current floor coordinates.
-  if((type==='moveFurniture'||type==='decorate')&&state.auto41!==false&&input.anchors){
+  if((type==='moveFurniture'||type==='decorate'||type==='save43')&&state.auto41!==false&&input.anchors){
     state.fixed42??={};
     for(const [k,p] of Object.entries(input.anchors)){
       if(!Object.hasOwn(furnishings,k)||!state.decorOn?.[k]||state.manual41?.[k]||k===key)continue;
@@ -95,7 +95,7 @@ function applyAction(player, input, now) {
         player.tap.combo = continuing && gap <= comboWindow(state) ? player.tap.combo + 1 : 1;
         continuing = true;
         const factor=pairs.has(index)?2:1;
-        coins += factor*tapReward(state, player.tap.combo,accepted);
+        coins += factor*tapReward(state, player.tap.combo,accepted,now);
         if (player.tap.combo >= 6 && rollHeart(state)) hearts+=factor;
         accepted++;
       }
@@ -227,6 +227,10 @@ function applyAction(player, input, now) {
       }
       return {};
     }
+    case 'save43': {
+      state.saved43=now;
+      return {saved:true};
+    }
     case 'layout41': {
       requireThat(typeof input.auto==='boolean','Выбери расстановку.');
       state.auto41=input.auto;
@@ -246,7 +250,7 @@ function applyAction(player, input, now) {
       const enabled=key==='view39'?true:key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
       if(input.shelf!==undefined){
         const shelf=input.shelf,host=input.host??'hearth';
-        requireThat(enabled&&small42(key)&&typeof host==='string'&&surface42(host)&&state.decorOn?.[host]&&[0,1].includes(shelf),'Выбери свободную поверхность.');
+        requireThat(enabled&&small42(key)&&typeof host==='string'&&surface42(host)&&state.decorOn?.[host]&&[0,1].includes(shelf)&&(furnishings[host]?.kind!=='pouf'||shelf===0),'Выбери свободную поверхность.');
         state.placement??={};
         requireThat(!Object.entries(state.placement).some(([k,v])=>k!==key&&state.decorOn[k]&&(v.host??'hearth')===host&&v.shelf===shelf),'Эта сторона полки занята.');
         state.placement[key]=host==='hearth'?{shelf}:{shelf,host};
@@ -418,8 +422,9 @@ export function createLedger(db, transaction, sandbox=false) {
   function accrue(state, now) {
     const seconds = Math.min(3600, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;
-    addCoins(state,auto42(state,seconds));
-    state.fifth42=((state.fifth42||0)+rate42(state)*seconds)%5;
+    const units=autoUnits43(state,seconds,state.lastSave+Math.floor((now-state.lastSave)/1000)*1000);
+    addCoins(state,Math.floor(units/25));
+    state.units43=units%25;
     state.lastSave += Math.floor((now - state.lastSave) / 1000) * 1000;
   }
   function act(telegramId, input, now = Date.now()) {

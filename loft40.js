@@ -37,23 +37,44 @@ export function room40(canvas,color,pattern,floor){
    p(x,top,1,152,color);p(x,top,1,5,'#db866d');p(x,top,1,2,'#ffe4bc');
    if(x<256)p(x,top+5,1,147,'#e27a7c29');
    p(x,top+5,1,140,"#fff4d637");
-   if(pattern!=='plain')for(let j=0;j<6;j++){
+   if(pattern!=='plain')for(let j=0;j<5;j++){
      const n=(x+12*(j%2))%24;
-     const y=top+14+j*21;
+     const y=top+16+j*20;
+     const a=Math.abs(n-12);
+     if(pattern==='roses'||pattern==='daisy'){
+       if(a<=4)p(x,y-(a>2?1:3),1,a>2?3:6,pattern==='daisy'?'#fffef1ae':'#dc758858');
+       if(a<=1)p(x,y-1,1,3,'#df9c57ab');
+       if(n===12)p(x,y+3,1,5,'#537b5b66');
+       if(a>=1&&a<5)p(x,y+6-a/2,1,2,'#69986372');
+     }
+     if(pattern==='lace'){
+       p(x,y+a*.68,1,2,'#fffaf7aa');p(x,y-a*.68,1,1,'#5d71a04a');
+       if(a<2)p(x,y-2,1,4,'#7089c166');
+     }
      if(pattern==='stars'&&n>=9&&n<=15)p(x,y-Math.max(0,3-Math.abs(n-12)),1,n===12?7:1,'#6d416825');
      if(pattern==='dots'&&n<3)p(x,y,1,3,'#753b5924');
      if(['leaves','sprigs'].includes(pattern)&&n<9)p(x,y-Math.abs(n-4),1,3,'#542c511b');
    }
-   p(x,seam-28,1,28,'#7d3f501c');p(x,seam-30,1,2,'#fff3c598');
+   p(x,seam-40,1,33,'#fff1ce9c');
+   const panel=d%36;
+   if(panel<4||panel>32)p(x,seam-36,1,26,'#a35a402b');
+   if(panel===4||panel===33)p(x,seam-36,1,26,'#fff8dcbe');
+   p(x,seam-43,1,5,'#ad655455');p(x,seam-43,1,2,'#fff5d6');
+   p(x,seam-38,1,2,'#773e3836');p(x,seam-11,1,2,'#fff6df');
    p(x,seam-8,1,10,'#965443');p(x,seam-7,1,2,'#ffca93');
    p(x,seam+2,1,end-seam,boards[0]);
    for(let y=seam+2;y<end;y++){
-     const u=y+x*.38,v=y-x*.38,row=Math.floor(u/32),a=u%32,b=v%48;
-     const tint=(row+Math.floor((v+row*53)/112))%3;
+     const u=y+x*.38,v=y-x*.38,row=Math.floor(u/21),a=u%21,b=(v+row*37+780)%78;
+     const tint=(row+Math.floor((v+row*37+780)/78))%3;
      if(a<1||b<1)p(x,y,1,1,'#823f3524');
      else if(a<2||b<2)p(x,y,1,1,'#fff4cb58');
-     else if(tint===0)p(x,y,1,1,boards[1]);
-     else if(Math.floor(a+2*Math.sin(v*.09))%7===0)p(x,y,1,1,'#48191f07');
+     else{
+       if(tint===0)p(x,y,1,1,boards[1]);
+       if(tint===1)p(x,y,1,1,'#fff3d51c');
+       const grain=a+1.5*Math.sin(b*.12+row)+.7*Math.sin(b*.24);
+       if(grain%5<.85&&b>6&&b<69)p(x,y,1,1,'#95491a18');
+       if((row+Math.floor(v/78))%4===0&&Math.abs((a-10)**2+((b-37)/2.3)**2-10)<4)p(x,y,1,1,'#92462541');
+     }
    }
    p(x,seam+2,1,8,'#4c1f3728');p(x,end,1,13,'#995242');p(x,end,1,3,'#ffca83');p(x,end+9,1,3,'#753341');
  }

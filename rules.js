@@ -54,9 +54,10 @@ function upgradePrice(state, key) {
 const comboWindow = state => 420 + 280 * Math.min(1000,state.levels.rhythm) / (Math.min(1000,state.levels.rhythm) + 8);
 const comboMultiplier = combo => combo >= 60 ? 2 : combo >= 20 ? 1.5 : 1;
 // Alternate rounding within a streak so balances stay integral across batches.
-function tapReward(state, combo, offset=0) {
+function tapReward(state, combo, offset=0, now=Date.now()) {
   const value = (clickPower(state)-bonus42(state))*comboMultiplier(combo)+bonus42(state,offset);
-  return combo % 2 ? Math.ceil(value) : Math.floor(value);
+  const earned=value*incomeFactor43(state,now);
+  return combo % 2 ? Math.ceil(earned) : Math.floor(earned);
 }
 const heartGuarantee = state => 100;
 const heartChance = state => Math.min(.03,.01 + .002 * state.levels.magnet);
@@ -156,8 +157,8 @@ Object.assign(furnishings,{
 
 furnishings.hearth={name:'Камин с живым огнём',cost:0};
 export const wallpapers={
- lilac:['Сирень','#e4cfea','sprigs'], mint:['Мята','#cce5da','leaves'],
- honey:['Ваниль','#fae9c9','stars'],peach:['Персик','#f7d6cb','dots'],
+ lilac:['Сирень','#f5dfed','roses'], mint:['Мята','#cce5da','leaves'],
+ honey:['Ваниль','#fae9c9','stars'],peach:['Персик','#ffdaca','roses'],
  sky:['Утро','#d3e5f4','stars'],rose:['Пион','#f1d4df','leaves'],
  linen:['Лён','#ece2d9','plain']
 };
@@ -185,11 +186,17 @@ export function roomBounds(key){
 
 export const autoCents=.2;
 export const rate42=s=>Math.min(s.levels.auto,500);
-export const auto42=(s,sec)=>Math.floor((sec*rate42(s)+(s.fifth42||0))/5);
-export const food42={apple:['Яблоко',5,20],soup:['Суп',12,55],pie:['Пирог',20,100]};
+export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
+ const end=(s.meal42??s.lastSave)+(s.fed42??70)*360000;
+ const hungry=Math.max(0,Math.min(sec,Math.floor((now-end)/1000)));
+ return (sec*5-hungry)*rate42(s)+(s.units43??(s.fifth42||0)*5);
+}
+export const auto42=(s,sec,now)=>Math.floor(autoUnits43(s,sec,now)/25);
+export const incomeFactor43=(s,now)=>fullness42(s,now)>0?1:.8;
+export const food42={apple:['Яблоко',7,20],soup:['Суп',15,55],pie:['Пирог',25,100]};
 export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
-export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet'].includes(furnishings[k]?.kind);
-export const small42=k=>['books','flowers','gems','globe'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
+export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
+export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
 export function exchange(key){
  if(!Object.hasOwn(skins,key)||skins[key].personal)return 0;
  return [10,20,35,50][tiers.indexOf(skins[key].tier)]||0;
@@ -223,3 +230,9 @@ for(const [kind,name,cost,w,h,x,y,section,activity] of collections40){
  });
 }
 Object.assign(wallpapers,{butter:['Мёд','#ffdfac','stars'],sage:['Шалфей','#c4d5b5','sprigs'],blush:['Зефир','#ffd3d1','dots'],dusk:['Сумерки','#9897bf','stars']});
+
+Object.assign(wallpapers,{meadow43:['Ромашки','#d9e9c9','daisy'],porcelain43:['Фарфор','#dceafa','lace'],apricot43:['Абрикос','#fff0c9','roses']});
+for(const [key,v] of Object.entries(furnishings)){
+ if(['bed38','shelf38','lamp38'].includes(key)||v.group==='chair'||['sofa','pouf','bench','desk','table','cabinet','tent','clock','radio','aquarium'].includes(v.kind))
+   v.cost=Math.round(v.cost*1.25);
+}

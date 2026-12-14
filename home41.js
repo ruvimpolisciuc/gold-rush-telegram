@@ -38,7 +38,7 @@ export function plan41(keys,items,positions){
  }
  return out;
 }
-export function paint41(canvas,key,v,turn=0){
+export function paint41(canvas,key,v,turn=0,occupied=false){
  const [W,D,H]=model41(key,v),k=v.kind||v.group||key;
  const width=W+D+2,height=H+.38*(W+D)+2;
  canvas.width=Math.ceil(width*4);canvas.height=Math.ceil(height*4);
@@ -121,7 +121,7 @@ export function paint41(canvas,key,v,turn=0){
   }
   if(back&&k!=='table')box(1,D-2,3,W-2,2,z-3);
   box(0,0,z-1,W,D,2,cream,honey,wood);
-  if(k==='desk'||k==='table'){cup(W*.7,D*.6,z+1);box(4,4,z+1,7,5,1,light,base,deep)}
+  if(!occupied&&(k==='desk'||k==='table')){cup(W*.7,D*.6,z+1);box(4,4,z+1,7,5,1,light,base,deep)}
  }else if(k==='clock'){
   box(1,1,0,W-2,D-2,H-6);box(0,0,0,W,D,3);box(5,D-2,11,1,1,14);dot(6,D,10,3,gold);
   dot(6,5,31,7,base);dot(6,5,31,5.7,cream);box(6,5,31,.6,.5,4);box(3,5,31,3,.5,.6)

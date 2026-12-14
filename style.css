@@ -888,3 +888,13 @@ dialog #toast.show{display:block}
 #pet31[data-pj=yes] .back42{background:#879fd5}
 #pet31[data-pj=yes] .back42>*{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){#guide42 .botIcon{animation:hello42 1.8s ease-in-out infinite alternate}@keyframes hello42{to{translate:0 -4px;rotate:6deg}}}
+#feed42 svg{display:block;width:32px;height:32px}
+#care42 #feed42{padding:4px 10px;background:#43223b;border-color:#e2ad66}
+#hungry43{color:#ffbe83}
+#dishes42{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#dishes42 button{flex-direction:column;gap:5px;align-items:center;padding:8px 3px}
+#dishes42 svg{width:clamp(38px,13vw,58px)}
+#dishes42 small{color:#aee7b2}
+#layout41[hidden]{display:none}
+#catalog31 .sample38:is(.ash38,.smoke38,.oak38,.walnut38){background:repeating-linear-gradient(32deg,#65291233 0 2px,transparent 2px 11px),repeating-linear-gradient(148deg,var(--plank) 0 25px,#fff2 25px 50px),var(--plank)}
+.ash38{--plank:#d3c6be}.smoke38{--plank:#b49392}.oak38{--plank:#edbd80}.walnut38{--plank:#c88465}

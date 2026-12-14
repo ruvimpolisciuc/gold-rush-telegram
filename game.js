@@ -1,12 +1,12 @@
 'use strict';
-import {plan41,paint41,model41} from './home41.js?v=42';
-import {room40,floor40,unproject40} from './loft40.js?v=41';
+import {plan41,paint41,model41} from './home41.js?v=43';
+import {room40,floor40,unproject40} from './loft40.js?v=43';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=studio39";
-import {auto42,rate42,charges42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta42';
+import {incomeFactor43,auto42,rate42,charges42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta43';
 import {createGameApi} from './online.js?v=studio39';
 let state = defaults();
 let toastTimer;
@@ -416,7 +416,7 @@ function render() {
   if($('chat26').open&&!$('dressing').hidden&&!busyDress)drawDress();
   paintBalance();
   $('gems').textContent = state.unlimited?'∞':compact42(state.gems);
-  $('power').textContent = '+' + money26(clickPower({...state,charges42:Math.max(0,charges42(state)-pendingTaps.length-(outstanding?.gaps?.length||0))}));
+  $('power').textContent = '+' + money26(tapReward(state,1,pendingTaps.length+(outstanding?.gaps?.length||0),serverTime()));
   $('autoRate').textContent = income42(state) + ' / сек';
   paintXP();
   paintHearts();
@@ -727,8 +727,8 @@ function mine(event, factor=1) {
   pendingTaps.push(Math.min(1000, Math.round(gap)));
   paintXP(true);
   const used=pendingTaps.length-1+(outstanding?.gaps?.length||0);
-  const amount = factor*tapReward(state,combo,used);
-  if(charges42(state)===used+1)$('power').textContent='+'+money26(clickPower({...state,charges42:0}));
+  const amount = factor*tapReward(state,combo,used,serverTime());
+  if(charges42(state)===used+1)$('power').textContent='+'+money26(tapReward(state,1,used+1,serverTime()));
   if (combo >= 6) pendingAttempts.push(factor);
   const won = combo >= 6 && rollHeart(heartPreview);
   if (won) {
@@ -1056,7 +1056,12 @@ function tick(now) {
 requestAnimationFrame(tick);
 setInterval(() => {
   if(!signedIn || document.hidden)return;
-  previewAuto=auto42(state,Math.min(3600,Math.max(0,Math.floor((serverTime()-state.lastSave)/1000))));
+  const elapsed=Math.max(0,Math.floor((serverTime()-state.lastSave)/1000));
+  previewAuto=auto42(state,Math.min(3600,elapsed),state.lastSave+elapsed*1000);
+  if(page==='click'){
+   $('power').textContent='+'+money26(tapReward(state,1,pendingTaps.length+(outstanding?.gaps?.length||0),serverTime()));
+   $('autoRate').textContent=income42(state)+' / сек';
+  }
   paintBalance();
   if(page==='cabin')care42(serverTime());
   if(page==='cases'&&caseKeys.some(k=>$('buy-count-'+k).disabled&&projectedBalance()>=cases[k].cost*100))render();
@@ -1648,7 +1653,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', saveBeforeExit);
 
 // A single clock drives the room, in sync with the existing game loop.
-let roomStart=0,roomFrame=-100,catalog31='',confirm31='',busy31=false;
+let roomStart=0,dirty43=false,roomFrame=-100,catalog31='',confirm31='',busy31=false;
 let roomCtx;
 function showCatalog(kind){
   catalog31=kind;confirm31='';
@@ -1657,7 +1662,7 @@ function showCatalog(kind){
   renderCabin();
 }
 function setupCabin(){
-  $('layout41').onclick=()=>roomAction33({type:'layout41',auto:state.auto41===false});
+  $('layout41').onclick=()=>roomAction33({type:'save43',anchors:anchors42()});
   $('roomGroup').onchange=()=>{confirm31='';$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
   $('pieces33').addEventListener('touchmove',e=>{
@@ -1698,7 +1703,7 @@ function setupCabin(){
     try{
       await enqueue(async()=>{
         await flushTaps();
-        if(signedIn)await send({type:'decorate',key,price:item.cost,mode,anchors:anchors42(),requestId:crypto.randomUUID()});
+        if(signedIn){await send({type:'decorate',key,price:item.cost,mode,anchors:anchors42(),requestId:crypto.randomUUID()});if(!item.paint)dirty43=true}
       });
     }catch(error){report(error)}
     finally{busy31=false;renderCabin()}
@@ -1721,7 +1726,8 @@ function renderCabin(){
   }
   paintRoom33();
   $('studio33').hidden=catalog31!=='decor';
-  $('layout41').textContent=state.auto41===false?'Расставить автоматически':'Вернуть ручную расстановку';
+  $('layout41').hidden=!dirty43||!!preview;
+  $('layout41').disabled=busy31;
   $('choice38').hidden=!preview;
   if(preview)$('choice38').innerHTML='<button data-back aria-label="Отмена">×</button><b>'+preview.name+'</b><button data-buy>Купить · '+format(preview.cost)+' <img src="assets/currency.webp" alt="монет"></button>';
   if(!catalog31)return;
@@ -2005,7 +2011,11 @@ async function roomAction33(packet){
  try{
   await enqueue(async()=>{
     await flushTaps();
-    if(signedIn)await send({...packet,requestId:crypto.randomUUID()});
+    if(signedIn){
+      const result=await send({...packet,requestId:crypto.randomUUID()});
+      if(packet.type==='save43'&&result?.saved){dirty43=false;toast('Комната сохранена')}
+      else if(packet.type!=='feed42')dirty43=true;
+    }
   });
  }catch(e){report(e)}
  finally{busy31=false;renderCabin()}
@@ -2049,10 +2059,12 @@ function dragSetup33(){
    delete d.pos.shelf;
    delete d.pos.host;
    if(small42(d.key)){
-     let dist=14;
+     let dist=18;
      for(const host of Object.keys(state.decorOn||{})){
        if(!state.decorOn[host]||!surface42(host))continue;
        for(const slot of [0,1]){
+         if(slot&&furnishings[host].kind==='pouf')continue;
+         if(Object.entries(state.placement||{}).some(([k,v])=>k!==d.key&&state.decorOn[k]&&(v.host??'hearth')===host&&v.shelf===slot))continue;
          const p=onTop42(host,slot),delta=Math.hypot(px-p.x,py-p.y);
          if(delta<dist){dist=delta;d.pos.host=host;d.pos.shelf=slot}
        }
@@ -2199,7 +2211,8 @@ function vista34(d,weather){
 function sprite38(node,key,box,turn=0){
  const canvas=document.createElement('canvas');canvas.width=box.w;canvas.height=box.h;node.appendChild(canvas);
  if(furnishings[key].group==='pet38'){animal38(canvas.getContext('2d'),key,0);return}
- const {width,height}=paint41(canvas,key,furnishings[key],turn);
+ const occupied=Object.entries(state.placement||{}).some(([k,v])=>state.decorOn?.[k]&&v.host===key&&v.shelf!==undefined);
+ const {width,height}=paint41(canvas,key,furnishings[key],turn,occupied);
  if(node.dataset.piece){
    node.style.width=width/2.56+'%';node.style.height=height/2.56+'%';
  }
@@ -2328,7 +2341,7 @@ function flame391(canvas,time,lit){
 
 // 4.2 — care, onboarding and display helpers.
 function compact42(n){return n<100000?format(n):n.toLocaleString('ru-RU',{notation:'compact',maximumFractionDigits:1})}
-function income42(s){return (rate42(s)/500).toLocaleString('ru-RU',{maximumFractionDigits:3})}
+function income42(s){return (rate42(s)*incomeFactor43(s,serverTime())/500).toLocaleString('ru-RU',{maximumFractionDigits:4})}
 function limit42(el,balance,unit){
  const cap=state.unlimited?Infinity:Math.max(0,Math.floor(balance/unit));
  el.min=cap?1:0;
@@ -2341,8 +2354,8 @@ function anchors42(){
 }
 function onTop42(host,slot){
  const base=visual40(host,position33(host)),[width,depth,height]=model41(host,furnishings[host]);
- const top=({table:13,desk:16})[furnishings[host].kind]??height-1;
- const side=(slot?1:-1)*width*.26;
+ const top=({table:13,desk:16,radio:17,bench:11,pouf:11})[furnishings[host].kind]??height-1;
+ const side=furnishings[host].kind==='pouf'?0:(slot?1:-1)*width*.26;
  return {x:base.x+side,y:base.y-top-.19*(width+depth)+side*.38*(turn41(host,base.x)%2?-1:1)};
 }
 let eating42=0;
@@ -2350,16 +2363,19 @@ function care42(now){
  const n=fullness42(state,now);
  $('hunger42').value=n;
  $('percent42').textContent=n+'%';
+ $('hungry43').hidden=n>0;
  $('feed42').disabled=n>=100||busy31;
 }
 function setup42(){
  const settings=$('options42'),food=$('food42'),tour=$('tour42');
  $('settings42').onclick=()=>settings.showModal();
  for(const b of document.querySelectorAll('[data-close42]'))b.onclick=()=>b.closest('dialog').close();
+ $('feed42').innerHTML=dish43('apple');
  $('feed42').onclick=()=>food.showModal();
  for(const [key,[name,cost,gain]] of Object.entries(food42)){
    const b=document.createElement('button');
-   b.innerHTML=name+' · +'+gain+'% <strong>'+cost+' <img width="18" src="assets/currency.webp" alt="монет"></strong>';
+   b.setAttribute('aria-label',name+', '+cost+' монет, +'+gain+'% сытости');
+   b.innerHTML=dish43(key)+'<small>+'+gain+'%</small><strong>'+cost+' <img width="18" src="assets/currency.webp" alt="монет"></strong>';
    b.onclick=async()=>{
      if(busy31)return;
      food.close();
@@ -2424,4 +2440,13 @@ function step42(r,now,enabled){
  const u=elapsed%1900/1900*(frames.length+1),i=Math.floor(u),f=(1-Math.cos(Math.PI*(u-i)))/2;
  const a=frames[i-1]||neutral,b=frames[i]||(name==='spin'?[0,0,360,1,1,0]:neutral);
  return neutral.map((v,j)=>(a[j]??v)*(1-f)+(b[j]??v)*f);
+}
+
+function dish43(key){
+ const art={
+ apple:'<path fill="#663140" d="M7 2h2v3h3v1h2v6h-1v2h-2v1H5v-1H3v-2H2V6h2V5h3z"/><path fill="#d52f47" d="M4 6h8v1h1v5h-2v2H5v-2H3V7h1z"/><path fill="#ff6359" d="M4 7h6v4H9v2H5v-2H4z"/><path fill="#fff3c8" d="M5 7h2v1H6v2H5z"/><path fill="#6aba55" d="M9 3h1V2h4v2h-2v1H9z"/>',
+ soup:'<path fill="#fff1ce" d="M5 1h1v2h1v2H6V3H5zm5 0h1v2h-1v2H9V3h1z"/><path fill="#522746" d="M1 6h14v5h-2v2h-2v2H5v-2H3v-2H1z"/><path fill="#83bada" d="M2 8h12v2h-2v2h-2v2H6v-2H4v-2H2z"/><path fill="#fff7da" d="M2 7h12v2H2zm2 3h3v2H4z"/><path fill="#ec762f" d="M3 7h10v1H3z"/><path fill="#588646" d="M5 6h2v2H5zm5 1h1v1h-1z"/>',
+ pie:'<path fill="#703236" d="M1 8h2V6h2V4h6v2h2v2h2v4h-2v2H3v-2H1z"/><path fill="#ffa941" d="M2 8h2V6h2V5h4v1h2v2h2v2H2zM4 12h8v1H4z"/><path fill="#fff0a8" d="M3 8h10v1H3zM6 6h1v1H6zm3 0h1v1H9z"/><path fill="#d74a45" d="M3 10h10v2H3z"/>'
+ };
+ return '<svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">'+art[key]+'</svg>';
 }

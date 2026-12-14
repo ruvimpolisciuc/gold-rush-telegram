@@ -200,10 +200,10 @@ test('both special chests charge once, validate batches and award a piece per dr
 });
 test('rug and chair swaps preserve other decor and owned variants',t=>{
  const {seed,act,restart}=fixture(t);
- seed('room',{...defaults(),coins:5000});
+ seed('room',{...defaults(),coins:5476});
  const choose=(key,price)=>act('room','decorate',{key,price,mode:price?'buy':'equip'}).state;
- choose('tree',1200);choose('rugBlue',700);choose('chairSky',950);choose('rugPine',700);
- const s=choose('chairWine',950);
+ choose('tree',1200);choose('rugBlue',700);choose('chairSky',1188);choose('rugPine',700);
+ const s=choose('chairWine',1188);
  assert.deepEqual(s.decorOn,{tree:true,rugPine:true,chairWine:true});
  restart();
  assert.equal(choose('chairSky').coins,500);
@@ -314,10 +314,10 @@ test('mantel has two slots, follows fireplace and releases items when removed',t
 
 test('3.8: pet and floor swaps, furniture, persistence and rejected purchases',t=>{
  const {seed,act,restart}=fixture(t);
- seed('studio',{...defaults(),coins:4900});
+ seed('studio',{...defaults(),coins:5443});
  const pick=(key,price)=>act('studio','decorate',{mode:price?'buy':'equip',key,price}).state;
  pick('ash38');pick('cat',850);pick('dog38',850);pick('goose38',650);pick('frog38',350);
- pick('bed38',1100);pick('lamp38',320);pick('shelf38',750);pick('oak38');
+ pick('bed38',1375);pick('lamp38',400);pick('shelf38',938);pick('oak38');
  restart();
  const state=pick('cat');
  assert.deepEqual(state.decorOn,{bed38:true,lamp38:true,shelf38:true,oak38:true,cat:true});
@@ -328,8 +328,8 @@ test('3.8: pet and floor swaps, furniture, persistence and rejected purchases',t
 
 test('4.0: loft purchases, rotations and styles persist with previous room',t=>{
  const {seed,act,restart}=fixture(t);
- seed('loft',{...defaults(),coins:2600,decorOn:{tree:true},placement:{tree:{x:160,y:162}}});
- for(const key of ['sofa40_0','sofa40_2'])act('loft','decorate',{key,mode:'buy',price:1200});
+ seed('loft',{...defaults(),coins:3200,decorOn:{tree:true},placement:{tree:{x:160,y:162}}});
+ for(const key of ['sofa40_0','sofa40_2'])act('loft','decorate',{key,mode:'buy',price:1500});
  act('loft','moveFurniture',{key:'sofa40_2',x:130,y:170});
  act('loft','turn39',{key:'sofa40_2'});
  act('loft','wallpaper',{key:'sage'});
@@ -371,7 +371,7 @@ test('4.2 feeding debits once and caps hunger',t=>{
  seed('feed',{...defaults(),lastSave:100000,coins:20});
  const meal={key:'soup',requestId:randomUUID()};
  assert.equal(act('feed','feed42',meal).state.fed42,100);
- restart();assert.equal(act('feed','feed42',meal).state.coins,8);
+ restart();assert.equal(act('feed','feed42',meal).state.coins,5);
  assert.throws(()=>act('feed','feed42',{key:'apple'}),/сыт/);
  assert.throws(()=>act('feed','feed42',{key:'bogus'}));
  seed('empty',{...defaults(),lastSave:100000,coins:0});
@@ -387,4 +387,26 @@ test('4.2 shelf slots are scoped to the host and survive a move',t=>{
  const moved=act('decor','moveFurniture',{key:'shelf38',x:110,y:190,anchors:{hearth:{x:119,y:148}}}).state;
  assert.deepEqual(moved.placement.flowers,{host:'shelf38',shelf:0});
  assert.deepEqual(moved.fixed42.hearth,{x:119,y:148});
+});
+
+test('4.3 hunger only discounts elapsed hungry seconds and food restores full tap income',t=>{
+ const {seed,act}=fixture(t);
+ const s={...defaults(),coins:10,lastSave:90000,meal42:95000-360000,fed42:1};
+ s.levels.auto=5;seed('hungry',s);
+ assert.equal(act('hungry').state.cents,9);
+ assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,4);
+ assert.equal(act('hungry','feed42',{key:'apple'}).state.coins,3);
+ assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,5);
+});
+test('4.3 save freezes visible furniture and supports a small item on a pouf',t=>{
+ const {seed,act,restart}=fixture(t);
+ seed('cozy',{...defaults(),decorOn:{pouf40_0:true,books:true,flowers:true}});
+ const host='pouf40_0';
+ act('cozy','moveFurniture',{key:'flowers',host,shelf:0});
+ assert.throws(()=>act('cozy','moveFurniture',{key:'books',host,shelf:1}));
+ const anchors={[host]:{x:150,y:190}};
+ assert.ok(act('cozy','save43',{anchors}).result.saved);
+ restart();
+ assert.deepEqual(act('cozy').state.fixed42,anchors);
+ assert.deepEqual(act('cozy').state.placement.flowers,{host,shelf:0});
 });
