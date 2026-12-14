@@ -1743,9 +1743,13 @@ function renderCabin(){
   care42(typeof serverTime==='function'?serverTime():Date.now());
   const gear=$('gear31');
   if(gear.dataset.stamp!==$('costume').dataset.stamp){
-    gear.innerHTML=clothesMarkup(state.outfit);
+    const worn=state.outfit||{};
+    // Place each accessory on its own depth plane, sharing the body rotation.
+    gear.innerHTML=clothesMarkup({0:worn[0],1:worn[1],2:worn[2]});
+    $('cape46').innerHTML=clothesMarkup({3:worn[3]});
+    $('aura46').innerHTML=clothesMarkup({4:worn[4]});
     const rear=$('pet31').querySelector('.back42');
-    if(rear)rear.innerHTML=clothesMarkup({...state.outfit,1:null,2:null});gear.dataset.stamp=$('costume').dataset.stamp;
+    if(rear)rear.innerHTML=clothesMarkup({0:worn[0]});gear.dataset.stamp=$('costume').dataset.stamp;
     $('pet31').dataset.hat=state.outfit?.[0]?'yes':'no';
   }
   paintRoom33();
@@ -2359,7 +2363,7 @@ function life39(now,t,w,pet,room,reaction,d){
  const body=pet.firstElementChild;
  body.style.rotate=((asleep?-48:fun&&k==='bow'?20*Math.abs(Math.sin(t*2)):fun&&(k==='dance'||k==='spin')?Math.sin(t*6)*10:walking?Math.sign(x-r.x)*4:reading?5:k==='idle'?Math.max(-10,Math.min(10,pose[3])):0)+tap*12+tilt)+'deg';
  body.style.scale=(sx42+.08*tap)+' '+(sy42-.12*tap);
- body.style.transform='perspective(140px) rotateY('+ (walking&&!tap?({front:0,back:180,left:-68,right:68})[facing]:fun&&k==='spin'?Math.sin(t*4)*15:asleep?0:still?0:Math.sin(t*1.35)*5)+'deg) rotateX(-7deg)';
+ body.style.transform='perspective(140px) rotateY('+ (walking&&!tap?({front:0,back:180,left:-42,right:42})[facing]:fun&&k==='spin'?Math.sin(t*4)*15:asleep?0:still?0:Math.sin(t*1.35)*5)+'deg) rotateX(-7deg)';
  if(sleep)action=asleep?'Спит':change?'В пижаме · пора спать':'Выключает свет';
  if(playing)pet.style.setProperty('--play39',target.x>x?'34px':'-34px');
  const status=tap?'Рад тебе':running&&walking?'Бегу!':playing?'Болтает с питомцем':action;

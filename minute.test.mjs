@@ -81,7 +81,7 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
    if(!els.has(id))els.set(id,{style:{},dataset:{},firstElementChild:{style:{}},querySelector:()=>null,querySelectorAll:()=>[],getContext:()=>ctx,setAttribute(){}});
    return els.get(id);
  };
- const state={outfit:{0:rules.closet[0].key},decorOn:{aurora:true,sparks:true,gems:true,chairWine:true,rugBlue:true,tree:true,presents:true,flowers:true,books:true,cat:true,globe:true}};
+ const state={outfit:Object.fromEntries([0,1,2,3,4].map(slot=>[slot,rules.closet.find(i=>i.slot===slot).key])),decorOn:{aurora:true,sparks:true,gems:true,chairWine:true,rugBlue:true,tree:true,presents:true,flowers:true,books:true,cat:true,globe:true}};
  const source=readFileSync(new URL('./game.js',import.meta.url),'utf8').split('// A single clock drives')[1];
  const env=vm.createContext({...rules,...home41,...loft40,...studio38,clothesMarkup,state,$:get,document:{createElement:()=>({style:{},dataset:{},classList:{add(){}},appendChild(){},getContext:()=>ctx})},reduceMotion:{matches:false},page:'cabin'});
  const pieces=[];
@@ -89,6 +89,10 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
  get('costume').dataset.stamp=JSON.stringify(state.outfit);
  vm.runInContext(source.slice(source.indexOf('let roomStart'))+';renderCabin()',env);
  assert.match(get('gear31').innerHTML,/svg/);
+ assert.doesNotMatch(get('gear31').innerHTML,/layer[34]/);
+ assert.match(get('cape46').innerHTML,/layer3/);
+ assert.match(get('aura46').innerHTML,/layer4/);
+ for(const slot of [0,1,2])assert.ok(get('gear31').innerHTML.includes('layer'+slot));
  assert.match(pieces.find(p=>p.dataset.piece==='tree').innerHTML,/fir33.webp/);
  assert.ok(pieces.some(p=>p.dataset.piece==='chairWine'));
  const pet=get('pet31');

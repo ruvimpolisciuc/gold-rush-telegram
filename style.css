@@ -923,3 +923,17 @@ html[lang=en] .legend32:before{content:'Legendary'}
 #dressing.colors45>:not(.tryOn),#dressing.colors45 .tryOn>:not(#dummy){display:none}
 #dressing.colors45 .tryOn{display:grid;grid-template-columns:1fr;min-height:110px}
 #language45 button{width:100%;min-height:48px;margin:6px 0;border-radius:10px}
+
+#pet31 :is(#cape46,#aura46){position:absolute;inset:0;pointer-events:none;transform:translateZ(-13px);z-index:-1}
+#pet31 #aura46{transform:translateZ(-15px);z-index:-2}
+#pet31 :is(#cape46,#aura46) .layer{z-index:0}
+#pet31[data-pj=yes] :is(#cape46,#aura46){display:none}
+#pet31 .back42 .layer0{margin:-3px}
+#pet31 .side39{
+ background:linear-gradient(to bottom,var(--edge31) 0 2px,var(--body31) 2px 20px,#302344 20px);
+ border:1px solid #392043;box-shadow:inset 2px 0 #ffffff38,inset -2px 0 #29143655;filter:brightness(.87)
+}
+#pet31 .side39::before{content:'';position:absolute;top:6px;left:2px;width:6px;height:2px;background:#342446;box-shadow:0 4px #342446,0 8px #342446}
+#pet31 .side39::after{content:'';position:absolute;bottom:2px;left:4px;width:2px;height:2px;background:#8effdc;box-shadow:0 0 3px #74ffec}
+#pet31:is([data-facing=left],[data-facing=right]) #gear31 .layer0{transform:translateY(1px) scale(.98,.77)}
+#pet31:is([data-facing=left],[data-facing=right]) #cape46 .layer3{transform:scale(1,.9)}
