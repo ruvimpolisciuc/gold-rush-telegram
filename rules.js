@@ -6,8 +6,8 @@ const cases = {
 };
 const upgrades = {
   duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и сердца за касание.', base:150, scale:1, icon:'icon_1_fist' },
-  tap: { cap:1, name: 'СИЛЬНЫЙ КУЛАК', desc: 'Ещё 100 нажатий с бонусом +0,2 за каждое. Запас суммируется. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
-  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: '+0,01 монеты каждые 5 секунд. Кирка меняется с уровнем.', base: 1.5, stepTenths: 1, icon: 'icon_2_robot' },
+  tap: { cap:1, name: 'СИЛЬНЫЙ КУЛАК', desc: 'Каждый уровень навсегда добавляет 0,2 монеты за нажатие. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 1.5, stepTenths: 1, icon: 'icon_2_robot' },
   rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 1, icon: 'icon_3_rhythm' },
   magnet: { limit:10, cap:2500, name: 'МАГНИТ СЕРДЕЦ', desc: 'От 1% до 3% за 10 уровней. Сердце гарантировано за 100 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
   epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,01 монеты за нажатие', base: 1.5, stepTenths: 1, icon: 'icon_5_press' }
@@ -32,8 +32,7 @@ const defaults = () => ({
   inventory: Object.fromEntries(Object.keys(cases).map(key => [key, 0])), lastSave: Date.now()
 });
 
-export const charges42=s=>s.charges42??s.levels.tap*100;
-export const bonus42=(s,i=0)=>charges42(s)>i?20:0;
+export const bonus42=s=>s.levels.tap*20;
 function clickPower(state) {
   return 5 + Math.min(500,state.levels.epic)+bonus42(state); // cents
 }
@@ -146,6 +145,7 @@ Object.assign(furnishings,{
  cat:{name:'Кот',group:'pet38',cost:850},
  goose38:{name:'Гусь',group:'pet38',cost:650},frog38:{name:'Лягушка',group:'pet38',cost:350},dog38:{name:'Пёс',group:'pet38',cost:850},
  bed38:{name:'Кровать',cost:1100},shelf38:{name:'Книжный шкаф',cost:750},lamp38:{name:'Торшер',cost:320},
+ wood450:{name:"Снег",group:"floor",cost:0},wood451:{name:"Лён",group:"floor",cost:0},wood452:{name:"Лагуна",group:"floor",cost:0},wood453:{name:"Пыльная роза",group:"floor",cost:0},wood454:{name:"Гроза",group:"floor",cost:0},wood455:{name:"Махагон",group:"floor",cost:0},wood456:{name:"Глубокий индиго",group:"floor",cost:0},wood457:{name:"Уголь",group:"floor",cost:0},
  walnut38:{name:'Орех',group:'floor',cost:0},ash38:{name:'Ясень',group:'floor',cost:0},oak38:{name:'Светлый дуб',group:'floor',cost:0},smoke38:{name:'Графит',group:'floor',cost:0},globe:{name:'Снежный шар',cost:480},
  rugBlue:{name:'Лунный круг',group:'rug',cost:700},
  rugPine:{name:'Лесная звезда',group:'rug',cost:700},
@@ -184,8 +184,8 @@ export function roomBounds(key){
  return {x,y,w,h,left:w/2,right:256-w/2,top:wall?h+2:group==='rug'?218:153,bottom:wall?139:group==='rug'?253:244};
 }
 
-export const autoCents=.2;
-export const rate42=s=>Math.min(s.levels.auto,500);
+export const autoCents=50;
+export const rate42=s=>s.levels.auto?245+5*Math.min(s.levels.auto,500):0;
 export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
  const end=(s.meal42??s.lastSave)+(s.fed42??70)*360000;
  const hungry=Math.max(0,Math.min(sec,Math.floor((now-end)/1000)));
@@ -193,7 +193,7 @@ export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
 }
 export const auto42=(s,sec,now)=>Math.floor(autoUnits43(s,sec,now)/25);
 export const incomeFactor43=(s,now)=>fullness42(s,now)>0?1:.8;
-export const food42={apple:['Яблоко',10,20],soup:['Суп',24,55],pie:['Пирог',40,100]};
+export const food42={apple:['Яблоко',1000,20],soup:['Суп',4500,55],pie:['Пирог',10000,100]};
 export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
 export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
 export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
@@ -229,6 +229,7 @@ for(const [kind,name,cost,w,h,x,y,section,activity] of collections40){
    furnitureBoxes[key]=[x,y,w,h];
  });
 }
+Object.assign(wallpapers,{"wall450": ["Снег", "#fffaf1", "lace"], "wall451": ["Лён", "#ecdbbb", "dots"], "wall452": ["Лагуна", "#9dc9bf", "sprigs"], "wall453": ["Пыльная роза", "#c78f99", "daisy"], "wall454": ["Гроза", "#62748e", "stars"], "wall455": ["Махагон", "#683c40", "plain"], "wall456": ["Глубокий индиго", "#28223e", "stars"], "wall457": ["Уголь", "#14141d", "dots"]});
 Object.assign(wallpapers,{butter:['Мёд','#ffdfac','stars'],sage:['Шалфей','#c4d5b5','sprigs'],blush:['Зефир','#ffd3d1','dots'],dusk:['Сумерки','#9897bf','stars']});
 
 Object.assign(wallpapers,{meadow43:['Ромашки','#d9e9c9','daisy'],porcelain43:['Фарфор','#dceafa','lace'],apricot43:['Абрикос','#fff0c9','roses']});

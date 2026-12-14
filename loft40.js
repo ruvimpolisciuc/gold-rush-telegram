@@ -30,13 +30,13 @@ export function room40(canvas,color,pattern,floor){
  c.clearRect(0,0,512,512);
  const p=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
  const edge='#84413f';
- const boards=({ash38:['#d3c6be','#eee0cb'],walnut38:['#c88465','#dfaa81'],oak38:['#edbd80','#ffda9d'],smoke38:['#b49392','#cbaaa2']})[floor]||['#f4ca91','#ffe2ac'];
+ const boards=({...{"wood450": ["#fffaf1", "#ffffff"], "wood451": ["#ecdbbb", "#ffebcd"], "wood452": ["#9dc9bf", "#bfe7dc"], "wood453": ["#c78f99", "#edb5be"], "wood454": ["#62748e", "#879cb7"], "wood455": ["#683c40", "#865355"], "wood456": ["#28223e", "#423958"], "wood457": ["#14141d", "#30303a"]},ash38:['#d3c6be','#eee0cb'],walnut38:['#c88465','#dfaa81'],oak38:['#edbd80','#ffda9d'],smoke38:['#b49392','#cbaaa2']})[floor]||['#f4ca91','#ffe2ac'];
  for(let x=6;x<506;x++){
    const d=Math.abs(x-256),top=10+Math.round(d*.38),seam=top+152,end=490-Math.round(Math.max(0,d-103)*.64);
    p(x,top-4,1,end-top+21,edge);
    p(x,top,1,152,color);p(x,top,1,5,'#db866d');p(x,top,1,2,'#ffe4bc');
    if(x<256)p(x,top+5,1,147,'#e27a7c29');
-   p(x,top+5,1,140,"#fff4d637");
+   p(x,top+5,1,140,color?.startsWith?.("#1")?"#fff4d608":"#fff4d616");
    if(pattern!=='plain')for(let j=0;j<5;j++){
      const n=(x+12*(j%2))%24;
      const y=top+16+j*20;

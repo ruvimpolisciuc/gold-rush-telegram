@@ -352,7 +352,7 @@ test('Room layouts retain manual positions across automatic furnishing and resta
  assert.equal(act('flat','layout41',{auto:false}).state.placement.bed38.x,80);
 });
 
-test('4.2 level boundaries, stackable charges and no charge for rejected taps',t=>{
+test('4.2 level boundaries, permanent fist levels survive taps',t=>{
  const {seed,act,restart}=fixture(t);
  for(const [key,limit] of Object.entries({auto:500,epic:500,rhythm:1000})){
   const s=defaults();s.levels[key]=limit-1;s.gems=500;seed(key,s);
@@ -361,21 +361,23 @@ test('4.2 level boundaries, stackable charges and no charge for rejected taps',t
  }
  const s=defaults();s.levels.tap=2;s.gems=2;seed('work',s);
  const req={key:'tap',requestId:randomUUID()};
- assert.equal(act('work','upgrade',req).state.charges42,300);
+ assert.equal(act('work','upgrade',req).state.levels.tap,3);
  restart();assert.equal(act('work','upgrade',req).state.gems,1);
- assert.equal(act('work','upgrade',{key:'tap'}).state.charges42,400);
- assert.equal(act('work','tap',{gaps:[200,5,200]}).state.charges42,398);
+ assert.equal(act('work','upgrade',{key:'tap'}).state.levels.tap,4);
+ assert.equal(act('work','tap',{gaps:[200,5,200]}).state.levels.tap,4);
 });
 test('4.2 feeding debits once and caps hunger',t=>{
  const {seed,act,restart}=fixture(t);
- seed('feed',{...defaults(),lastSave:100000,coins:29});
- const meal={key:'soup',requestId:randomUUID()};
+ seed('feed',{...defaults(),lastSave:100000,coins:5505});
+ const meal={key:'soup',price:4500,requestId:randomUUID()};
  assert.equal(act('feed','feed42',meal).state.fed42,100);
- restart();assert.equal(act('feed','feed42',meal).state.coins,5);
- assert.throws(()=>act('feed','feed42',{key:'apple'}),/сыт/);
+ restart();assert.equal(act('feed','feed42',meal).state.coins,1005);
+ assert.throws(()=>act('feed','feed42',{key:'apple',price:1000}),/сыт/);
  assert.throws(()=>act('feed','feed42',{key:'bogus'}));
+ assert.throws(()=>act('feed','feed42',{key:'apple',price:10,force:true}),/Цена/);
+ assert.equal(act('feed','feed42',{key:'apple',price:1000,force:true}).state.coins,5);
  seed('empty',{...defaults(),lastSave:100000,coins:0});
- assert.throws(()=>act('empty','feed42',{key:'pie'}),/монет/);
+ assert.throws(()=>act('empty','feed42',{key:'pie',price:10000}),/монет/);
 });
 test('4.2 shelf slots are scoped to the host and survive a move',t=>{
  const {seed,act}=fixture(t);
@@ -391,11 +393,11 @@ test('4.2 shelf slots are scoped to the host and survive a move',t=>{
 
 test('4.3 hunger only discounts elapsed hungry seconds and food restores full tap income',t=>{
  const {seed,act}=fixture(t);
- const s={...defaults(),coins:10,lastSave:90000,meal42:95000-360000,fed42:1};
+ const s={...defaults(),coins:996,lastSave:90000,meal42:95000-360000,fed42:1};
  s.levels.auto=5;seed('hungry',s);
- assert.equal(act('hungry').state.cents,9);
+ assert.equal(act('hungry').state.cents,86);
  assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,4);
- assert.equal(act('hungry','feed42',{key:'apple'}).state.coins,0);
+ assert.equal(act('hungry','feed42',{key:'apple',price:1000}).state.coins,0);
  assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,5);
 });
 test('4.3 save freezes visible furniture and supports a small item on a pouf',t=>{

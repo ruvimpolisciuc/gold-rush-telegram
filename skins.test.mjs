@@ -95,7 +95,7 @@ test('All four new prices, unchanged stock and one hour automatic income cap',t=
   assert.equal(r.state.coins,balance);assert.equal(r.state.inventory[key],1);
  }
  const r=store.act('9',{type:'sync'},now+7200000);
- assert.equal(r.mined,5760);assert.equal(r.state.coins,balance+57);
+ assert.equal(r.mined,205200);assert.equal(r.state.coins,balance+2052);
  assert.equal(store.act('9',{type:'sync'},now+7200000).state.coins,r.state.coins);
 });
 test('2.9 chest rewards and bonus bases',async()=>{

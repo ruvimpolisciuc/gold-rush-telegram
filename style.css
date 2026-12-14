@@ -896,7 +896,7 @@ dialog #toast.show{display:block}
 #dishes42 svg{width:clamp(38px,13vw,58px)}
 #dishes42 small{color:#aee7b2}
 #layout41[hidden]{display:none}
-#catalog31 .sample38:is(.ash38,.smoke38,.oak38,.walnut38){background:repeating-linear-gradient(32deg,#65291233 0 2px,transparent 2px 11px),repeating-linear-gradient(148deg,var(--plank) 0 25px,#fff2 25px 50px),var(--plank)}
+#catalog31 .sample38:is(.ash38,.smoke38,.oak38,.walnut38,.wood450,.wood451,.wood452,.wood453,.wood454,.wood455,.wood456,.wood457){background:repeating-linear-gradient(32deg,#65291233 0 2px,transparent 2px 11px),repeating-linear-gradient(148deg,var(--plank) 0 25px,#fff2 25px 50px),var(--plank)}
 .ash38{--plank:#d3c6be}.smoke38{--plank:#b49392}.oak38{--plank:#edbd80}.walnut38{--plank:#c88465}
 
 #roomGroup[hidden],#hint44[hidden]{display:none}
@@ -916,3 +916,10 @@ html[lang=en] .legend32:before{content:'Legendary'}
 #groups44 button{overflow-wrap:anywhere}
 #room31:not(:has(.editing33)) .piece33{cursor:pointer}
 .focus44{outline:3px solid #ffd46f!important;outline-offset:2px;box-shadow:0 0 16px #ffb13a99!important}
+
+.wood450{--plank:#fffaf1}.wood451{--plank:#ecdbbb}.wood452{--plank:#9dc9bf}.wood453{--plank:#c78f99}.wood454{--plank:#62748e}.wood455{--plank:#683c40}.wood456{--plank:#28223e}.wood457{--plank:#14141d}
+#pet31:not([data-facing=back]) .back42{display:none}
+#chat26 .menu31{margin:10px 0}
+#dressing.colors45>:not(.tryOn),#dressing.colors45 .tryOn>:not(#dummy){display:none}
+#dressing.colors45 .tryOn{display:grid;grid-template-columns:1fr;min-height:110px}
+#language45 button{width:100%;min-height:48px;margin:6px 0;border-radius:10px}

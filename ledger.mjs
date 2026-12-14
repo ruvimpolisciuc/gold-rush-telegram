@@ -1,7 +1,7 @@
 import {createMarket} from './market.mjs';
 import { createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  charges42,rate42,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -47,7 +47,7 @@ const developerId = 'GR-7A65C97213AD45D4';
 const testId='TEST-ROOM-36';
 const unlimited = row => row.public_id === testId;
 const snapshot = (row,state) => ({...state,levels:{...state.levels,
-  epic:Math.min(500,state.levels.epic),auto:rate42(state),rhythm:Math.min(1000,state.levels.rhythm)},canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
+  epic:Math.min(500,state.levels.epic),auto:Math.min(500,state.levels.auto),rhythm:Math.min(1000,state.levels.rhythm)},canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
 function applyAction(player, input, now) {
   const free=unlimited(player);
   const state = player.state;
@@ -103,7 +103,7 @@ function applyAction(player, input, now) {
       player.tap.at = Math.max(now, player.tap.at);
       player.tap.tail = idle;
       addCoins(state, coins);
-      state.charges42=Math.max(0,charges42(state)-accepted);
+      delete state.charges42;
       state.clicks += accepted;
       state.xp += accepted;
       state.hearts += hearts;
@@ -131,7 +131,8 @@ function applyAction(player, input, now) {
     case 'feed42': {
       requireThat(Object.hasOwn(food42,key),'Выбери еду.');
       const [,cost,gain]=food42[key],before=fullness42(state,now);
-      requireThat(before<100,'Я уже сыт!');
+      requireThat(input.price===cost,'Цена изменилась. Обнови игру.');
+      requireThat(before<100||input.force===true,'Я уже сыт!');
       requireThat(free||state.coins>=cost,'Недостаточно монет.');
       if(!free)state.coins-=cost;
       state.meals44=(state.meals44||0)+1;state.meal42=now;state.fed42=Math.min(100,before+gain);
@@ -151,7 +152,7 @@ function applyAction(player, input, now) {
       requireThat(state.levels[key]<(upgrades[key].limit??Number.MAX_SAFE_INTEGER),'Достигнут максимум.');
       requireThat(free || (state.gems >= price), 'Недостаточно рубинов.');
       if(!free) state.gems=(Math.round(state.gems*10)-Math.round(price*10))/10;
-      if(key==='tap')state.charges42=charges42(state)+100;
+      if(key==='tap')delete state.charges42;
       state.levels[key]++;
       return {};
     }

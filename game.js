@@ -1,12 +1,12 @@
 'use strict';
 import {plan41,paint41,model41} from './home41.js?v=43';
-import {room40,floor40,unproject40} from './loft40.js?v=43';
+import {room40,floor40,unproject40} from './loft40.js?v=45';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=studio39";
-import {incomeFactor43,auto42,rate42,charges42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta44';
+import {incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta45';
 import {createGameApi} from './online.js?v=studio39';
 let state = defaults();
 let toastTimer;
@@ -432,7 +432,7 @@ function render() {
     }
     button.disabled = state.levels[key]>=(upgrades[key].limit??Infinity);
     if(button.disabled){button.textContent='Максимум';continue}
-    button.innerHTML = `${rubyIcon} ${format(price)}<small>${key==='tap'?'Запас '+format(charges42(state)):'УР. '+format(state.levels[key])+(upgrades[key].limit?' / '+upgrades[key].limit:'')}</small>`;
+    button.innerHTML = `${rubyIcon} ${format(price)}<small>${key==='tap'?'УР. '+format(state.levels.tap)+' · +'+money26(state.levels.tap*20):'УР. '+format(state.levels[key])+(upgrades[key].limit?' / '+upgrades[key].limit:'')}</small>`;
   }
   let total = 0;
   for (const key of caseKeys) {
@@ -728,7 +728,7 @@ function mine(event, factor=1) {
   paintXP(true);
   const used=pendingTaps.length-1+(outstanding?.gaps?.length||0);
   const amount = factor*tapReward(state,combo,used,serverTime());
-  if(charges42(state)===used+1)$('power').textContent='+'+money26(tapReward(state,1,used+1,serverTime()));
+
   if (combo >= 6) pendingAttempts.push(factor);
   const won = combo >= 6 && rollHeart(heartPreview);
   if (won) {
@@ -1618,6 +1618,16 @@ async function signIn() {
     companionMessage('happy',data.mined ? 'С последнего сохранения я добыл '+money26(data.mined)+' монет!' :
       'До следующего уровня '+(xpNow().need-xpNow().remain)+' XP.',5000,performance.now(),0);
     if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 100 сердец и 1 000 рубинов. Тираж «Fiery Sun» — 100 штук.');
+    if(window.firstLanguage45)await new Promise(resolve=>{
+      const dialog=$('language45');
+      dialog.oncancel=e=>e.preventDefault();
+      dialog.onclick=e=>{
+        if(!e.target.value)return;
+        window.firstLanguage45=false;
+        $('lang44').value=e.target.value;$('lang44').onchange();dialog.close();resolve();
+      };
+      dialog.showModal();
+    });
     if(!state.nickname) promptName();
   } catch (error) {
     if(testing){try{sessionStorage.removeItem('test36')}catch{}}
@@ -1671,7 +1681,20 @@ function setupCabin(){
   setupWeather37();
   $('comfort39').onclick=()=>toast('Каждые 3 вещи дают уровень. На уровнях 2–5 Иви учится танцевать, загадывать желания, кланяться и танцевать в ритме.');
   $('wear31').onclick=()=>{confirm31='';renderCabin();openLog()};
-  for(const kind of ['paint','decor'])$(kind+'31').onclick=()=>showCatalog(catalog31===kind?'':kind);
+  $('decor31').onclick=()=>showCatalog(catalog31==='decor'?'':'decor');
+  function wardrobe45(shell){
+    const panel=$('shell45'),slot=$('dock45');
+    $('dressing').classList.toggle('colors45',shell);
+    panel.hidden=!shell;
+    $('clothes45').setAttribute('aria-expanded',String(!shell));
+    if(shell)panel.append($('choice38'),$('catalog31'));
+    else slot.after($('choice38'),$('catalog31'));
+    showCatalog(shell?'paint':'');
+    $('chat26').scrollTop=0;
+  }
+  $('paint31').onclick=()=>wardrobe45(true);
+  $('clothes45').onclick=()=>wardrobe45(false);
+  $('chat26').addEventListener('close',()=>{if(catalog31==='paint')wardrobe45(false)});
   $('choice38').onclick=e=>{
     if(e.target.closest('[data-back]')){confirm31='';renderCabin();return}
     if(e.target.closest('[data-buy]')&&confirm31)choose38(confirm31,true);
@@ -1694,6 +1717,7 @@ function setupCabin(){
       const shortage=item.cost*100-projectedBalance();
       if(!buy||confirm31!==key){
         confirm31=key;renderCabin();
+        if(item.paint){$('chat26').scrollTop=0;return}
         $('room31').scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'});
         return;
       }
@@ -1890,7 +1914,20 @@ function drawWorld37(c,rect,l,w,weather,aurora){
      if(j%6<4)rect(x-a+sway,114-h+j,a+1,1,palette[j%6===2?2:1]);
    }
  }
+ // Atmospheric perspective between the distant ridge and the village.
+ for(let y=55;y<91;y++)rect(l,y,w,1,'rgba('+(night?'147,147,209':'255,241,212')+','+(y-55)/105+')');
  village38(rect,l,w,t,night,s);
+ for(const side of [-1,1]){
+   const edge=side<0?l:l+w-1;
+   for(let j=0;j<3;j++){
+     const base=edge-side*(2+j*4),height=42-j*10+(side===1?6:0);
+     for(let h=0;h<height;h++){
+       const spread=Math.floor(h*.21+Math.sin(h*.6)*1.6),x=base+Math.round(Math.sin(t*.75+j)*(1-h/height));
+       rect(x-spread,114-height+h,spread*2+1,1,night?'#151b36':s===2?'#994536':'#185052');
+       if(h%7<3)rect(x-spread,114-height+h,spread+1,1,night?'#33355a':s===3?'#dfedff':s===2?'#ec9842':'#55946a');
+     }
+   }
+ }
  if(night)rect(l,55,w,60,'rgba(14,15,58,'+light*.51+')');
  if(!rain&&!snow&&!night)for(let i=0;i<3;i++){
    const x=l+(t*8+i*7)%w,y=47+i*3+Math.sin(t+i)*3;
@@ -2045,7 +2082,7 @@ function dragSetup33(){
  layer.onclick=e=>{
    const key=e.target.closest('[data-piece]')?.dataset.piece;
    if(!key||catalog31==='decor'||confirm31||!roomBounds(key))return;
-   touch37=performance.now();target44={key,until:touch37+8000};chirp44('go');
+   touch37=performance.now();target44={key,until:touch37+13000};chirp44('go');
  };
  layer.onpointerdown=e=>{
    const node=e.target.closest('[data-piece]');
@@ -2204,13 +2241,26 @@ function vista34(d,weather){
  for(let x=l;x<r;x++)c.rect(x,top(x),1,114-top(x));
  c.clip();
  drawWorld37(c,rect,l,w,weather,d.aurora);
+ for(let x=l;x<r;x++){
+   const h=top(x);
+   rect(x,h,1,2,'#33182a');rect(x,h+2,1,3,'#7f453a');rect(x,h+5,1,6,'#231c3940');
+   rect(x,110,1,4,'#74382b');rect(x,110,1,1,'#ffc990');
+ }
+ for(const [x,col] of [[l,'#562834'],[l+2,'#ae6040'],[l+4,'#ffcc90'],[r-6,'#492132'],[r-4,'#9b4d34'],[r-2,'#e59859']])rect(x,0,2,114,col);
+ for(let j=0;j<6;j++){
+   rect(l+6+j,0,1,110,'rgba(31,21,53,'+(.32-j*.05)+')');
+   rect(r-7-j,0,1,110,'rgba(31,21,53,'+(.26-j*.04)+')');
+ }
+ for(let y=25;y<100;y++)rect(r-8-y*.42,y,2,1,'#fff9df38');
  for(let y=0;y<114;y++)rect(l+39-y*.5,y,7,1,'#d5ffff1e');
  const bar=(x,y,a,b)=>{rect(x,y,a,b,'#4b2431');rect(x,y,1,b,'#e69c62');rect(x,y,a,1,'#f7b879')};
  if(d.panorama){bar(l+20,0,3,114);bar(r-23,0,3,114)}
  else{bar(126,0,4,114);bar(l, d.arch?49:65,w,4)}
  if(d.cottage)for(const x of [103,150])bar(x,0,3,114);
  c.restore();
- for(const [y,h,color] of [[114,3,'#ffce87'],[117,4,'#ac5e3d'],[121,2,'#502438']])rect(l-10,y,w+20,h,color);
+ for(let i=0;i<5;i++)rect(l-4-i,123+i,w+8+i*2,1,'#49203333');
+ for(const x of [l-2,r-6])for(let i=0;i<7;i++)rect(x,122+i,8-i,1,i<2?'#643239':'#b56b43');
+ for(const [y,h,color] of [[114,1,'#ffe7b2'],[115,2,'#ffce87'],[117,4,'#ac5e3d'],[121,2,'#502438']])rect(l-10,y,w+20,h,color);
 }
 
 // Two subpixels per source pixel for wood grain, piping, bevels and occlusion.
@@ -2238,7 +2288,7 @@ function life39(now,t,w,pet,room,reaction,d){
    routine39={start:roomStart,night,since:now,x:routine39?.x??128,y:routine39?.y??200,last:now};
  }
  const r=routine39,dt=Math.min(.12,Math.max(0,(now-r.last)/1000));r.last=now;
- const age=(now-r.since)/1000,cycle=Math.floor(age/12);
+ const age=(now-r.since)/1000,cycle=Math.floor(age/20);
  const tasks=[...active,...(state.frame||[]).map(k=>'art:'+k),...(state.coinRug?['coinRug']:[]),'view39','meal','idle'];
  if(companion)tasks.unshift(companion);
  if(d.books||d.shelf38)tasks.splice(1,0,d.books?'books':'shelf38');
@@ -2277,7 +2327,9 @@ function life39(now,t,w,pet,room,reaction,d){
  else if(['sofa','bench','pouf'].includes(furnishings[k]?.kind))y-=10;
  else if(active.includes(k)){x+=x>128?-20:20;y+=6}
  x=Math.max(22,Math.min(234,x));y=Math.max(78+Math.abs(x-128)*.38,Math.min(240-Math.max(0,Math.abs(x-128)-50)*.64,y));
- const distance=Math.hypot(x-r.x,y-r.y),step=still?1:Math.min(1,dt*(running?92:49)/Math.max(.1,distance));
+ const distance=Math.hypot(x-r.x,y-r.y);
+ r.speed=Math.min((r.speed||0)+dt*60,running?48:22,Math.sqrt(distance*110));
+ const step=still?1:Math.min(1,dt*r.speed/Math.max(.1,distance));
  r.x+=(x-r.x)*step;r.y+=(y-r.y)*step;
  const walking=!still&&distance>2,asleep=change&&!walking&&now-r.darkAt>1000;
  const fun=!walking&&!sleep&&!still,reading=fun&&(k==='books'||k==='shelf38');
@@ -2373,7 +2425,7 @@ function care42(now){
  $('hunger42').value=n;
  $('percent42').textContent=n+'%';
  $('hungry43').hidden=n>0;
- $('feed42').disabled=n>=100||busy31;
+ $('feed42').disabled=busy31;
 }
 function setup42(){
  controls44();
@@ -2388,9 +2440,11 @@ function setup42(){
    b.innerHTML=dish43(key)+'<small>+'+gain+'%</small><strong>'+cost+' <img width="18" src="assets/currency.webp" alt="монет"></strong>';
    b.onclick=async()=>{
      if(busy31)return;
+     const force=fullness42(state,serverTime())>=100;
+     if(force&&!confirm(window.en44?'IIWII is full. Buy food anyway?':'Иви уже сыт. Всё равно купить еду?'))return;
      food.close();
      const before=state.meal42;
-     await roomAction33({type:'feed42',key});
+     await roomAction33({type:'feed42',key,force,price:cost});
      if(state.meal42!==before){eating42=performance.now()+5200;touch37=performance.now();say42('fed',performance.now());chirp44('fed')}
    };
    $('dishes42').appendChild(b);
@@ -2401,7 +2455,7 @@ function setup42(){
  ['click','Здесь мы работаем. Нажимай на монету в ритме. С шестого нажатия в серии можно получить сердце.','coinButton'],
  ['cases','За монеты покупай сундуки с рубинами. За сердца можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
  ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до часа за раз.','upgrades'],
- ['shop','Сильный кулак добавляет 100 нажатий с бонусом 0,2 монеты. Запас суммируется. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
+ ['shop','Каждый уровень сильного кулака навсегда добавляет 0,2 монеты за нажатие. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
  ['skins','Здесь твоя коллекция. Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','skinNav28'],
  ['skins','На маркет можно выставить легендарные и мифические скины из сундуков. Комиссия 20%. Остальные скины из сундуков можно обменять на рубины.','skinNav28'],
  ['cabin','В гардеробе примерь одежду. В разделе «Корпус» меняй мой цвет.','wear31'],
@@ -2510,7 +2564,7 @@ function hintIndex44(s,seen,now){
  if(s.noTips44||seen.has(-1))return -1;
  const worked=s.clicks>=60,stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests;
  const options=[
-  [1,fullness42(s,now)<=25&&s.coins>=10],
+  [1,fullness42(s,now)<=25&&s.coins>=food42.apple[1]],
   [2,!s.clicks&&s.meals44>0],
   [3,worked&&(stock||s.coins>=50&&!s.gems&&!Object.values(s.levels).some(Boolean))],
   [4,s.gems>=1&&!Object.values(s.levels).some(Boolean)],

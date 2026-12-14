@@ -260,10 +260,10 @@ test('4.2 complete motion deck, session speech and affordable chest counts',()=>
  ctx.limit42(el,29,30);assert.equal(el.value,0);
  ctx.state.unlimited=true;el.value=8;ctx.limit42(el,0,30);assert.equal(el.value,8);
 });
-test('4.2 passive accumulation retains fractions, food and charges expire correctly',()=>{
- const s=rules.defaults();s.levels.auto=1;s.charges42=1;s.meal42=s.lastSave=1000;s.fed42=40;
- assert.equal(rules.auto42(s,4),0);s.fifth42=4;assert.equal(rules.auto42(s,1),1);
- assert.equal(rules.tapReward(s,60,0,1000),30);assert.equal(rules.tapReward(s,61,1,1000),10);
+test('4.2 passive accumulation retains fractions, food decays and fist bonus persists',()=>{
+ const s=rules.defaults();s.levels.auto=1;s.levels.tap=1;s.meal42=s.lastSave=1000;s.fed42=40;
+ assert.equal(rules.auto42(s,4),200);s.fifth42=4;assert.equal(rules.auto42(s,1),50);
+ assert.equal(rules.tapReward(s,60,0,1000),30);assert.equal(rules.tapReward(s,61,10001,1000),30);
  assert.equal(rules.fullness42(s,361000),39);assert.equal(rules.fullness42(s,86400000),0);
  const efficiency=Object.values(rules.cases).map(c=>(c.min+c.max)/(2*c.cost));
  assert.ok(efficiency.every((v,i)=>!i||v>efficiency[i-1]));
@@ -290,7 +290,7 @@ test('4.2 room life turns the complete robot and talks to its pet',()=>{
 test('4.4 guidance checks actual progress, full opt out and skipped lessons',()=>{
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  const hint=vm.runInNewContext(src.slice(src.indexOf('function hintIndex44'),src.indexOf('const prefs44='))+';hintIndex44',rules);
- const s={...rules.defaults(),clicks:120,coins:70,meal42:0,fed42:0};
+ const s={...rules.defaults(),clicks:120,coins:1000,meal42:0,fed42:0};
  assert.equal(hint(s,new Set(),1000),1);
  assert.equal(hint(s,new Set([1]),1000),3);
  assert.equal(hint(s,new Set([-1]),1000),-1);
