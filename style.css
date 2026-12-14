@@ -993,3 +993,9 @@ html[lang=en] .legend32:before{content:'Legendary'}
 #snack492{display:none;position:absolute;left:12px;top:21px;width:12px;height:12px;transform:translate3d(0,calc(-1 * var(--bite)),7px);z-index:6}
 #snack492 svg{display:block;width:100%;height:100%}
 #pet31[data-prop=snack] #snack492{display:block}
+#pieces33.preview493 .piece33:not([data-trying]){pointer-events:none;touch-action:pan-y}
+#pieces33.preview493 .piece33[data-trying]{z-index:450!important;outline:1px dashed #fff5bc;outline-offset:3px;border-radius:6px;filter:drop-shadow(0 2px 4px #ffca55aa)}
+#pieces33.preview493 .piece33.snap37{outline:2px solid #91ffd6}
+#choice38:has(small){flex-wrap:wrap}
+#choice38 b{flex:1;min-width:70px}
+#choice38 small{width:100%;text-align:center;color:#ffdf9c;font-size:12px}

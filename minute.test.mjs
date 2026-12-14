@@ -187,7 +187,7 @@ test('season cycle, thunder, fire route, petting and moving shelf coordinates',(
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  const state={decorOn:{hearth:true},placement:{hearth:{x:120,y:180},flowers:{shelf:0},globe:{shelf:1}}};
  const ctx=vm.createContext({...rules,...home41,...loft40,state,$:()=>({}),reduceMotion:{matches:false}});
- vm.runInContext(src.slice(src.indexOf('let touch37='),src.indexOf('function animateRoom('))+src.slice(src.indexOf('let planRoom41='),src.indexOf('async function roomAction33'))+src.slice(src.indexOf('function onTop42('),src.indexOf('let eating42=')),ctx);
+ vm.runInContext(src.slice(src.indexOf('let roomStart='),src.indexOf('function showCatalog('))+src.slice(src.indexOf('let touch37='),src.indexOf('function animateRoom('))+src.slice(src.indexOf('let planRoom41='),src.indexOf('async function roomAction33'))+src.slice(src.indexOf('function onTop42('),src.indexOf('let eating42=')),ctx);
  assert.deepEqual([0,86400,172800,259200,345600].map(t=>ctx.weather37(t).season),[0,1,2,3,0]);
  assert.ok(ctx.weather37(86460).bolt&&ctx.weather37(259300).snow&&ctx.weather37(100).rain);
  const pet={dataset:{}},cold=ctx.weather37(259300);
@@ -376,4 +376,25 @@ test('IIWII stays still with reduced motion',()=>{
  frames(1,{still:true});
  const first=JSON.stringify([pet.firstElementChild.style,vars]);
  frames(160,{still:true});assert.equal(JSON.stringify([pet.firstElementChild.style,vars]),first);
+});
+
+test('Dragging and turning before purchase only updates a temporary room preview',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const layer={dataset:{},clientWidth:256,setPointerCapture(){},children:[]};
+ const node={dataset:{piece:'tree'},style:{},classList:{add(){},remove(){},toggle(){}}};
+ const state=rules.defaults(),before=JSON.stringify(state);
+ const ctx=vm.createContext({...rules,...loft40,state,$:()=>layer});
+ vm.runInContext(src.slice(src.indexOf('let roomStart='))+ ";catalog31='decor';begin493('tree');dragSetup33()",ctx);
+ const e={target:{closest:()=>node},pointerId:1,isPrimary:true,clientX:50,clientY:120,type:'pointerup'};
+ layer.onpointerdown(e);layer.onpointerup(e);
+ layer.onpointerdown(e);layer.onpointermove({...e,clientX:90,clientY:150});layer.onpointerup(e);
+ const draft=ctx.proposal493('tree');
+ assert.equal(draft.turns,1);
+ assert.equal(draft.mode,'buyPlaced');
+ assert.equal(draft.place.x,ctx.position33('tree').x);
+ assert.equal(JSON.stringify(state),before);
+ vm.runInContext("confirm31=''",ctx);
+ assert.equal(ctx.preview493('tree'),null);
+ assert.equal(ctx.position33('tree').x,rules.roomBounds('tree').x);
+ assert.equal(JSON.stringify(state),before);
 });

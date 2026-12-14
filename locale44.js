@@ -1,4 +1,6 @@
 const phrases={
+ "Перетащи для примерки": "Drag to try a spot",
+ "Коснись для поворота": "Tap to rotate",
  "Обновление сервера": "Server updating",
  "Открой игру через минуту": "Reopen the game in a minute",
  "Профиль не совпадает": "Profile mismatch",

@@ -278,7 +278,7 @@ function applyAction(player, input, now) {
       const item=furnishings[key];
       state.decorOwned??={};
       state.decorOn??={};
-      if(input.mode==='buy'){
+      if(input.mode==='buy'||input.mode==='buyPlaced'){
         requireThat(item.cost && !Object.hasOwn(state.decorOwned,key),'Уже куплено.');
         requireThat(input.price===item.cost,'Цена изменилась. Обнови игру.');
         requireThat(free || state.coins>=item.cost,'Недостаточно монет.');
@@ -307,6 +307,15 @@ function applyAction(player, input, now) {
           if(state.placement?.[key]?.shelf!==undefined)delete state.placement[key];
           if(surface42(key))for(const [k,v] of Object.entries(state.placement||{}))if(v.shelf!==undefined&&(v.host??'hearth')===key)delete state.placement[k];
         }
+      }
+      // Validate the proposed layout inside the same transaction as payment.
+      if(input.mode==='buyPlaced'){
+        requireThat(roomBounds(key)&&Number.isInteger(input.turns)&&input.turns>=0&&input.turns<4,'Проверь место предмета.');
+        if(input.place!==undefined){
+          const {x,y,host,shelf}=input.place||{};
+          applyAction(player,{type:'moveFurniture',key,x,y,host,shelf},now);
+        }
+        for(let i=0;i<input.turns;i++)applyAction(player,{type:'turn39',key},now);
       }
       return {};
     }

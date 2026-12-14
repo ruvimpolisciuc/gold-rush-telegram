@@ -1669,6 +1669,20 @@ window.addEventListener('pagehide', saveBeforeExit);
 // A single clock drives the room, in sync with the existing game loop.
 let roomStart=0,dirty43=false,roomFrame=-100,catalog31='',confirm31='',busy31=false;
 let roomCtx;
+let draft493=null;
+function begin493(key){
+ confirm31=key;
+ draft493=roomBounds(key)?{key,anchors:anchors42(),turns:0,pos:null}:null;
+}
+function preview493(key){
+ return confirm31===key&&draft493?.key===key?draft493:null;
+}
+function proposal493(key){
+ const d=preview493(key);
+ if(!d)return {};
+ const {x,y,host,shelf}=d.pos||{};
+ return {mode:'buyPlaced',anchors:d.anchors,turns:d.turns,place:d.pos?{x,y,host,shelf}:undefined};
+}
 function showCatalog(kind){
   catalog31=kind;confirm31='';
   $('catalog31').hidden=!kind;
@@ -1713,25 +1727,26 @@ function setupCabin(){
     return choose38(key,false);
   };
   async function choose38(key,buy){
-    if(!key||busy31)return;
+    if(!key||busy31||drag33)return;
     const item=furnishings[key];
     const owned=!item.cost||state.decorOwned?.[key];
     const mode=!owned?'buy':state.decorOn?.[key]?'remove':'equip';
     if(!owned){
       const shortage=item.cost*100-projectedBalance();
       if(!buy||confirm31!==key){
-        confirm31=key;renderCabin();
+        if(confirm31!==key)begin493(key);renderCabin();
         if(item.paint){$('chat26').scrollTop=0;return}
         $('room31').scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'});
         return;
       }
       if(!state.unlimited&&shortage>0)return toast('Недостаточно монет. Не хватает '+money26(shortage));
     }
-    busy31=true;confirm31='';renderCabin();
+    const proposal=buy&&!owned?proposal493(key):{};
+    busy31=true;renderCabin();
     try{
       await enqueue(async()=>{
         await flushTaps();
-        if(signedIn){await send({type:'decorate',key,price:item.cost,mode,anchors:anchors42(),requestId:crypto.randomUUID()});if(!item.paint)dirty43=true}
+        if(signedIn){await send({type:'decorate',key,price:item.cost,mode,anchors:anchors42(),...proposal,requestId:crypto.randomUUID()});if(confirm31===key||!buy)confirm31='';if(!item.paint)dirty43=true}
       });
     }catch(error){report(error)}
     finally{busy31=false;renderCabin()}
@@ -1761,7 +1776,14 @@ function renderCabin(){
   $('layout41').hidden=!dirty43||!!preview;
   $('layout41').disabled=busy31;
   $('choice38').hidden=!preview;
-  if(preview)$('choice38').innerHTML='<button data-back aria-label="Отмена">×</button><b>'+preview.name+'</b><button data-buy>Купить · '+format(preview.cost)+' <img src="assets/currency.webp" alt="монет"></button>';
+  if(preview){$('choice38').innerHTML='<button data-back aria-label="Отмена">×</button><b>'+preview.name+'</b><button data-buy>Купить · '+format(preview.cost)+' <img src="assets/currency.webp" alt="монет"></button>';
+      if(preview493(confirm31)){
+        const noTurn=preview.group==='pet38';
+        const hint='Перетащи для примерки'+(noTurn?'':' · Коснись для поворота');
+        $('choice38').innerHTML+='<small>'+hint+'</small>';
+      }
+      for(const button of $('choice38').querySelectorAll('button'))button.disabled=busy31;
+    }
   if(!catalog31)return;
   $('catalog31').classList.toggle('palette32',catalog31==='paint');
   const tab=catalog31==='paint'?'paint':$('roomGroup').value;
@@ -1962,7 +1984,7 @@ function animateRoom(now){
     if(group)for(const k of Object.keys(decor))if(furnishings[k]?.group===group)delete decor[k];
     decor[confirm31]=true;
   }
-  life39(now,seconds,weather,pet,room,reaction,decor);
+  life39(now,seconds,weather,pet,room,reaction,confirm31?state.decorOn||{}:decor);
   if(now-scene492<64&&now>=scene492)return;
   scene492=now;
   c.clearRect(0,0,256,256);
@@ -1999,7 +2021,7 @@ function visual40(key,pos){
  if(planRoom41[key]&&drag33?.key!==key)return {...planRoom41[key]};
  return floor40(key,b,pos.x,pos.y);
 }
-function turn41(key,x){return ((state.turns39?.[key]||0)+(x<128?1:0))%4}
+function turn41(key,x){return ((state.turns39?.[key]||0)+(preview493(key)?.turns||0)+(x<128?1:0))%4}
 function position33(key){
  const base=roomBounds(key);
  const art=key.startsWith('art:');
@@ -2012,7 +2034,7 @@ function position33(key){
    base.x=Math.max(base.left,Math.min(base.right,base.x+[0,-49,50][n]));
    base.y=Math.min(base.bottom,base.y+n*9);
  }
- const pos={...base,...state.placement?.[key],...(drag33?.key===key?drag33.pos:{})};
+ const pos={...base,...state.placement?.[key],...preview493(key)?.pos,...(drag33?.key===key?drag33.pos:{})};
  if(art)pos.x=frameX(pos.x);
  if(pos.shelf!==undefined&&!state.decorOn?.[pos.host??'hearth'])delete pos.shelf;
  if(drag33?.key===key){pos.shelf=drag33.pos.shelf;pos.host=drag33.pos.host}
@@ -2061,10 +2083,10 @@ function dragSetup33(){
  };
  layer.onpointerdown=e=>{
    const node=e.target.closest('[data-piece]');
-   if(!node||busy31||drag33||!e.isPrimary||catalog31!=='decor'||confirm31)return;
+   if(!node||busy31||drag33||!e.isPrimary||catalog31!=='decor'||(confirm31&&!preview493(node.dataset.piece)))return;
    const key=node.dataset.piece;
    const pos=position33(key);
-   drag33={node,key,origin:visual40(key,pos),start:pos,pos,id:e.pointerId,x:e.clientX,y:e.clientY};
+   drag33={node,key,draft:preview493(key),origin:visual40(key,pos),start:pos,pos,id:e.pointerId,x:e.clientX,y:e.clientY};
    layer.setPointerCapture(e.pointerId);node.classList.add('lifting33');
  };
  layer.onpointermove=e=>{
@@ -2107,6 +2129,14 @@ function dragSetup33(){
    const dragOrigin=drag33,{key,pos,start,node,moved}=drag33;
    drag33=null;node.classList.remove('lifting33','snap37');
    const tap391=!moved&&Math.hypot(e.clientX-dragOrigin.x,e.clientY-dragOrigin.y)<6;
+   if(dragOrigin.draft){
+     const d=preview493(key);
+     if(d===dragOrigin.draft&&e.type==='pointerup'){
+       if(moved)d.pos=pos;
+       else if(tap391&&furnishings[key].group!=='pet38')d.turns=(d.turns+1)%4;
+     }
+     layer.dataset.stamp='';paintRoom33();return;
+   }
    if(e.type==='pointerup'&&tap391&&furnishings[key]&&furnishings[key].group!=='pet38'){
      roomAction33({type:'turn39',key});return;
    }
@@ -2137,7 +2167,9 @@ function paintRoom33(){
  if(!layer.replaceChildren)return;
  const [,color,pattern]=wallpapers[state.wallpaper]||wallpapers.lilac;
  paper.className=pattern;paper.style.backgroundColor=color;
- layer.classList.toggle('editing33',catalog31==='decor'&&!confirm31);
+ const draft=preview493(confirm31);
+ layer.classList.toggle('editing33',catalog31==='decor'&&(!confirm31||!!draft));
+ layer.classList.toggle('preview493',!!draft);
  if(drag33)return;
  const on={...state.decorOn};
  if(confirm31&&!furnishings[confirm31].paint){
@@ -2150,14 +2182,14 @@ function paintRoom33(){
  const keys=Object.keys(on).filter(k=>on[k]&&roomBounds(k));
  if(state.coinRug&&state.ownedSkins[state.coinRug]&&!keys.some(k=>furnishings[k]?.group==='rug'))keys.push('coinRug');
  for(const id of (state.frame||[]).slice(0,2))if(state.ownedSkins[id])keys.push('art:'+id);
- const stamp=JSON.stringify([keys,state.auto41,state.manual41,state.fixed42,state.turns39,on.arch,on.panorama,on.cottage,state.placement,state.coinRug,state.ornaments]);
+ const stamp=JSON.stringify([keys,confirm31,draft,state.auto41,state.manual41,state.fixed42,state.turns39,on.arch,on.panorama,on.cottage,state.placement,state.coinRug,state.ornaments]);
  if(layer.dataset.stamp===stamp)return;
  layer.dataset.stamp=stamp;
- const saved={...state.fixed42};
+ const saved={...state.fixed42,...draft?.anchors};
  for(const key of keys){
    const pos=position33(key);
    if(pos.shelf!==undefined)saved[key]={shelf:pos.shelf};
-   else if(state.manual41?.[key])saved[key]=floor40(key,roomBounds(key),pos.x,pos.y);
+   else if(state.manual41?.[key]||preview493(key)?.pos)saved[key]=floor40(key,roomBounds(key),pos.x,pos.y);
  }
  planRoom41=state.auto41===false?{}:plan41(keys,furnishings,saved);
  layer.replaceChildren();
@@ -2169,7 +2201,7 @@ function paintRoom33(){
    const box=position33(key),node=document.createElement('div');
    node.dataset.piece=key;node.className='piece33';place33(node,box);
    node.style.width=box.w*.66/2.56+'%';node.style.height=box.h*.66/2.56+'%';
-   if(key===confirm31)node.style.zIndex='450';
+   if(key===confirm31){node.dataset.trying='yes';node.style.zIndex='450'}
    layer.appendChild(node);
    const turn=turn41(key,visual40(key,box).x);
    node.dataset.turn=String(turn);

@@ -536,3 +536,24 @@ test('4.9.1 starter pacing and expected ruby yield per coin',async()=>{
   last=yieldPerCoin;
  }
 });
+
+test('Room trial commits payment, rotation and placement together, rejects invalid slots',async t=>{
+ const {furnishings}=await import('./rules.js');
+ const {seed,act,restart}=fixture(t);
+ seed('trial',{...defaults(),coins:9000});
+ const buy=(key,place,turns=0)=>act('trial','decorate',{key,price:furnishings[key].cost,mode:'buyPlaced',place,turns}).state;
+ assert.throws(()=>buy('tree',{x:0,y:10},2));
+ assert.throws(()=>buy('cat',{x:120,y:180},1));
+ assert.equal(act('trial').state.coins,9000);
+ buy('table40_0',{x:135,y:172},1);
+ const state=buy('flowers',{shelf:0,host:'table40_0'});
+ assert.equal(state.coins,9000-furnishings.table40_0.cost-furnishings.flowers.cost);
+ assert.throws(()=>buy('books',{shelf:0,host:'table40_0'}));
+ restart();
+ const saved=act('trial').state;
+ assert.deepEqual(saved.placement.table40_0,{x:135,y:172});
+ assert.equal(saved.turns39.table40_0,1);
+ assert.deepEqual(saved.placement.flowers,{shelf:0,host:'table40_0'});
+ assert.equal(saved.coins,state.coins);
+ assert.ok(!saved.decorOwned.books);
+});
