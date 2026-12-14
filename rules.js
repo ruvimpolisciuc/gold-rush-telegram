@@ -6,11 +6,11 @@ const cases = {
 };
 const upgrades = {
   duo: { cap:150, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить монеты и изумруды за касание.', base:150, scale:1, icon:'icon_1_fist' },
-  tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: 'Первые 10 уровней дают по 0,2 монеты за нажатие, затем по 0,02. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
-  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 20, stepTenths: 8, icon: 'icon_2_robot' },
+  tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: '+0,01 монеты за уровень. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 монеты в секунду. Каждый следующий уровень добавляет 0,01.', base: 40, stepTenths: 8, icon: 'icon_2_robot' },
   rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1, stepTenths: 4, icon: 'icon_3_rhythm' },
   magnet: { limit:10, cap:2500, name: 'МАГНИТ ИЗУМРУДОВ', desc: 'От 0,3% до 1% за 10 уровней. Изумруд гарантирован за 250 попыток в серии.', base: 25, scale: 1.7, icon: 'icon_4_magnet' },
-  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,01 монеты за нажатие', base: 2, stepTenths: 6, icon: 'icon_5_press' }
+  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 монеты за уровень. Серия умножает бонус.', base: 4, stepTenths: 8, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -32,9 +32,9 @@ const defaults = () => ({
   inventory: Object.fromEntries(Object.keys(cases).map(key => [key, 0])), lastSave: Date.now()
 });
 
-export const bonus42=s=>20*Math.min(10,s.levels.tap)+2*Math.max(0,s.levels.tap-10);
+export const bonus42=s=>s.levels.tap;
 function clickPower(state) {
-  return 5 + Math.min(500,state.levels.epic)+bonus42(state); // cents
+  return 5 + 2*Math.min(500,state.levels.epic)+bonus42(state); // cents
 }
 function levelInfo(state) {
   let level = 1, remain = state.xp, need = 50;
@@ -49,7 +49,7 @@ function upgradePrice(state, key) {
   const { base, scale, stepTenths, cap } = upgrades[key];
   if(key==='tap'){
     const n=state.levels.tap;
-    return Math.min(cap,1+2*n+Math.floor(n*n/4));
+    return Math.min(cap*10,10+2*n+Math.floor(n*n/100))/10;
   }
   if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
@@ -203,6 +203,7 @@ export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cab
 export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
 export function exchange(key){
  if(!Object.hasOwn(skins,key)||skins[key].personal)return 0;
+ if(skins[key].card)return {venom:12,frost:22,ember:22,eclipse:36,royal:100}[key]||0;
  return [10,20,35,50][tiers.indexOf(skins[key].tier)]||0;
 }
 export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;

@@ -267,7 +267,7 @@ test('4.2 complete motion deck, session speech and affordable chest counts',()=>
 test('4.2 passive accumulation retains fractions, food decays and fist bonus persists',()=>{
  const s=rules.defaults();s.levels.auto=1;s.levels.tap=1;s.meal42=s.lastSave=1000;s.fed42=40;
  assert.equal(rules.auto42(s,4),200);s.fifth42=4;assert.equal(rules.auto42(s,1),50);
- assert.equal(rules.tapReward(s,60,0,1000),30);assert.equal(rules.tapReward(s,61,10001,1000),30);
+ assert.equal(rules.tapReward(s,60,0,1000),11);assert.equal(rules.tapReward(s,61,10001,1000),11);
  assert.equal(rules.fullness42(s,361000),39);assert.equal(rules.fullness42(s,86400000),0);
  const efficiency=Object.values(rules.cases).map(c=>(c.min+c.max)/(2*c.cost));
  assert.ok(efficiency.every((v,i)=>!i||v>efficiency[i-1]));

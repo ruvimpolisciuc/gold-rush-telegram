@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {createLedger} from './ledger.mjs';
-import {tiers,skins,tierForRoll} from './rules.js';
+import {tiers,skins,tierForRoll,exchange} from './rules.js';
 test('Distribution, assets and original mythic skin',()=>{
  assert.equal(skins.mythic.image,'coin_06_mythic');
  const rolls=Array.from({length:1000},(_,i)=>tierForRoll(i));
@@ -151,7 +151,7 @@ test('Royal chest is separate, costs 30 hearts and awards one exchangeable card 
  const request=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args});
  const rows=view=>request('market',{view,skin:first.result.id}).result.rows;
  assert.equal(rows('stock').length,0);
- assert.equal(request('exchange',{key:first.result.id,price:50}).result.gems,50);
+ const price=exchange(first.result.id);assert.equal(request('exchange',{key:first.result.id,price}).result.gems,price);
  assert.throws(()=>act('skin',first.result.id));
  for(const id of royalCards)assert.ok(existsSync(new URL('./assets/'+skins[id].glow,import.meta.url)));
 });

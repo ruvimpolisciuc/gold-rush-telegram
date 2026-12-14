@@ -148,7 +148,7 @@ test('370 resets only developer progress once and retires listed pieces',t=>{
 test('upgrade prices plateau at individual caps',()=>{
  const s=defaults();
  for(const [key,cap] of Object.entries({epic:450,auto:450,tap:1000000,rhythm:450,magnet:2500,duo:150})){
-  s.levels[key]=key==='magnet'?9:5000;
+  s.levels[key]=key==='magnet'?9:50000;
   assert.equal(upgradePrice(s,key),cap);
  }
 });
@@ -267,7 +267,7 @@ test('3.4 market migration, exchange prices, retry and ownership',t=>{
 test('3.5 exact tenth prices, caps and debit for all three tracks',t=>{
  const {seed,act}=fixture(t);
  for(const key of ['auto','epic','rhythm']){
-  const s=defaults();const [base,step]=({auto:[200,8],epic:[20,6],rhythm:[10,4]})[key];s.gems=(3*base+3*step)/10;seed(key,s);
+  const s=defaults();const [base,step]=({auto:[400,8],epic:[40,8],rhythm:[10,4]})[key];s.gems=(3*base+3*step)/10;seed(key,s);
   for(const level of [0,1,2,250,499,999,9999]){
    s.levels[key]=level;assert.equal(upgradePrice(s,key),Math.min(450,(base+step*level)/10));
   }
@@ -362,7 +362,7 @@ test('4.2 level boundaries, permanent fist levels survive taps',t=>{
  const s=defaults();s.levels.tap=2;s.gems=15;seed('work',s);
  const req={key:'tap',requestId:randomUUID()};
  assert.equal(act('work','upgrade',req).state.levels.tap,3);
- restart();assert.equal(act('work','upgrade',req).state.gems,9);
+ restart();assert.equal(act('work','upgrade',req).state.gems,13.6);
  assert.equal(act('work','upgrade',{key:'tap'}).state.levels.tap,4);
  assert.equal(act('work','tap',{gaps:[200,5,200]}).state.levels.tap,4);
 });
@@ -470,14 +470,53 @@ test('Existing unused codes retain 500 emeralds after migration',async t=>{
  assert.equal(act('old','promoRedeem',{code}).state.hearts,500);
 });
 
-test('4.8 price progression, permanent fist taper and meal efficiency',async()=>{
+test('4.9 price progression, permanent fist bonus and meal efficiency',async()=>{
  const {bonus42,food42}=await import('./rules.js');
  const s=defaults();
- for(const [n,cost,bonus] of [[0,1,0],[1,3,20],[10,46,200],[11,53,202],[100,2701,380]]){
+ for(const [n,cost,bonus] of [[0,1,0],[1,1.2,1],[10,3.1,10],[11,3.3,11],[100,31,100]]){
    s.levels.tap=n;
    assert.equal(upgradePrice(s,'tap'),cost);
    assert.equal(bonus42(s),bonus);
  }
  const prices=Object.values(food42).map(([,price,gain])=>price/gain);
  assert.ok(prices[0]>prices[1]&&prices[1]>prices[2]);
+});
+
+test('4.9 resets every player and market once, preserving IDs, support, promo usage and recovery data',t=>{
+ const {db,seed,restart,act}=fixture(t);
+ const dev='GR-7A65C97213AD45D4';
+ const s={...defaults(),nickname:'Tester',coins:599,hearts:54,gems:6,clothes:{hat:true},skinChests:4,xp:700,decorOn:{tree:true}};
+ s.levels.epic=2;s.inventory.wood=8;
+ for(const id of [dev,'B'])seed(id,s);
+ for(const {name} of db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'season49_%'").all())db.exec('DROP TABLE '+name);
+ db.exec(`DELETE FROM changes28 WHERE version=490;
+ INSERT INTO pieces VALUES(1,'legendary',1,'B','chest',0);
+ INSERT INTO lots VALUES(1,1,'B',900,0);
+ INSERT INTO promo46 VALUES('used',0,'B',10,500);
+ INSERT INTO support47(thread,staff,body,sent,request,ask) VALUES('B',0,'hello',0,'x',0);`);
+ restart();
+ for(const id of [dev,'B']){
+   const data=act(id);
+   assert.equal(data.playerId,id);
+   assert.equal(data.state.canTest,id===dev);
+   assert.equal(data.state.nickname,'Tester');
+   assert.equal(data.state.resetVersion,490);
+   for(const [k,v] of Object.entries(defaults()))if(k!=='lastSave')assert.deepEqual(data.state[k],v);
+   assert.ok(!data.state.skinChests&&!data.state.decorOn&&!data.state.clothes);
+   assert.equal(data.sunIssued,0);
+ }
+ assert.equal(db.prepare('SELECT count(*) n FROM lots').get().n,0);
+ assert.equal(db.prepare('SELECT count(*) n FROM season49_lots').get().n,1);
+ assert.equal(JSON.parse(db.prepare('SELECT state FROM season49_players').get().state).coins,599);
+ assert.equal(db.prepare('SELECT claimed_by FROM promo46').get().claimed_by,'B');
+ assert.equal(db.prepare('SELECT body FROM support47').get().body,'hello');
+ act('B','tap',{gaps:[100]});restart();
+ assert.equal(act('B').state.clicks,1);
+});
+test('4.9 ruby exchange expected values stay within 1% across chest types',async()=>{
+ const {tiers,exchange,royalWeights}=await import('./rules.js');
+ const treasure=tiers.reduce((n,t)=>n+t.weight*exchange(Object.keys(t.items)[0]),0)/1000;
+ const royal=Object.entries(royalWeights).reduce((n,[k,w])=>n+w*exchange(k),0)/1000;
+ assert.equal(treasure,18.75);assert.equal(royal,18.72);
+ assert.ok(Math.abs(royal/treasure-1)<.01);
 });

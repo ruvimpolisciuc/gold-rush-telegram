@@ -113,7 +113,7 @@ test('Integer combo awards with and without upgrades', async () => {
   const rewards=()=>[19,20,59,60,61].map(n=>tapReward(state,n));
   assert.deepEqual(rewards(),[5,7,8,10,10]);
   state.levels.tap=1;
-  assert.deepEqual(rewards(),[25,27,28,30,30]);
+  assert.deepEqual(rewards(),[6,8,9,11,11]);
   state.levels.epic=1;
-  assert.deepEqual(rewards(),[26,29,29,32,32]);
+  assert.deepEqual(rewards(),[8,11,12,15,15]);
 });

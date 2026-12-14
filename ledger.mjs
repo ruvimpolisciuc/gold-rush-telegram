@@ -436,6 +436,21 @@ export function createLedger(db, transaction, sandbox=false) {
     }
     db.prepare('INSERT INTO changes28 VALUES(370)').run();
   });
+  // One season transition per ledger. Back up all affected rows before changing any.
+  transaction(()=>{
+    if(db.prepare('SELECT version FROM changes28 WHERE version=490').get())return;
+    const resetTables=['bids','stars','lots','sales','pieces','legacy_sun','transfers','operations'];
+    for(const table of ['players',...resetTables]){
+      db.exec('CREATE TABLE season49_'+table+' AS SELECT * FROM '+table);
+    }
+    for(const table of resetTables)db.exec('DELETE FROM '+table);
+    const now=Date.now();
+    const fresh=JSON.stringify({...defaults(),resetVersion:490,lastSave:now,meal42:now});
+    db.prepare(`UPDATE players SET state=CASE WHEN json_type(state,'$.nickname')='text'
+      THEN json_set(?, '$.nickname', json_extract(state,'$.nickname')) ELSE ? END, tap=?`)
+      .run(fresh,fresh,JSON.stringify({at:now,credit:3,combo:0}));
+    db.prepare('INSERT INTO changes28 VALUES(490)').run();
+  });
   function accrue(state, now) {
     const seconds = Math.min(offlineLimit48, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;
@@ -505,7 +520,7 @@ export function createLedger(db, transaction, sandbox=false) {
         let publicId;
         do { publicId = 'GR-' + randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase(); } while (byPublic.get(publicId));
         if(sandbox)publicId=testId;
-        insert.run(telegramId, publicId, JSON.stringify({ ...defaults(), ...(sandbox?{nickname:'IIWII Test'}:{}), lastSave: now }), JSON.stringify({ at: now, credit: 3, combo: 0 }));
+        insert.run(telegramId, publicId, JSON.stringify({ ...defaults(), resetVersion:490, ...(sandbox?{nickname:'IIWII Test'}:{}), lastSave: now }), JSON.stringify({ at: now, credit: 3, combo: 0 }));
         row = byTelegram.get(telegramId);
       }
       const player = decode(row);

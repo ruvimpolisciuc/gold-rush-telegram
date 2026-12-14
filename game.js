@@ -6,8 +6,8 @@ import {animal38,furniture38,village38} from './studio38.js';
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=studio39";
-import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta48';
-import {createGameApi} from './online.js?v=studio39';
+import {bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta49';
+import {createGameApi} from './online.js?v=beta49';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -2581,7 +2581,7 @@ function setup42(){
  ['click','Здесь мы работаем. Нажимай на монету в ритме. С шестого нажатия в серии можно получить изумруд.','coinButton'],
  ['cases','За монеты покупай сундуки с рубинами. За изумруды можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
  ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до 15 минут за раз.','upgrades'],
- ['shop','Сильный кулак повышает доход за нажатие. После 10 уровня прибавка уменьшается. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
+ ['shop','Кулак даёт +0,01 за уровень. Эпическое нажатие даёт +0,02, а в серии ×2 даёт +0,04. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
  ['skins','Здесь твоя коллекция. Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','skinNav28'],
  ['skins','На маркет можно выставить легендарные и мифические скины из сундуков. Комиссия 20%. Остальные скины из сундуков можно обменять на рубины.','skinNav28'],
  ['cabin','В гардеробе примерь одежду. В разделе «Корпус» меняй мой цвет.','wear31'],
