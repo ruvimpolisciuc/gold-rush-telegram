@@ -1706,7 +1706,7 @@ function setupCabin(){
     panel.hidden=!shell;
     $('clothes45').setAttribute('aria-expanded',String(!shell));
     if(shell)panel.append($('choice38'),$('catalog31'));
-    else slot.after($('choice38'),$('catalog31'));
+    else {$('life39').before($('choice38'));slot.after($('catalog31'))}
     showCatalog(shell?'paint':'');
     $('chat26').scrollTop=0;
   }
@@ -2353,6 +2353,73 @@ function act492(r,pet,{dt,t,now,travel,facing,walking,still,asleep,k,tap,reading
  set('page',page*9-3,'deg');set('bite',bite*10);
 }
 
+// Coordinates are projected floor units. Inflate footprints by IIWII's stance.
+function obstacles494(keys,goal){
+ const blocks=[];
+ for(const key of keys){
+  const item=furnishings[key],model=model41(key,item);
+  if(!model||item.group==='pet38'||item.group==='rug')continue;
+  if(key===goal&&(key==='bed38'||item.group==='chair'||['sofa','bench','pouf'].includes(item.kind)))continue;
+  const pos=position33(key);
+  if(pos.shelf!==undefined)continue;
+  const {x,y}=visual40(key,pos),span=model[0]+model[1];
+  blocks.push({x,y:y-span*.19,rx:span*.5+11,ry:span*.19+10});
+ }
+ return blocks;
+}
+function clear494(a,b,blocks){
+ for(const o of blocks){
+  const u=(a.x-o.x)/o.rx,v=(a.y-o.y)/o.ry;
+  const dx=(b.x-a.x)/o.rx,dy=(b.y-a.y)/o.ry;
+  const dot=u*dx+v*dy;
+  // Allow escape from a seat or an item placed under the character.
+  if(u*u+v*v<1&&dot>=0&&(dx||dy))continue;
+  const t=Math.max(0,Math.min(1,-dot/(dx*dx+dy*dy||1)));
+  if((u+t*dx)**2+(v+t*dy)**2<1)return false;
+ }
+ return true;
+}
+function path494(start,goal,blocks){
+ if(clear494(start,goal,blocks))return [goal];
+ const first={x:start.x,y:start.y},queue=[first],seen=new Set();
+ let best=first,score=Infinity;
+ const free=clear494(goal,goal,blocks);
+ for(let i=0;i<queue.length;i++){
+  const a=queue[i],dist=(a.x-goal.x)**2+(a.y-goal.y)**2;
+  if(dist<score&&clear494(a,a,blocks)){best=a;score=dist}
+  if(free&&dist<=36&&clear494(a,goal,blocks)){best={...goal,prev:a};break}
+  for(const [dx,dy] of [[4,0],[-4,0],[0,4],[0,-4],[4,4],[4,-4],[-4,4],[-4,-4]]){
+   const x=a.x+dx,y=a.y+dy,d=Math.abs(x-128);
+   if(x<16||x>240||y<85+d*.38||y>240-Math.max(0,d-50)*.64)continue;
+   const id=Math.round(y)*256+Math.round(x);
+   if(seen.has(id))continue;
+   const next={x,y,prev:a};
+   if(!clear494(a,next,blocks))continue;
+   seen.add(id);queue.push(next);
+  }
+ }
+ const chain=[];
+ for(let p=best;p.prev;p=p.prev)chain.push({x:p.x,y:p.y});
+ const result=[];
+ let a=first;
+ while(chain.length){
+  let i=0;
+  while(i<chain.length-1&&!clear494(a,chain[i],blocks))i++;
+  a=chain[i];result.push(a);chain.length=i;
+ }
+ return result.length?result:[first];
+}
+function waypoint494(r,k,x,y,active,stamp){
+ const route=r.route;
+ if(!route||route.k!==k||route.stamp!==stamp||Math.hypot(x-route.x,y-route.y)>5){
+  r.route={k,x,y,stamp,points:path494(r,{x,y},obstacles494(active,k))};
+ }
+ const points=r.route.points;
+ while(points.length>1&&Math.hypot(points[0].x-r.x,points[0].y-r.y)<.001)points.shift();
+ if(reduceMotion.matches)points.splice(0,points.length-1);
+ return points[0];
+}
+
 let routine39,target44;
 function life39(now,t,w,pet,room,reaction,d){
  const active=Object.keys(d).filter(k=>d[k]&&roomBounds(k));
@@ -2411,17 +2478,22 @@ function life39(now,t,w,pet,room,reaction,d){
  else if(['sofa','bench','pouf'].includes(furnishings[k]?.kind))y-=10;
  else if(active.includes(k)){x+=x>128?-20:20;y+=6}
  x=Math.max(22,Math.min(234,x));y=Math.max(78+Math.abs(x-128)*.38,Math.min(240-Math.max(0,Math.abs(x-128)-50)*.64,y));
- if(now-patted492<880){x=r.x;y=r.y}
+ const paused=now-patted492<880;
+ if(paused){x=r.x;y=r.y}
+ else if(k!=='meal'){
+   const next=waypoint494(r,k,x,y,active,$('pieces33').dataset?.stamp);
+   x=next.x;y=next.y;
+ }
  // Turn toward a new destination before pushing off.
  if(r.destination!==k){
    r.destination=k;r.pushAt=now+(running?100:230);r.speed=0;
  }
  r.dx=x-r.x;
  const distance=Math.hypot(x-r.x,y-r.y);
- r.speed=now<r.pushAt?0:Math.min(r.speed+dt*60,running?44:20,Math.sqrt(distance*110));
- const step=still?1:Math.min(1,dt*r.speed/Math.max(.1,distance));
+ r.speed=now<r.pushAt?0:Math.min(r.speed+dt*60,running?44:20,r.route?.points.length>1?Infinity:Math.sqrt(distance*110));
+ const step=still||distance<.001?1:Math.min(1,dt*r.speed/distance);
  r.x+=(x-r.x)*step;r.y+=(y-r.y)*step;
- const walking=!still&&distance>.45,asleep=change&&!walking&&now-r.darkAt>1000;
+ const walking=!still&&!paused&&(distance>.45||r.route?.points.length>1&&k!=='meal'),asleep=change&&!walking&&now-r.darkAt>1000;
  const fun=!walking&&!sleep&&!still,reading=fun&&(k==='books'||k==='shelf38');
  const playing=!walking&&!sleep&&!still&&k===companion;
  r.nearPet=playing;if(k!==companion)r.petKey=null;
@@ -2450,7 +2522,7 @@ function life39(now,t,w,pet,room,reaction,d){
  act492(r,pet,{dt,t,now,travel:distance*step,facing,walking,still,asleep,k,tap,reading,playing,seated,side:target.x>=r.x?1:-1,shock:w.bolt&&!still,shake:reaction.shake,gesture,chat:!bubble.hidden});
  if(sleep)action=asleep?'Спит':change?'В пижаме · пора спать':'Выключает свет';
  if(playing)pet.style.setProperty('--play39',Math.max(-48,Math.min(48,(target.x-r.x)/(.52+r.y*.00065)))+'px');
- const status=tap?'Рад тебе':running&&walking?'Бегу!':playing?'Болтает с питомцем':action;
+ const status=tap?'Рад тебе':walking?(running?'Бегу!':'Гуляет'):playing?'Болтает с питомцем':action;
  if(mood.textContent!==status)mood.textContent=status;
  room.classList.toggle('dim39',!!change);
  room.classList.toggle('flash39',night&&w.bolt&&!still);

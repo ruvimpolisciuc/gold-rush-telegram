@@ -292,6 +292,12 @@ test('4.2 room life turns the complete robot and talks to its pet',()=>{
   assert.doesNotMatch(pet.firstElementChild.style.transform,/NaN|undefined/);
  }
  assert.ok(vm.runInContext('lines42.pet.some(line=>spoken42.has(line))',ctx));
+ // Exercise a straight walk away from the camera independent of detours.
+ vm.runInContext("routine39.x=165;routine39.y=213;routine39.route=null;target44={key:'view39',until:230000}",ctx);
+ for(let ms=220000;ms<225000;ms+=100){
+   ctx.life39(ms,ms/1000,{time:ms/1000,sun:1},pet,room,{tap:0,reach:0},{});
+   dirs.add(pet.dataset.facing);
+ }
  assert.equal(dirs.size,4);
 });
 
@@ -397,4 +403,31 @@ test('Dragging and turning before purchase only updates a temporary room preview
  assert.equal(ctx.preview493('tree'),null);
  assert.equal(ctx.position33('tree').x,rules.roomBounds('tree').x);
  assert.equal(JSON.stringify(state),before);
+});
+
+test('Table between IIWII and hearth forces a detour, blocked destination stops outside furniture',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const ctx=vm.createContext({});
+ vm.runInContext(src.slice(src.indexOf('function clear494'),src.indexOf('function waypoint494')),ctx);
+ const start={x:160,y:203},goal={x:44,y:150};
+ const table={x:100,y:177,rx:31,ry:18};
+ const route=ctx.path494(start,goal,[table]);
+ assert.ok(route.length>1);
+ let prev=start;
+ for(const point of route){
+   for(let i=0;i<=100;i++){
+     const x=prev.x+(point.x-prev.x)*i/100,y=prev.y+(point.y-prev.y)*i/100;
+     assert.ok(((x-table.x)/table.rx)**2+((y-table.y)/table.ry)**2>=1);
+   }
+   prev=point;
+ }
+ assert.equal(prev.x,goal.x);assert.equal(prev.y,goal.y);
+ const blocked=ctx.path494(start,table,[table]).at(-1);
+ assert.ok(ctx.clear494(blocked,blocked,[table]));
+ assert.ok(Math.hypot(blocked.x-table.x,blocked.y-table.y)<23);
+ assert.equal(ctx.path494(start,goal,[]).length,1);
+});
+test('Preview bar sits between room and comfort, catalog stays below the home menu',()=>{
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/id="room31"[^]*id="choice38"[^]*id="life39"[^]*id="studio33"[^]*id="catalog31"/);
 });

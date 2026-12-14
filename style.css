@@ -999,3 +999,7 @@ html[lang=en] .legend32:before{content:'Legendary'}
 #choice38:has(small){flex-wrap:wrap}
 #choice38 b{flex:1;min-width:70px}
 #choice38 small{width:100%;text-align:center;color:#ffdf9c;font-size:12px}
+#room31:has(+ #choice38:not([hidden])){scroll-margin-bottom:90px}
+#room31 + #choice38:not([hidden]){margin:7px 0 9px;padding:7px;background:#352140;border:1px solid #78507c;border-radius:10px;gap:6px}
+#room31 + #choice38 b{font-size:clamp(11px,3.3vw,14px);overflow-wrap:anywhere}
+#room31 + #choice38 [data-buy]{white-space:nowrap;font-size:clamp(12px,3.3vw,14px)}
