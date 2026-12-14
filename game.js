@@ -123,6 +123,7 @@ function drawAura28(now){
 function updateCoin() {
   const skin = skins[state.activeSkin];
   coinImage.src = skinSource(skin,'glow');
+  $("balanceSkin").src = skinSource(skin,"glint");
   coinImage.alt = skin.name + ' монета';
   setAura28(state.activeSkin);
 }

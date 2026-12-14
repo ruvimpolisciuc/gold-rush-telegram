@@ -312,3 +312,14 @@ test('4.4 English catalog, static interface, tutorial and server messages',async
  assert.equal(english44('Купить за 30 изумрудов'),'Buy for 30 emeralds');
  assert.equal(english44('Недостаточно монет.'),'Not enough coins.');
 });
+
+test('Balance icon follows equipped skins and respects reduced motion',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const icon={},ctx={skins:rules.skins,state:{},coinImage:{},reduceMotion:{},setAura28(){},$:id=>{assert.equal(id,'balanceSkin');return icon}};
+ const update=vm.runInNewContext(src.slice(src.indexOf('function skinSource('),src.indexOf('const skinImg='))+src.slice(src.indexOf('function updateCoin()'),src.indexOf('function pressCoin('))+';updateCoin',ctx);
+ for(const matches of [false,true])for(const [key,skin] of Object.entries(rules.skins)){
+  ctx.reduceMotion.matches=matches;ctx.state.activeSkin=key;update();
+  assert.equal(icon.src,'assets/'+(!matches&&skin.glint||skin.image+'.png'));
+  readFileSync(new URL(icon.src,import.meta.url));
+ }
+});
