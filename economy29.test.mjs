@@ -419,15 +419,16 @@ test('4.4 opting out is persisted per player across restarts',t=>{
  restart();assert.equal(act('learner').state.noTips44,true);
  assert.ok(!act('other').state.noTips44);
 });
-test('Promo codes grant 500 once globally, including across retries and restarts',t=>{
+test('Promo codes grant the specified amount once globally, including across retries and restarts',t=>{
  const {seed,act,restart}=fixture(t),owner='GR-7A65C97213AD45D4';
  seed(owner,defaults());seed('a',{...defaults(),hearts:12});
- assert.throws(()=>act('a','promoIssue'),/доступа/);
- const {code}=act(owner,'promoIssue').result;
+ assert.throws(()=>act('a','issue471',{amount:700}),/доступа/);
+ for(const amount of [undefined,0,-1,2.5,'100'])assert.throws(()=>act(owner,'issue471',{amount}),/целое/);
+ const {code}=act(owner,'issue471',{amount:735}).result;
  const packet={code:code.toLowerCase(),requestId:randomUUID(),amount:9999};
- assert.equal(act('a','promoRedeem',packet).state.hearts,512);
+ assert.equal(act('a','promoRedeem',packet).state.hearts,747);
  restart();
- assert.equal(act('a','promoRedeem',packet).state.hearts,512);
+ assert.equal(act('a','promoRedeem',packet).state.hearts,747);
  for(const id of ['a','b'])assert.throws(()=>act(id,'promoRedeem',{code}),/использован/);
  assert.throws(()=>act('b','promoRedeem',{code:'0'.repeat(24)}),/неверный/);
  assert.equal(act('b').state.hearts,0);
@@ -458,4 +459,13 @@ test('Support is private, staff identity stays server-side, requests and unread 
  assert.ok(!JSON.stringify(reply).includes(dev));
  assert.ok(!JSON.stringify(reply).includes('PrivateName'));
  assert.equal(chat('a','badge').unread,0);
+});
+test('Existing unused codes retain 500 emeralds after migration',async t=>{
+ const {db,act,restart}=fixture(t);
+ db.exec('ALTER TABLE promo46 DROP COLUMN amount');
+ const {createHash}=await import('node:crypto');
+ const code='ABCDEF'.repeat(4);
+ db.prepare('INSERT INTO promo46(digest,issued) VALUES(?,?)').run(createHash('sha256').update(code).digest('hex'),1);
+ restart();
+ assert.equal(act('old','promoRedeem',{code}).state.hearts,500);
 });

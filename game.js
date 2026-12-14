@@ -2514,27 +2514,36 @@ function setup42(){
    $('my47').textContent='ID '+currentPlayerId;
    $('player47').hidden=!!state.canTest;
    if(state.testMode)return toast('Промокоды доступны в личном профиле.');
-   issue.hidden=!state.canTest;
+   $('create471').hidden=!state.canTest;
    promo.showModal();
  };
  async function promoAction(create){
    if(claim.disabled)return;
-   const packet={type:create?'promoIssue':'promoRedeem',requestId:crypto.randomUUID()};
+   const amount=$('amount471'),packet={type:create?'issue471':'promoRedeem',requestId:crypto.randomUUID()};
+   if(create){
+     packet.amount=Number(amount.value.trim());
+     if(!/^\d+$/.test(amount.value.trim())||!Number.isSafeInteger(packet.amount)||packet.amount<1){
+       notice.textContent='Введи целое количество изумрудов больше нуля.';
+       amount.focus();return;
+     }
+     amount.disabled=true;
+   }
    if(!create)packet.code=code.value.trim();
    claim.disabled=issue.disabled=true;notice.textContent='';
    try{
      const result=await enqueue(async()=>{await flushTaps();return send(packet)});
      if(create){
        issued.hidden=false;issued.value=result.code;issued.select();
-       notice.textContent='Код создан. Скопируй его сейчас.';
+       amount.value='';
+       notice.textContent='Код создан. Скопируй его сейчас. +'+format(result.emeralds)+' ◆';
      }else{
-       code.value='';notice.textContent='Начислено 500 изумрудов.';
+       code.value='';notice.textContent='Начислено +'+format(result.emeralds)+' ◆';
      }
    }catch(e){notice.textContent=e.message}
-   finally{claim.disabled=issue.disabled=false}
+   finally{amount.disabled=claim.disabled=issue.disabled=false}
  }
  $('redeem46').onsubmit=e=>{e.preventDefault();promoAction(false)};
- issue.onclick=()=>promoAction(true);
+ $('create471').onsubmit=e=>{e.preventDefault();promoAction(true)};
  issued.onclick=()=>issued.select();
  $('feed42').innerHTML=dish43('apple');
  $('feed42').onclick=()=>food.showModal();

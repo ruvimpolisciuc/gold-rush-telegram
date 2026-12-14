@@ -385,6 +385,9 @@ export function createLedger(db, transaction, sandbox=false) {
       PRIMARY KEY(sender, request_id), CHECK(sender <> recipient)
     );
   `);
+  if(!db.prepare('PRAGMA table_info(promo46)').all().some(column=>column.name==='amount')){
+    db.exec('ALTER TABLE promo46 ADD COLUMN amount INTEGER NOT NULL DEFAULT 500');
+  }
   const byTelegram = db.prepare('SELECT * FROM players WHERE telegram_id=?');
   const byPublic = db.prepare('SELECT * FROM players WHERE public_id=?');
   const insert = db.prepare('INSERT INTO players VALUES(?,?,?,?)');
@@ -521,9 +524,9 @@ export function createLedger(db, transaction, sandbox=false) {
       if (prior) {
         requireThat(prior.payload === payload, 'Номер операции уже использован.', 409);
         result = JSON.parse(prior.result);
-      } else if(input.type==='promoIssue'||input.type==='promoRedeem'){
+      } else if(input.type==='issue471'||input.type==='promoRedeem'){
         requireThat(!sandbox,'Промокоды доступны в личном профиле.');
-        const issue=input.type==='promoIssue';
+        const issue=input.type==='issue471';
         if(issue)requireThat(row.public_id===developerId,'Нет доступа.',403);
         const token=issue?randomBytes(12).toString('hex').toUpperCase():
           (typeof input.code==='string'?input.code.replace(/[-\s]/g,'').toUpperCase():'');
@@ -531,13 +534,16 @@ export function createLedger(db, transaction, sandbox=false) {
         requireThat(/^[0-9A-F]{24}$/.test(token),invalid);
         const digest=createHash('sha256').update(token).digest('hex');
         if(issue){
-          db.prepare('INSERT INTO promo46(digest,issued) VALUES(?,?)').run(digest,now);
-          result={code:token.match(/.{6}/g).join('-')};
+          requireThat(Number.isSafeInteger(input.amount)&&input.amount>0,'Введи целое количество изумрудов больше нуля.');
+          db.prepare('INSERT INTO promo46(digest,issued,amount) VALUES(?,?,?)').run(digest,now,input.amount);
+          result={emeralds:input.amount,code:token.match(/.{6}/g).join('-')};
         }else{
-          requireThat(db.prepare('SELECT 1 FROM promo46 WHERE digest=? AND claimed_by IS NULL').get(digest),invalid);
+          const gift=db.prepare('SELECT amount FROM promo46 WHERE digest=? AND claimed_by IS NULL').get(digest);
+          requireThat(gift,invalid);
+          requireThat(Number.isSafeInteger(player.state.hearts+gift.amount),'Слишком большой баланс.');
           db.prepare('UPDATE promo46 SET claimed_by=?,claimed_at=? WHERE digest=?').run(telegramId,now,digest);
-          player.state.hearts+=500;
-          result={emeralds:500};
+          player.state.hearts+=gift.amount;
+          result={emeralds:gift.amount};
         }
       } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'){
         const royal=input.type==='openRoyalChest', n=input.count===undefined?1:input.count;
