@@ -1,29 +1,3 @@
-// Approved textile and furniture-reference swatches. No generated checkerboard atlas.
-let materials4916=null;
-const tinted4916=new Map();
-export const furnitureReady4916=typeof Image==='undefined'?Promise.resolve(false):new Promise(resolve=>{
- const image=new Image();
- image.onload=()=>{materials4916=image;resolve(true)};
- image.onerror=()=>resolve(false);
- image.src=new URL('./assets/furniture/materials-4916.webp',import.meta.url).href;
-});
-function material4916(index,color){
- if(!materials4916||typeof document==='undefined')return null;
- const id=index+':'+color;if(tinted4916.has(id))return tinted4916.get(id);
- const tile=document.createElement('canvas');tile.width=tile.height=64;
- const c=tile.getContext('2d');c.drawImage(materials4916,index*64,0,64,64,0,0,64,64);
- if(color){
-   // Keep the photographed weave and grain, adapting to the existing furniture colour variants.
-   const pixels=c.getImageData(0,0,64,64),d=pixels.data,hex=color.slice(1);
-   const rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16));
-   let mean=0;for(let i=0;i<d.length;i+=4)mean+=(d[i]*.299+d[i+1]*.587+d[i+2]*.114);
-   mean/=4096;
-   for(let i=0;i<d.length;i+=4){const l=(d[i]*.299+d[i+1]*.587+d[i+2]*.114-mean)*.83;
-     for(let n=0;n<3;n++)d[i+n]=Math.max(0,Math.min(255,rgb[n]+l))}
-   c.putImageData(pixels,0,0);
- }
- tinted4916.set(id,tile);return tile;
-}
 // Dimensions in floor axes, height, preferred screen anchor.
 const models={
  sofa:[37,16,23,72,136],chair:[20,17,26,171,163],bench:[29,13,17,86,204],pouf:[15,14,12,153,203],
@@ -80,15 +54,7 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  }
  function box(x,y,z,w,d,h,top=honey,front=wood,side=walnut){
   const a=P(x,y,z+h),b=P(x+w,y,z+h),e=P(x+w,y+d,z+h),f=P(x,y+d,z+h),g=P(x+w,y+d,z);
-  const faces=[[b,e,g,P(x+w,y,z)],[f,e,g,P(x,y+d,z)],[a,b,e,f]];
-  const palette=[side,front,top];
-  for(let i=0;i<3;i++){
-    const color=palette[i];
-    poly(faces[i],color);
-    if([wood,honey,walnut,'#a67a53','#755033','#523923','#b68b60'].includes(color)&&materials4916){
-      texturedFace(faces[i],material4916(5,color),null,dark);
-    }
-  }
+  poly([b,e,g,P(x+w,y,z)],side);poly([f,e,g,P(x,y+d,z)],front);poly([a,b,e,f],top);
   c.strokeStyle='#fff9cc90';c.lineWidth=.45;c.beginPath();c.moveTo(...f);c.lineTo(...e);c.stroke();
  }
  function dot(x,y,z,r,col,ry=r){
@@ -97,25 +63,34 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  function glow(x,y,z,r){
   const [a,b]=P(x,y,z),g=c.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,'#fffabcab');g.addColorStop(1,'#fff17600');c.fillStyle=g;c.fillRect(a-r,b-r,r*2,r*2)
  }
- // Every visible face uses the same projected geometry, including rotation.
- const atlas=materials4916;
- function texturedFace(ps,tile,shade,stroke=deep){
-  if(!tile)return;
-  const a=ps[0],b=ps[1],d=ps[3];
+ // Sofa texture atlas: fixed 256x256 regions, mapped onto projected faces.
+ const atlasRegions={back:[8,8,240,64],seat:[8,80,240,64],left:[8,152,56,56],right:[72,152,56,56],pillow:[136,152,112,56],base:[8,216,176,32],feet:[192,216,56,32]};
+ let atlas=null;
+ if(['sofa','chair','bench','pouf'].includes(k)&&typeof document!=='undefined'){
+  atlas=document.createElement('canvas');atlas.width=atlas.height=256;
+  const t=atlas.getContext('2d');
+  for(const [name,[x,y,w,h]] of Object.entries(atlasRegions)){
+   t.fillStyle=name==='feet'?'#60402b':name==='pillow'?'#e7d9bf':base;t.fillRect(x,y,w,h);
+   for(let j=0;j<h;j+=4)for(let i=0;i<w;i+=4){
+    t.fillStyle=(i+j)%8===0?'#ffffff18':'#00000012';t.fillRect(x+i,y+j,2,2);
+   }
+   t.strokeStyle=deep;t.lineWidth=2;t.strokeRect(x+3,y+3,w-6,h-6);
+  }
+ }
+ function texturedFace(ps,region,shade){
+  const [sx,sy,sw,sh]=atlasRegions[region],a=ps[0],b=ps[1],d=ps[3];
   c.save();c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();
   c.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);
-  c.imageSmoothingEnabled=false;c.drawImage(tile,0,0,1,1);
+  c.imageSmoothingEnabled=false;c.drawImage(atlas,sx,sy,sw,sh,0,0,1,1);
   if(shade){c.fillStyle=shade;c.fillRect(0,0,1,1)}c.restore();
-  c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.strokeStyle=stroke;c.lineWidth=.45;c.stroke();
+  c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.strokeStyle=deep;c.lineWidth=.45;c.stroke();
  }
  function fabric(region,x,y,z,w,d,h){
-  const pattern=k==='bed38'||k==='chair'||k==='pouf'?1:v.tone===3?4:0;
-  const tile=material4916(region==='pillow'?2:pattern,region==='pillow'?cream:base);
-  if(!tile){box(x,y,z,w,d,h,light,base,deep);return}
+  if(!atlas){soft(x,y,z,w,d,h);return}
   const a=P(x,y,z+h),b=P(x+w,y,z+h),e=P(x+w,y+d,z+h),f=P(x,y+d,z+h),g=P(x+w,y+d,z);
-  texturedFace([b,e,g,P(x+w,y,z)],tile,'#00000035');
-  texturedFace([f,e,g,P(x,y+d,z)],tile,'#00000018');
-  texturedFace([a,b,e,f],tile,'#ffffff12');
+  texturedFace([b,e,g,P(x+w,y,z)],region,'#00000035');
+  texturedFace([f,e,g,P(x,y+d,z)],region,'#00000018');
+  texturedFace([a,b,e,f],region,'#ffffff12');
  }
  const feet=()=>{for(const y of [1,D-3])for(const x of [1,W-3])box(x,y,0,2,2,5)};
  const soft=(x,y,z,w,d,h)=>box(x,y,z,w,d,h,light,base,deep);
@@ -139,8 +114,8 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  }else if(k==='bed38'){
   feet();box(0,0,3,W,D,5);box(1,1,8,W-2,D-2,4,cream,cream,honey);
   box(0,0,5,3,D,16);box(3,3,12,8,D-6,3,cream,cream,light);
-  fabric('seat',12,0,11,W-13,D,3);fabric('seat',12,D-2,6,W-13,2,7);box(3,2,12,7,(D-5)/2,3,cream,cream,honey);box(3,D/2+1,12,7,(D-5)/2,3,cream,cream,honey);
-
+  soft(12,0,11,W-13,D,3);soft(12,D-2,6,W-13,2,7);box(3,2,12,7,(D-5)/2,3,cream,cream,honey);box(3,D/2+1,12,7,(D-5)/2,3,cream,cream,honey);
+  for(let i=14;i<W-2;i+=5)box(i,0,14,1,D,.3,cream,cream,light);
   box(W-3,0,4,3,D,back?17:7);
  }else if(['table','desk','cabinet','shelf38','radio','aquarium','hearth'].includes(k)){
   if(k==='hearth')box(0,0,0,W,D,3.5,'#ffce92','#bc7757','#894c40');

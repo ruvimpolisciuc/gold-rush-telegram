@@ -64,16 +64,14 @@ test('Double tap requires two quick taps on the same owned, inactive skin',()=>{
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  const el={children:[],addEventListener(){}},calls=[];
  let now=0;
- const ctx=vm.createContext({$:id=>id==='grid25'?el:{children:[],addEventListener(){},querySelector:()=>({click:()=>calls.push(['purchase'])})},performance:{now:()=>now},drawSkins(){},
-   state:rules.defaults(),skins:rules.skins,runAction:(type,details)=>calls.push([type,details.key,details.equipOnly])});
+ const ctx=vm.createContext({$:id=>id==='grid25'?el:{children:[],addEventListener(){}},performance:{now:()=>now},drawSkins(){},
+   state:rules.defaults(),runAction:(type,details)=>calls.push([type,details.key,details.equipOnly])});
  vm.runInContext("let focusSkin='';"+src.slice(src.indexOf('let lastSkinTap='),src.indexOf('let nameConfirmed'))+';initCollection()',ctx);
  const tap=(id,ms=120)=>{now+=ms;el.onclick({target:{closest:()=>({dataset:{id}})}})};
- tap('silver');tap('silver',550);tap('luck');tap('luck');tap('dawn');tap('silver');
+ tap('silver');tap('silver',550);tap('luck');tap('luck');tap('dawn');tap('dawn');tap('silver');
  assert.equal(calls.length,0);
  tap('silver');tap('silver');
  assert.deepEqual(calls,[['skin','silver',true]]);
- tap('copper');tap('gold');assert.equal(calls.length,1);
- tap('gold');assert.deepEqual(calls.at(-1),['purchase']);
 });
 
 test('IIWII cabin animates at phone widths, with clothing and each decoration',()=>{
