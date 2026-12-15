@@ -212,7 +212,7 @@ function applyAction(player, input, now) {
     case 'buyRoyalChest':
     case 'buySkinChest': {
       const n=count===undefined?1:count;
-      requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');
+      requireThat(isCount(n)&&n<=100,'Выбери от 1 до 100 сундуков.');
       requireThat(free || state.hearts>=chestPrice*n,'Недостаточно коинов.');
       if(!free)state.hearts-=chestPrice*n;
       const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
@@ -491,7 +491,7 @@ export function createLedger(db, transaction, sandbox=false) {
   function accrue(state, now) {
     const seconds = Math.min(offlineLimit48, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
     if (!seconds) return;
-    const units=autoUnits43(state,seconds,state.lastSave+Math.floor((now-state.lastSave)/1000)*1000);
+    const units=autoUnits43(state,seconds,state.lastSave+seconds*1000);
     addCoins(state,Math.floor(units/25));
     state.units43=units%25;
     state.lastSave += Math.floor((now - state.lastSave) / 1000) * 1000;
@@ -660,7 +660,7 @@ export function createLedger(db, transaction, sandbox=false) {
         }
       } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'){
         const royal=input.type==='openRoyalChest', n=input.count===undefined?1:input.count;
-        requireThat(isCount(n)&&n<=8,'Выбери от 1 до 8 сундуков.');
+        requireThat(isCount(n)&&n<=100,'Выбери от 1 до 100 сундуков.');
         requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
         const drops=Array.from({length:n},()=>{
           if(randomInt(100)>=skinRebate497.coinChance)return market.draw(player,now,royal);
