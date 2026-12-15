@@ -676,7 +676,7 @@ export function createLedger(db, transaction, sandbox=false) {
         result=n===1?drops[0]:{...drops[0],drops};
         result.koins=drops.reduce((sum,d)=>sum+(d.koins||0),0);
         player.state.hearts+=result.koins;
-      } else if(['exchange35','exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
+      } else if(['sellDuplicates4915','exchange35','exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
       } else {
         if(input.type==='skin' && skins[input.key]?.tier&&!skins[input.key].personal)
