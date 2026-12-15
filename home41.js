@@ -66,15 +66,15 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  // Sofa texture atlas: fixed 256x256 regions, mapped onto projected faces.
  const atlasRegions={back:[8,8,240,64],seat:[8,80,240,64],left:[8,152,56,56],right:[72,152,56,56],pillow:[136,152,112,56],base:[8,216,176,32],feet:[192,216,56,32]};
  let atlas=null;
- if(key==='sofa40_1'){
+ if(['sofa','chair','bench','pouf'].includes(k)){
   atlas=document.createElement('canvas');atlas.width=atlas.height=256;
   const t=atlas.getContext('2d');
   for(const [name,[x,y,w,h]] of Object.entries(atlasRegions)){
-   t.fillStyle=name==='feet'?'#60402b':name==='pillow'?'#d5b37a':'#397d70';t.fillRect(x,y,w,h);
+   t.fillStyle=name==='feet'?'#60402b':name==='pillow'?'#e7d9bf':base;t.fillRect(x,y,w,h);
    for(let j=0;j<h;j+=4)for(let i=0;i<w;i+=4){
     t.fillStyle=(i+j)%8===0?'#ffffff18':'#00000012';t.fillRect(x+i,y+j,2,2);
    }
-   t.strokeStyle='#d9c68b';t.lineWidth=2;t.strokeRect(x+3,y+3,w-6,h-6);
+   t.strokeStyle=deep;t.lineWidth=2;t.strokeRect(x+3,y+3,w-6,h-6);
   }
  }
  function texturedFace(ps,region,shade){
@@ -83,7 +83,7 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
   c.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);
   c.imageSmoothingEnabled=false;c.drawImage(atlas,sx,sy,sw,sh,0,0,1,1);
   if(shade){c.fillStyle=shade;c.fillRect(0,0,1,1)}c.restore();
-  c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.strokeStyle='#254b43';c.lineWidth=.45;c.stroke();
+  c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.strokeStyle=deep;c.lineWidth=.45;c.stroke();
  }
  function fabric(region,x,y,z,w,d,h){
   if(!atlas){soft(x,y,z,w,d,h);return}
@@ -97,24 +97,24 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  const cup=(x,y,z)=>{dot(x+1.6,y,z+1.4,.95,gold);box(x-1,y-1,z,2,2,2,cream,cream,honey);dot(x,y,z+2,.86,walnut,.36)};
  const bloom=(x,y,z)=>{for(let i=-1;i<=1;i++){dot(x+i*1.8,y,z+2,1.5,'#74ac71',2);dot(x+i*2,y,z+4-Math.abs(i),1.45,i?base:gold)}};
  if(['sofa','chair','bench','pouf'].includes(k)){
-  feet();fabric('base',0,0,3,W,D,5);
+  feet();box(0,0,3,W,D,3,'#a67a53','#755033','#523923');fabric('base',0,0,6,W,D,2);
   if(k==='chair'||k==='sofa'){
-   fabric('back',0,0,7,W,4,H-8);
+   fabric('back',0,0,8,W,4,H-8);
    const count=k==='chair'?1:3,unit=(W-5)/count;
    for(let i=0;i<count;i++){
     const x=2.5+i*unit;
     fabric('back',x,2,8,unit,4,H-8);dot(x+unit/2,6,H-6,.85,gold);
-    if(atlas)fabric('seat',x,6,7,unit,D-6,4);else box(x,6,7,unit,D-6,4,cream,light,base);
+    if(atlas)fabric('seat',x+.3,6,8,unit-.6,D-6,4);else box(x,6,7,unit,D-6,4,cream,light,base);
    }
    for(const x of [0,W-4])fabric(x?'right':'left',x,3,7,4,D-3,9);
    if(atlas)fabric('pillow',5,6,11,7,3,6);else box(5,6,11,7,3,6,cream,cream,honey);dot(8.5,9,14,1.5,base);
    if(count===3)fabric('pillow',W-13,6,11,7,3,6);
    if(back)fabric('back',0,D-3,6,W,3,H-7);
-  }else{soft(0,0,7,W,D,4);for(let i=4;i<W;i+=6)dot(i,D/2,11,.7,gold,.4)}
+  }else{fabric('seat',0,0,8,W,D,4);for(let i=4;i<W;i+=6)dot(i,D/2,11,.7,gold,.4)}
  }else if(k==='bed38'){
   feet();box(0,0,3,W,D,5);box(1,1,8,W-2,D-2,4,cream,cream,honey);
   box(0,0,5,3,D,16);box(3,3,12,8,D-6,3,cream,cream,light);
-  soft(12,0,11,W-13,D,3);soft(12,D-2,6,W-13,2,7);
+  soft(12,0,11,W-13,D,3);soft(12,D-2,6,W-13,2,7);box(3,2,12,7,(D-5)/2,3,cream,cream,honey);box(3,D/2+1,12,7,(D-5)/2,3,cream,cream,honey);
   for(let i=14;i<W-2;i+=5)box(i,0,14,1,D,.3,cream,cream,light);
   box(W-3,0,4,3,D,back?17:7);
  }else if(['table','desk','cabinet','shelf38','radio','aquarium','hearth'].includes(k)){
@@ -130,7 +130,7 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
    }
   }else if(k==='table'||k==='desk'){
    for(const x of [1,W-3])for(const y of [1,D-3])box(x,y,2,2,2,z-2);
-   box(1,1,z-5,W-2,D-2,4,cream,base,deep);dot(W/2,D-1,z-3,.75,gold)
+   box(1,1,z-5,W-2,D-2,3,'#b68b60','#755033','#523923');dot(W/2,D-1,z-3,.75,gold)
   }else{
    box(1,1,3,W-2,D-2,z-3,honey,k==='hearth'?'#efaa7c':base,k==='hearth'?'#a55a44':deep);
    if(k==='hearth'){
