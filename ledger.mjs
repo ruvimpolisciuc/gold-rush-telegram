@@ -573,7 +573,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const state={economy:29,testMode:false};
       const publicProfile=(row,detail=false)=>{
         const s=JSON.parse(row.state),e=s.earned4915||{};
-        const profile={id:row.public_id,name:s.public4915?s.nickname||'Игрок':'Игрок '+row.public_id.slice(-4),clicks:s.clicks||0,
+        const profile={id:row.public_id,name:s.public4915?s.nickname||'Без имени':'Участник',clicks:s.clicks||0,
           gold:(e.gold||0)/100,rubies:(e.rubies||0)/10,koins:e.koins||0,level:levelInfo(s).level,skin:Object.hasOwn(skins,s.activeSkin)?s.activeSkin:'luck'};
         if(detail){
           profile.skins=Object.keys(s.ownedSkins||{}).filter(k=>s.ownedSkins[k]&&Object.hasOwn(skins,k));
@@ -589,7 +589,8 @@ export function createLedger(db, transaction, sandbox=false) {
       }
       const fields={clicks:'clicks',gold:'earned4915.gold',rubies:'earned4915.rubies',koins:'earned4915.koins'};
       const field=Object.hasOwn(fields,input.sort)?fields[input.sort]:'clicks';
-      const rows=db.prepare("SELECT public_id,state FROM players WHERE public_id LIKE 'GR-%' AND public_id NOT IN (SELECT player FROM bans4915) ORDER BY COALESCE(json_extract(state,'$."+field+"'),0) DESC,public_id LIMIT 100").all();
+      const offset=Number.isSafeInteger(input.offset)&&input.offset>=0?Math.min(input.offset,10000000):0;
+       const rows=db.prepare("SELECT public_id,state FROM players WHERE public_id LIKE 'GR-%' AND public_id NOT IN (SELECT player FROM bans4915) ORDER BY COALESCE(json_extract(state,'$."+field+"'),0) DESC,public_id LIMIT 100 OFFSET ?").all(offset);
       return {state,result:rows.map(row=>publicProfile(row))};
     });
     const mutation = input.type !== 'sync' && input.type !== 'market';
