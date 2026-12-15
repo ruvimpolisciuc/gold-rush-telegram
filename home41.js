@@ -96,42 +96,6 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  const soft=(x,y,z,w,d,h)=>box(x,y,z,w,d,h,light,base,deep);
  const cup=(x,y,z)=>{dot(x+1.6,y,z+1.4,.95,gold);box(x-1,y-1,z,2,2,2,cream,cream,honey);dot(x,y,z+2,.86,walnut,.36)};
  const bloom=(x,y,z)=>{for(let i=-1;i<=1;i++){dot(x+i*1.8,y,z+2,1.5,'#74ac71',2);dot(x+i*2,y,z+4-Math.abs(i),1.45,i?base:gold)}};
- if(key==='sofa40_1'){
-  // Rounded upholstered geometry built from projected cross sections.
-  function cushion(x,y,z,w,d,h,r,colors){
-   const ring=(zz,inset)=>{const p=[];const rr=Math.max(.3,r-inset);for(const [cx,cy,start] of [[x+w-r,y+r,-90],[x+w-r,y+d-r,0],[x+r,y+d-r,90],[x+r,y+r,180]])for(let i=0;i<=6;i++){const a=(start+i*15)*Math.PI/180;p.push(P(cx+rr*Math.cos(a),cy+rr*Math.sin(a),zz))}return p};
-   const low=ring(z,.65),mid=ring(z+h*.22,0),upper=ring(z+h*.78,0),top=ring(z+h,.65);
-   for(const [a,b,col] of [[low,mid,colors[2]],[mid,upper,colors[1]],[upper,top,colors[0]]]){
-    const faces=a.map((p,i)=>[p,a[(i+1)%a.length],b[(i+1)%a.length],b[i]]);
-    faces.sort((p,q)=>p.reduce((s,v)=>s+v[1],0)-q.reduce((s,v)=>s+v[1],0));
-    for(const f of faces){
-     poly(f,col,null);
-     c.save();c.beginPath();f.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.clip();
-     const xs=f.map(p=>p[0]),ys=f.map(p=>p[1]);
-     for(let yy=Math.floor(Math.min(...ys)*4);yy<Math.max(...ys)*4;yy++)for(let xx=Math.floor(Math.min(...xs)*4);xx<Math.max(...xs)*4;xx++){
-      c.fillStyle=((xx*17+yy*31)%7<3)?'#102f351c':'#e1e4c510';c.fillRect(xx/4,yy/4,.25,.25);
-     }c.restore();
-    }
-   }
-   poly(top,colors[0],null);
-   c.save();c.beginPath();top.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.clip();
-   for(let i=0;i<w;i+=3)for(let j=0;j<d;j+=3)if((i+j)%6===0)poly([P(x+i,y+j,z+h),P(x+i+3,y+j,z+h),P(x+i+3,y+j+3,z+h),P(x+i,y+j+3,z+h)],'#b0c8b53b',null);
-   const xs=top.map(p=>p[0]),ys=top.map(p=>p[1]);
-   for(let yy=Math.floor(Math.min(...ys)*4);yy<Math.max(...ys)*4;yy++)for(let xx=Math.floor(Math.min(...xs)*4);xx<Math.max(...xs)*4;xx++){
-    c.fillStyle=(xx+yy)%2?'#163b4026':'#d5e2ca20';c.fillRect(xx/4,yy/4,.25,.25);
-   }
-   c.restore();
-   c.beginPath();top.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.strokeStyle='#385d5b';c.lineWidth=.42;c.stroke();
-  }
-  const teal=['#568f8b','#39736f','#284d50'],pale=['#77a6a0','#528681','#365d60'];
-  for(const x of [2,W-4])for(const y of [2,D-4]){box(x,y,0,2,2,4,'#dca36a','#a96937','#774324');box(x-.35,y-.35,3,2.7,2.7,1.5,'#efba7c','#bb8047','#86522e')}
-  cushion(0,0,4,W,D,4,2,teal);
-  if(!back)cushion(1,0,7,W-2,5,15,2,teal);
-  for(let i=0;i<3;i++){const w=(W-8)/3,x=4+i*w;cushion(x,5,8,w-.25,D-6,4,1.3,pale);if(!back)cushion(x,3,12,w-.25,4,10,1.5,pale)}
-  for(const x of [0,W-4])cushion(x,3,8,4,D-3,8,1.8,teal);
-  if(back)cushion(1,D-5,7,W-2,5,15,2,teal);
-  return {width,height};
- }
  if(['sofa','chair','bench','pouf'].includes(k)){
   feet();fabric('base',0,0,3,W,D,5);
   if(k==='chair'||k==='sofa'){
