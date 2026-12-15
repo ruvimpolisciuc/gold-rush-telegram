@@ -85,6 +85,8 @@ test('Furniture copies, chandelier exclusivity and mythic wardrobe render',t=>{
  buy('chandelier4915Gold');const light=buy('chandelier4915Crystal');
  assert.equal(light.state.decorOn.chandelier4915Gold,undefined);
  assert.equal(light.state.decorOn.chandelier4915Crystal,true);
+ assert.throws(()=>store.act('1',op('moveFurniture',{key:'chandelier4915Crystal',x:128,y:180}),now));
+ assert.throws(()=>store.act('1',op('turn39',{key:'chandelier4915Crystal'}),now));
  const newGear=closet.filter(x=>x.mythic);assert.equal(newGear.length,12);
  for(const item of newGear){assert.match(art(item),/<svg/);assert.doesNotMatch(art(item),/undefined/)}
  const item=newGear[0];

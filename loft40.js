@@ -18,6 +18,7 @@ function projectX(key,b,x){
  return edge+(x-b.left)/(b.right-b.left)*(256-2*edge);
 }
 export function floor40(key,b,x,y){
+ if(b.fixed)return {x:b.x,y:b.y};
  if(b.door)return {x,y:82+Math.abs(x-128)*.38};
  const px=projectX(key,b,x),dist=Math.abs(px-128);
  const window=key==='view39',wall=key.startsWith('art:');
@@ -40,9 +41,10 @@ function nearest40(lo,hi,value,at){
  return lo>start&&Math.abs(at(lo-1)-value)<Math.abs(at(lo)-value)?lo-1:lo;
 }
 export function unproject40(key,b,x,y){
+ if(b.fixed)return {x:b.x,y:b.y};
  if(b.door)return {x:Math.max(0,Math.min(256,Math.round(x))),y:153};
  const wall=key.startsWith('art:'),vertical=wall||key==='view39';
- const u=nearest40(wall&&x>=128?221:0,wall&&x<128?35:256,x,n=>projectX(key,b,n));
+ const u=nearest40(0,256,x,n=>projectX(key,b,n));
  const v=nearest40(vertical?0:b.top,vertical?b.bottom:b.bottom+80,y,n=>floor40(key,b,u,n).y);
  return {x:u,y:v};
 }

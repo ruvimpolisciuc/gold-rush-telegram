@@ -92,7 +92,7 @@ test('IIWII cabin animates at phone widths, with clothing and each decoration',(
  assert.doesNotMatch(get('gear31').innerHTML,/layer[34]/);
  assert.match(get('cape46').innerHTML,/layer3/);
  assert.match(get('aura46').innerHTML,/layer4/);
- for(const slot of [0,1,2])assert.ok(get('gear31').innerHTML.includes('layer'+slot));
+ assert.ok(get('gear31').innerHTML.includes('layer0'));assert.doesNotMatch(get('gear31').innerHTML,/layer[12]/);
  assert.match(pieces.find(p=>p.dataset.piece==='tree').innerHTML,/fir33.webp/);
  assert.ok(pieces.some(p=>p.dataset.piece==='chairWine'));
  const pet=get('pet31');
@@ -230,15 +230,22 @@ test('3.9.1: tree mirror stays inside anchored wrapper, fire clipped to hearth',
 
 test('4.0 loft coordinates round trip for old and new furniture',()=>{
  const items=Object.keys(rules.furnishings).filter(k=>rules.roomBounds(k));
- assert.equal(items.filter(k=>rules.furnishings[k].kind).length,45);
+ assert.equal(items.filter(k=>rules.furnishings[k].kind&&!rules.furnishings[k].copyOf&&rules.furnishings[k].kind!=='chandelier4915').length,45);
+ assert.ok(items.filter(k=>rules.furnishings[k].copyOf).length>=135);
  for(const k of [...items,'coinRug','view39','art:common']){
    const b=rules.roomBounds(k);
+   if(b.fixed){assert.deepEqual(loft40.floor40(k,b,128,34),{x:128,y:34});continue;}
    for(const x of [b.left,b.x,b.right])for(const y of [b.top,b.y,b.bottom]){
      const pt=loft40.floor40(k,b,x,y);
      assert.ok(pt.x>=b.w*.33&&pt.x<=256-b.w*.33&&pt.y>b.h*.33&&pt.y<=246,k);
      assert.deepEqual(loft40.unproject40(k,b,pt.x,pt.y),{x,y},k);
    }
  }
+});
+
+test('Four independent picture positions round trip on the wall',()=>{
+ const b=rules.roomBounds('art:common');
+ for(const x of [25,68,188,231]){const p=loft40.floor40('art:common',b,x,66);assert.deepEqual(loft40.unproject40('art:common',b,p.x,p.y),{x,y:66});}
 });
 
 test('Bright room cycle and stable arrangement with free mantel slots',()=>{
@@ -275,7 +282,7 @@ test('4.2 complete motion deck, session speech and affordable chest counts',()=>
 });
 test('4.2 passive accumulation retains fractions, food decays and fist bonus persists',()=>{
  const s=rules.defaults();s.levels.auto=1;s.levels.tap=1;s.meal42=s.lastSave=1000;s.fed42=40;
- assert.equal(rules.auto42(s,4),200);s.fifth42=4;assert.equal(rules.auto42(s,1),50);
+ assert.equal(rules.auto42(s,4),40);s.fifth42=4;assert.equal(rules.auto42(s,1),10);
  assert.equal(rules.tapReward(s,60,0,1000),11);assert.equal(rules.tapReward(s,61,10001,1000),11);
  assert.equal(rules.fullness42(s,361000),39);assert.equal(rules.fullness42(s,86400000),0);
  const efficiency=Object.values(rules.cases).map(c=>(c.min+c.max)/(2*c.cost));
@@ -452,3 +459,4 @@ test('Skin details show every prize and update odds when supply runs out',()=>{
  ctx.odds28({eye:450,royal:450});
  for(const key of ['eye','royal'])assert.equal(ctx.chance497(key),'0%');
 });
+

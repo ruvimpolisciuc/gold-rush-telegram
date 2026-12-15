@@ -285,7 +285,7 @@ function applyAction(player, input, now) {
       return {};
     }
     case 'turn39': {
-      requireThat(typeof key==='string'&&Object.hasOwn(furnishings,key)&&roomBounds(key)&&state.decorOn?.[key]&&furnishings[key].group!=='pet38','Выбери установленную мебель.');
+      requireThat(typeof key==='string'&&Object.hasOwn(furnishings,key)&&roomBounds(key)&&state.decorOn?.[key]&&furnishings[key].group!=='pet38'&&!roomBounds(key).fixed,'Выбери установленную мебель.');
       state.turns39??={};
       state.turns39[key]=((state.turns39[key]||0)+1)%4;
       return {};
@@ -304,7 +304,7 @@ function applyAction(player, input, now) {
         return {};
       }
       const wall=key==='view39'||key.startsWith('art:');
-      requireThat(box&&enabled&&(!box.door||y===153)&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=256&&y>=(wall?0:box.top)&&y<=(wall?box.bottom:box.bottom+80),'Проверь место предмета.');
+      requireThat(box&&!box.fixed&&enabled&&(!box.door||y===153)&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=256&&y>=(wall?0:box.top)&&y<=(wall?box.bottom:box.bottom+80),'Проверь место предмета.');
       state.placement??={};
       requireThat(!key.startsWith('art:')||(frameX(x)===x&&y===66),'Картины размещаются на стене на одной высоте.');
       if(key.startsWith('art:'))requireThat((state.frame||[]).filter(k=>'art:'+k!==key).every((id,i)=>Math.abs((state.placement['art:'+id]?.x??[25,231,68,188][i])-x)>=25),'Здесь уже есть картина.');
@@ -549,7 +549,7 @@ export function createLedger(db, transaction, sandbox=false) {
         db.prepare('DELETE FROM lots WHERE seller=?').run(input.target);
         db.prepare('UPDATE pieces SET owner=NULL WHERE owner=?').run(input.target);
         db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(input.target);
-        const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,historyAfter:db.prepare('SELECT COALESCE(MAX(id),0) n FROM sales').get().n,noteIndex:(old.noteIndex||0)+1};
+        const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,historyAfter:db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM sales),0),COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0)) n').get().n,noteIndex:(old.noteIndex||0)+1};
         fresh.mail=[{id:fresh.noteIndex,at:now,text:'Прогресс сброшен администратором. Причина: '+reason}];
         write({...target,state:fresh,tap:{at:now,credit:3,combo:0}});
       }

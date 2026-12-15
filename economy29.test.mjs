@@ -20,14 +20,15 @@ function fixture(t,sandbox=false){
  return {db,act,seed,at:(id,time,input)=>store.act(id,{requestId:randomUUID(),...input},time),authorize:id=>store.authorizeTest(id),restart:()=>{store=start()}};
 }
 
-test('2.8 migration, offline seller payment, offer, snapshots and restart',t=>{
+test('2.8 migration archives legacy gold lots; 4.9.15 trades settle in koins and survive restart',t=>{
  const {db,seed,act,restart}=fixture(t);
  const s=defaults();delete s.economy;delete s.ownedSkins.luck;delete s.levels.duo;
  Object.assign(s,{coins:200000,cents:59,hearts:1001,gems:20001,activeSkin:'silver',marketVersion:1});
  seed('B',s);
  s.ownedSkins.eye=true;seed('A',s);
- db.exec(`DELETE FROM changes28 WHERE version=29;
+ db.exec(`DELETE FROM changes28 WHERE version IN (29,4915);
  DROP TABLE lots29_backup;DROP TABLE bids29_backup;DROP TABLE sales29_backup;
+ DROP TABLE lots4915_gold_backup;DROP TABLE bids4915_gold_backup;DROP TABLE stars4915_gold_backup;DROP TABLE sales4915_gold_backup;
  INSERT INTO pieces VALUES(1,'eye',1,'A','chest',0);
  INSERT INTO lots VALUES(1,1,'A',200,0);
  INSERT INTO bids VALUES(1,1,'B',100);
@@ -35,25 +36,27 @@ test('2.8 migration, offline seller payment, offer, snapshots and restart',t=>{
  restart();
  const b=act('B').state;
  assert.deepEqual([b.coins,b.cents,b.hearts,b.gems,b.activeSkin],[20000,6,201,1001,'silver']);
- assert.equal(db.prepare('SELECT amount FROM bids').get().amount,10);
- assert.equal(db.prepare('SELECT price FROM sales').get().price,20);
- assert.throws(()=>act('B','buy',{lot:1,price:200}));
- const deal={lot:1,price:20,requestId:randomUUID()};
+ assert.equal(db.prepare('SELECT amount FROM bids4915_gold_backup').get().amount,10);
+ assert.equal(db.prepare('SELECT price FROM sales4915_gold_backup').get().price,20);
+ assert.equal(db.prepare('SELECT count(*) n FROM lots').get().n,0);
+ assert.throws(()=>act('B','buy',{lot:1,price:200,currency:'koins'}));
+ const listed=act('A','list',{piece:1,price:20,currency:'koins'}).result.lot;
+ const deal={lot:listed,price:20,currency:'koins',requestId:randomUUID()};
  assert.equal(act('B','buy',deal).result.net,16);
  restart();
  assert.equal(act('B','buy',deal).result.net,16);
  const a=act('A').state;
- assert.deepEqual([a.coins,a.cents,a.gems,a.hearts],[20000,22,1001,201]);
- assert.equal(act('B').state.cents,86);
+ assert.deepEqual([a.coins,a.cents,a.gems,a.hearts],[20000,6,1001,217]);
+ assert.equal(act('B').state.cents,6);assert.equal(act('B').state.hearts,181);
  assert.equal(db.prepare('SELECT price FROM lots29_backup').get().price,200);
  assert.equal(db.prepare('SELECT count(*) n FROM balances29').get().n,2);
- assert.equal(db.prepare('SELECT price FROM sales WHERE id=1').get().price,20);
- const lot=act('B','list',{price:10,piece:1}).result.lot;
- assert.equal(act('A','buy',{lot,price:10}).result.fee,2);
+ assert.equal(db.prepare('SELECT price FROM sales4915_gold_backup WHERE id=1').get().price,20);
+ const lot=act('B','list',{price:10,piece:1,currency:'koins'}).result.lot;
+ assert.equal(act('A','buy',{lot,price:10,currency:'koins'}).result.fee,2);
 });
 test('Two-finger entitlement, one charge, doubled drop and normal XP',t=>{
  const {seed,act}=fixture(t);
- const s=defaults();s.hearts=120;s.heartAttempts=249;seed('A',s);
+ const s=defaults();s.hearts=84;s.heartAttempts=249;seed('A',s);
  const taps={gaps:Array(6).fill(120),doubles:[5]};
  assert.throws(()=>act('A','tap',taps));
  assert.equal(act('A','upgrade',{key:'duo'}).state.hearts,0);
@@ -63,7 +66,7 @@ test('Two-finger entitlement, one charge, doubled drop and normal XP',t=>{
  assert.deepEqual([r.cents,r.hearts,r.xp],[35,2,6]);
  assert.equal(heartGuarantee(s),250);
  assert.equal(heartChance(s),.003);s.levels.magnet=15;assert.equal(heartChance(s),.01);
- for(const [currency,lo,hi] of [['gems',6,300],['hearts',8,150]]){
+ for(const [currency,lo,hi] of [['gems',6,300],['hearts',8,180]]){
   const prices=closet.filter(x=>x.currency===currency).map(x=>x.price);
   assert.deepEqual([Math.min(...prices),Math.max(...prices)],[lo,hi]);
  }
@@ -104,8 +107,8 @@ test('Only the saved developer identity can enter a separate test world',t=>{
  room.act('dev','upgrade',{key:'epic'});
  room.act('dev','buyCases',{key:'gold',count:3});
  const item=act('other','market',{view:'stock'}).result.rows[0];
- const {lot}=act('other','list',{piece:item.piece,price:1500}).result;
- assert.throws(()=>room.act('dev','buy',{lot,price:1500}));
+ const {lot}=act('other','list',{piece:item.piece,price:1500,currency:'koins'}).result;
+ assert.throws(()=>room.act('dev','buy',{lot,price:1500,currency:'koins'}));
  assert.equal(room.act('dev','market',{view:'all'}).result.rows.length,0);
  assert.equal(act('dev','market',{view:'all'}).result.rows.length,1);
  restart();room.restart();
@@ -116,7 +119,7 @@ test('Only the saved developer identity can enter a separate test world',t=>{
  assert.equal(act('dev').state.unlimited,false);
 });
 
-test('370 resets only developer progress once and retires listed pieces',t=>{
+test('Historical 370 reset marker is restored without resetting existing player data',t=>{
  const {db,seed,restart,act}=fixture(t);
  const id='GR-7A65C97213AD45D4';
  const s=defaults();
@@ -127,27 +130,23 @@ test('370 resets only developer progress once and retires listed pieces',t=>{
  INSERT INTO pieces VALUES(1,'legendary',1,'${id}','chest',0),(2,'legendary',2,'B','chest',0);
  INSERT INTO lots VALUES(1,1,'${id}',100,0),(2,2,'B',200,0);
  INSERT INTO bids VALUES(1,1,'B',50),(2,2,'${id}',100);
- INSERT INTO stars VALUES('B',1),('${id}',2);
- INSERT INTO sales VALUES(1,2,'legendary',2,'${id}','B',200,40,0)`);
+ INSERT INTO stars VALUES('B',1),('${id}',2);`);
  restart();
- const data=act(id),fresh=data.state;
- assert.equal(fresh.resetVersion,370);
- assert.equal(JSON.parse(db.prepare("SELECT state FROM reset370_backup").get().state).xp,500);
- assert.equal(data.playerId,id);assert.equal(db.prepare("SELECT MAX(serial) n FROM pieces WHERE skin='legendary'").get().n,2);
- assert.ok(fresh.canTest&&!fresh.unlimited);
- for(const [k,v] of Object.entries(defaults()))if(k!=='lastSave')assert.deepEqual(fresh[k],v);
- for(const k of ['clothes','nickname','skinChests','royalChests'])assert.equal(fresh[k],undefined);
+ const data=act(id),kept=data.state;
+ assert.equal(data.playerId,id);assert.equal(kept.resetVersion,490);
+ assert.ok(kept.canTest&&!kept.unlimited);
+ assert.deepEqual([kept.xp,kept.coins,kept.hearts,kept.gems,kept.levels.epic,kept.inventory.gold],[500,12,2,5,8,4]);
  assert.equal(act('B').state.xp,500);
- assert.equal(act('B','market',{view:'mine'}).result.rows.length,1);
- assert.equal(act('B','market',{view:'history'}).result.rows.length,1);
- assert.equal(act(id,'market',{view:'history'}).result.rows.length,0);
- for(const table of ['bids','stars'])assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
- assert.throws(()=>act(id,'upgrade',{key:'epic'}));restart();
- assert.equal(act(id).state.levels.epic,0);
+ assert.equal(db.prepare("SELECT MAX(serial) n FROM pieces WHERE skin='legendary'").get().n,2);
+ assert.equal(db.prepare('SELECT count(*) n FROM lots').get().n,2);
+ assert.equal(db.prepare('SELECT count(*) n FROM bids').get().n,2);
+ assert.equal(db.prepare('SELECT count(*) n FROM stars').get().n,2);
+ assert.equal(db.prepare('SELECT version FROM changes28 WHERE version=370').get().version,370);
+ restart();assert.equal(act(id).state.levels.epic,8);
 });
 test('upgrade prices plateau at individual caps',()=>{
  const s=defaults();
- for(const [key,cap] of Object.entries({epic:450,auto:450,tap:1000000,rhythm:450,magnet:600,duo:120})){
+ for(const [key,cap] of Object.entries({epic:315,auto:315,tap:700000,rhythm:315,magnet:420,duo:84})){
   s.levels[key]=key==='magnet'?9:50000;
   assert.equal(upgradePrice(s,key),cap);
  }
@@ -164,15 +163,15 @@ test('cabin purchases validate cost, persist across restarts and do not change p
  const id=randomUUID();
  for(let i=0;i<2;i++)assert.equal(change('mint','buy',220,id).coins,370);
  assert.throws(()=>change('mint','buy',220));
- change('sparks','buy',360);
+ assert.throws(()=>change('sparks','buy',360));change('books','buy',90);
  restart();
  const s=act('home').state;
- assert.deepEqual([s.coins,s.cents,s.shellColor,s.decorOn.sparks],[10,34,'mint',true]);
+ assert.deepEqual([s.coins,s.cents,s.shellColor,s.decorOn.books],[280,34,'mint',true]);
  assert.deepEqual(s.levels,defaults().levels);
  assert.equal(change('lilac','equip').shellColor,'lilac');
- assert.equal(change('mint','equip').coins,10);
- assert.equal(change('sparks','remove').decorOn.sparks,false);
- assert.equal(change('sparks','equip').coins,10);
+ assert.equal(change('mint','equip').coins,280);
+ assert.equal(change('books','remove').decorOn.books,false);
+ assert.equal(change('books','equip').coins,280);
  assert.equal(act('other').state.decorOwned,undefined);
 });
 
@@ -224,7 +223,7 @@ test('room ownership, positioning, frame removal on sale and save across restart
  assert.deepEqual(show('frame','epic').frame,['epic']);
  show('ornaments','epic');show('ornaments','copper');
  const move=(key,x,y)=>act('room','moveFurniture',{key,x,y});
- move('tree',160,162);move('art:epic',32,90);move('coinRug',120,232);
+ move('tree',160,162);move('art:epic',32,66);move('coinRug',120,232);
  assert.throws(()=>move('art:epic',32,185));
  assert.throws(()=>move('books',120,170));
  assert.throws(()=>move('tree',0,0));
@@ -234,7 +233,7 @@ test('room ownership, positioning, frame removal on sale and save across restart
  assert.deepEqual(room.placement.tree,{x:160,y:162});
  assert.deepEqual(room.ornaments,['epic','copper']);
  assert.equal(room.coins,200);
- assert.throws(()=>move('art:epic',128,85));
+ assert.throws(()=>move('art:epic',128,66));
  assert.equal(act('room','exchange',{key:'epic',price:50}).result.gems,50);
  assert.deepEqual(act('room').state.frame,[]);
  assert.deepEqual(act('room').state.ornaments,['copper']);
@@ -264,14 +263,16 @@ test('3.4 market migration, exchange prices, retry and ownership',t=>{
  assert.equal(act('a').state.activeSkin,'silver');
  assert.equal(act('a').state.gems,125);
 });
-test('3.5 exact tenth prices, caps and debit for all three tracks',t=>{
+test('4.9.15 discounted prices, decimal precision, caps and exact debit',t=>{
  const {seed,act}=fixture(t);
  for(const key of ['auto','epic','rhythm']){
-  const s=defaults();const [base,step]=({auto:[320,6],epic:[50,7],rhythm:[15,2]})[key];s.gems=(3*base+3*step)/10;seed(key,s);
+  const s=defaults(),[base,step]=({auto:[320,6],epic:[50,7],rhythm:[15,2]})[key];
+  const price=n=>Math.max(1,Math.round(Math.min(4500,base+step*n)*.7));
+  let remaining=[0,1,2].reduce((sum,n)=>sum+price(n),0);s.gems=remaining/10;seed(key,s);
   for(const level of [0,1,2,250,499,999,9999]){
-   s.levels[key]=level;assert.equal(upgradePrice(s,key),Math.min(450,(base+step*level)/10));
+   s.levels[key]=level;assert.equal(upgradePrice(s,key),price(level)/10);
   }
-  for(const expected of [(2*base+3*step)/10,(base+2*step)/10,0])assert.equal(act(key,'upgrade35',{key}).state.gems,expected);
+  for(const n of [0,1,2]){remaining-=price(n);assert.equal(act(key,'upgrade35',{key}).state.gems,remaining/10);}
   assert.throws(()=>act(key,'upgrade35',{key}));
  }
 });
@@ -362,7 +363,7 @@ test('4.2 level boundaries, permanent fist levels survive taps',t=>{
  const s=defaults();s.levels.tap=2;s.gems=15;seed('work',s);
  const req={key:'tap',requestId:randomUUID()};
  assert.equal(act('work','upgrade',req).state.levels.tap,3);
- restart();assert.equal(act('work','upgrade',req).state.gems,13.6);
+ restart();assert.equal(act('work','upgrade',req).state.gems,14);
  assert.equal(act('work','upgrade',{key:'tap'}).state.levels.tap,4);
  assert.equal(act('work','tap',{gaps:[200,5,200]}).state.levels.tap,4);
 });
@@ -393,9 +394,9 @@ test('4.2 shelf slots are scoped to the host and survive a move',t=>{
 
 test('4.3 hunger only discounts elapsed hungry seconds and food restores full tap income',t=>{
  const {seed,act}=fixture(t);
- const s={...defaults(),coins:296,lastSave:90000,meal42:95000-360000,fed42:1};
+ const s={...defaults(),coins:299,lastSave:90000,meal42:95000-360000,fed42:1};
  s.levels.auto=5;seed('hungry',s);
- assert.equal(act('hungry').state.cents,86);
+ assert.equal(act('hungry').state.cents,26);
  assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,4);
  assert.equal(act('hungry','feed42',{key:'apple',price:300}).state.coins,0);
  assert.equal(act('hungry','tap',{gaps:[200]}).result.coins,5);
@@ -475,7 +476,7 @@ test('Existing unused codes retain 500 emeralds after migration',async t=>{
 test('4.9 price progression, permanent fist bonus and meal efficiency',async()=>{
  const {bonus42,food42}=await import('./rules.js');
  const s=defaults();
- for(const [n,cost,bonus] of [[0,1,0],[1,1.2,1],[10,3,10],[11,3.2,11],[100,26,100]]){
+ for(const [n,cost,bonus] of [[0,.7,0],[1,.8,1],[10,2.1,10],[11,2.2,11],[100,18.2,100]]){
    s.levels.tap=n;
    assert.equal(upgradePrice(s,'tap'),cost);
    assert.equal(bonus42(s),bonus);
@@ -484,14 +485,14 @@ test('4.9 price progression, permanent fist bonus and meal efficiency',async()=>
  assert.ok(prices[0]>prices[1]&&prices[1]>prices[2]);
 });
 
-test('4.9 resets every player and market once, preserving IDs, support, promo usage and recovery data',t=>{
+test('4.9.15 preserves every player, archived market orders, support and promo usage',t=>{
  const {db,seed,restart,act}=fixture(t);
  const dev='GR-7A65C97213AD45D4';
- const s={...defaults(),nickname:'Tester',coins:599,hearts:54,gems:6,clothes:{hat:true},skinChests:4,xp:700,decorOn:{tree:true}};
+ const s={...defaults(),nickname:'Tester',coins:599,hearts:54,gems:6,clothes:{hat:true},skinChests:4,xp:700,decorOn:{tree:true},marketVersion:1};
  s.levels.epic=2;s.inventory.wood=8;
  for(const id of [dev,'B'])seed(id,s);
- for(const {name} of db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'season49_%'").all())db.exec('DROP TABLE '+name);
- db.exec(`DELETE FROM changes28 WHERE version=490;
+ for(const table of ['lots','bids','stars','sales'])db.exec('DROP TABLE '+table+'4915_gold_backup');
+ db.exec(`DELETE FROM changes28 WHERE version IN (490,4915);
  INSERT INTO pieces VALUES(1,'legendary',1,'B','chest',0);
  INSERT INTO lots VALUES(1,1,'B',900,0);
  INSERT INTO promo46 VALUES('used',0,'B',10,500);
@@ -499,21 +500,17 @@ test('4.9 resets every player and market once, preserving IDs, support, promo us
  restart();
  for(const id of [dev,'B']){
    const data=act(id);
-   assert.equal(data.playerId,id);
-   assert.equal(data.state.canTest,id===dev);
-   assert.equal(data.state.nickname,'Tester');
-   assert.equal(data.state.resetVersion,490);
-   for(const [k,v] of Object.entries(defaults()))if(k!=='lastSave')assert.deepEqual(data.state[k],v);
-   assert.ok(!data.state.skinChests&&!data.state.decorOn&&!data.state.clothes);
-   assert.deepEqual(data.mythicIssued,{eye:0,royal:0});
+   assert.equal(data.playerId,id);assert.equal(data.state.canTest,id===dev);
+   assert.equal(data.state.nickname,'Tester');assert.equal(data.state.resetVersion,490);
+   assert.deepEqual([data.state.coins,data.state.hearts,data.state.gems,data.state.xp,data.state.levels.epic,data.state.inventory.wood,data.state.skinChests],[599,54,6,700,2,8,4]);
+   assert.ok(data.state.decorOn.tree);assert.deepEqual(data.state.clothes,{hat:true});
  }
  assert.equal(db.prepare('SELECT count(*) n FROM lots').get().n,0);
- assert.equal(db.prepare('SELECT count(*) n FROM season49_lots').get().n,1);
- assert.equal(JSON.parse(db.prepare('SELECT state FROM season49_players').get().state).coins,599);
+ assert.equal(db.prepare('SELECT count(*) n FROM lots4915_gold_backup').get().n,1);
+ assert.equal(db.prepare('SELECT serial FROM pieces').get().serial,1);
  assert.equal(db.prepare('SELECT claimed_by FROM promo46').get().claimed_by,'B');
  assert.equal(db.prepare('SELECT body FROM support47').get().body,'hello');
- act('B','tap',{gaps:[100]});restart();
- assert.equal(act('B').state.clicks,1);
+ act('B','tap',{gaps:[100]});restart();assert.equal(act('B').state.clicks,1);
 });
 test('4.9 ruby exchange expected values stay within 3% across chest types',async()=>{
  const {tiers,exchange,royalWeights}=await import('./rules.js');
@@ -713,6 +710,7 @@ test('Edge placement survives reopening and can be moved back',async t=>{
  const {floor40,unproject40}=await import('./loft40.js');
  for(const key of [...Object.keys(furnishings).filter(k=>roomBounds(k)),'view39','art:epic','coinRug']){
   const b=roomBounds(key),wall=key==='view39'||key==='art:epic';
+  if(b.fixed){assert.deepEqual(unproject40(key,b,-100,356),{x:b.x,y:b.y});continue;}
   for(const x of [-100,356]){
    const pos=unproject40(key,b,x,wall?-100:356);
    const edge=floor40(key,b,pos.x,pos.y);
@@ -767,3 +765,4 @@ test('Wall doors can be bought at the edge, replaced and moved. Window stays ind
  assert.equal(s.placement.sageDoor.x,219);
  assert.ok(s.decorOn.sageDoor&&s.decorOn.ivoryPane&&!s.decorOn.moonDoor&&!s.decorOn.clearPane);
 });
+

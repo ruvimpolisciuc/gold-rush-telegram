@@ -54,7 +54,7 @@ function originalUpgradePrice(state, key) {
   if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
 }
-function upgradePrice(state,key){const p=originalUpgradePrice(state,key)*.7;return key==='duo'?Math.ceil(p):Math.max(.1,Math.round(p*10)/10);}
+function upgradePrice(state,key){const tenths=Math.round(originalUpgradePrice(state,key)*10);return key==='duo'?Math.ceil(tenths*7/100):Math.max(.1,Math.round(tenths*7/10)/10);}
 const comboWindow = state => 420 + 280 * Math.min(1000,state.levels.rhythm) / (Math.min(1000,state.levels.rhythm) + 8);
 const comboMultiplier = combo => combo >= 60 ? 2 : combo >= 20 ? 1.5 : 1;
 // Alternate rounding within a streak so balances stay integral across batches.
@@ -211,6 +211,7 @@ const furnitureBoxes={
  rug:[128,232,156,63],art:[32,85,46,54]
 };
 export function roomBounds(key){
+ if(furnishings[key]?.group==='ceiling4915')return {fixed:true,x:128,y:34,w:66,h:42,left:128,right:128,top:34,bottom:34};
  if(furnishings[key]?.group==='door')return {door:true,x:206,y:153,w:50,h:100,left:18,right:238,top:153,bottom:153};
  if(key==='view39')return {x:128,y:128,w:128,h:120,left:66,right:190,top:123,bottom:137};
  const group=key.startsWith('art:')?'art':key==='coinRug'?'rug':furnishings[key]?.group||key;

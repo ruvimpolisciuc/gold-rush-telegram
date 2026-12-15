@@ -117,7 +117,7 @@ export default {
       }
       let input;
       try { input = JSON.parse(text); } catch { throw new ApiError(400,'Некорректный запрос.'); }
-      requireThat(input?.economy===29 && input?.client===498,'Игра обновлена. Закрой и заново открой Gold Rush.',409);
+      requireThat(input?.economy===29 && input?.client===4915,'Игра обновлена. Закрой и заново открой Gold Rush.',409);
       if(input?.economy===29)delete input.economy;
       delete input.client;
       const response = await env.GAME_LEDGER.getByName('gold-rush-ledger-v1').fetch('https://ledger.internal/action', {
