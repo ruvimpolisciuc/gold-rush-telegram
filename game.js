@@ -784,7 +784,7 @@ function receipt(button,n){
 function buyUpgrade(key) {
   const missing=upgradePrice(state,key)-(key==='duo'?heartPreview.hearts:state.gems);
   if(!state.unlimited&&missing>0)return toast('Недостаточно '+(key==='duo'?'коинов':'рубинов')+'. Не хватает '+format(missing));
-  runAction('upgrade', { key }); }
+  return runAction('upgrade', { key }); }
 function buyCases(key) {
   const missing=Math.max(1,quantity($('buy-count-'+key)))*cases[key].cost*100-projectedBalance();
   if(!state.unlimited&&missing>0)return toast('Недостаточно золота. Не хватает '+money26(missing));
@@ -812,7 +812,7 @@ async function chestAction(type) {
   if(type.startsWith('buy')&&!state.unlimited&&heartPreview.hearts<Math.max(1,count)*chestPrice)
     return toast('Недостаточно коинов. Не хватает '+format(Math.max(1,count)*chestPrice-heartPreview.hearts));
   const action=type.startsWith('open')?'open':type;
-  if (!signedIn || chestBusy.has(action)) return;
+  if (!signedIn || chestBusy.has(action) || (action==='open' && $('modal').open)) return;
   chestBusy.add(action);
   render();
   try {
@@ -969,7 +969,13 @@ function setup() {
     </span><div class="upgrade-copy"><h3>${entry.name}</h3><p>${entry.desc}</p></div><button id="buy-${key}"></button>`;
     if(key==='auto')item.querySelector('.upgrade-art').innerHTML='<i class="botIcon"></i>';
     $('upgrades').appendChild(item);
-    $('buy-' + key).addEventListener('click', () => buyUpgrade(key));
+    const upgradeButton=$('buy-'+key);let held=false,repeat=false,holdTimer,token=0;
+    const stop=()=>{held=false;clearTimeout(holdTimer);token++;};
+    upgradeButton.style.touchAction='none';
+    upgradeButton.addEventListener('pointerdown',e=>{if(e.button!==0||upgradeButton.disabled)return;stop();held=true;repeat=false;const current=token;upgradeButton.setPointerCapture(e.pointerId);holdTimer=setTimeout(async()=>{repeat=true;while(held&&token===current&&signedIn&&!upgradeButton.disabled){if(!state.unlimited&&upgradePrice(state,key)>(key==='duo'?heartPreview.hearts:state.gems))break;const before=state.levels[key];await buyUpgrade(key);if(state.levels[key]===before)break;await new Promise(resolve=>setTimeout(resolve,120));}},450);});
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])upgradeButton.addEventListener(event,stop);
+    window.addEventListener('blur',stop);
+    upgradeButton.addEventListener('click',()=>{if(!repeat)buyUpgrade(key);repeat=false;});
   }
   for (const [key, entry] of Object.entries(cases)) {
     const title = `<img class="case-art" src="assets/${entry.image}" alt="" width="512" height="512"><h3>${entry.name.toUpperCase()}</h3><p>${format(entry.min)}–${format(entry.max)} ${rubyIcon} за сундук</p>${bonus497(entry)}`;
@@ -1313,7 +1319,7 @@ function scheduleTaps(delay = 60000) {
 
 function runAction(type, details) {
   if (!signedIn) return;
-  enqueue(async () => {
+  return enqueue(async () => {
     await flushTaps();
     if (!signedIn) return;
     const command=type==='exchange'?'exchange35':type==='upgrade'&&upgrades[details.key].stepTenths?'upgrade35':type;
