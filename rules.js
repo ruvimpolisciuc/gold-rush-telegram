@@ -240,6 +240,15 @@ export function exchange(key){
 }
 export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;
 export const frameX=x=>Math.max(18,Math.min(238,x));
+export function nearestFrame4916(x,center,others=[],fallback=32){
+ let best=fallback,dist=Infinity;
+ for(let n=18;n<=238;n++){
+   if(Math.abs(n-center)<55||others.some(p=>Math.abs(n-p)<25))continue;
+   const d=Math.abs(x-n);
+   if(d<dist){dist=d;best=n}
+ }
+ return best;
+}
 
 // Three coordinated fabric and wood finishes for each studio piece.
 const collections40=[

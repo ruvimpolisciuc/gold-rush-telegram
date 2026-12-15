@@ -1,13 +1,13 @@
 'use strict';
-import {plan41,paint41,model41} from './home41.js?v=4915-release1';
-import {room40,floor40,unproject40} from './loft40.js?v=4915-release2';
+import {plan41,paint41,model41,furnitureReady4916} from './home41.js?v=4916-release1';
+import {room40,floor40,unproject40} from './loft40.js?v=4916-release1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4915-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4915-release2';
-import {createGameApi} from './online.js?v=4915-release2';
+import {art,clothesMarkup} from "./outfit.js?v=4916-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4916-release1';
+import {createGameApi} from './online.js?v=4916-release1';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -261,6 +261,19 @@ function drawSkins(){
 }
 // Cards are recreated on selection, so track the skin key across clicks.
 let lastSkinTap=null;
+// A click pair follows the stable key, even if the card is re-rendered.
+function double4916(previous,key){
+ const now=performance.now(),double=previous?.key===key&&now-previous.at<=400;
+ return {double,next:double?null:{key,at:now}};
+}
+function cardDouble4916(card,button){
+ let last=null,blockedUntil=0;
+ card.addEventListener('click',e=>{
+   if(e.target.closest('button,input,select,label,a')){last=null;return}
+   const hit=double4916(last,'card');last=hit.next;
+   if(hit.double&&!button.disabled&&performance.now()>=blockedUntil){blockedUntil=performance.now()+650;button.click()}
+ });
+}
 function initCollection(){
   $('skins').addEventListener('click',e=>{
     if(!e.target.closest('#grid25 [data-id]'))lastSkinTap=null;
@@ -316,15 +329,18 @@ function initCollection(){
     const b=e.target.closest('[data-id]');if(!b)return;
     const key=b.dataset.id, now=performance.now();
     const eligible=!!state.ownedSkins[key] && state.activeSkin!==key;
+    const skin=skins[key],purchase=!state.ownedSkins[key]&&!!skin&&(skin.personal||(!skin.tier&&!skin.event&&skin.cost));
     const wear=eligible && lastSkinTap?.key===key && now-lastSkinTap.at<=400;
-    lastSkinTap=eligible&&!wear?{key,at:now}:null;
+    const buy=purchase && lastSkinTap?.key===key && now-lastSkinTap.at<=400;
+    lastSkinTap=(eligible||purchase)&&!wear&&!buy?{key,at:now}:null;
     focusSkin=key;
     drawSkins();
     if(wear)runAction('skin',{key,equipOnly:true});
+    else if(buy)$('skinActions').querySelector('[data-use]')?.click();
   };
   $('skinActions').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
-    if(b.hasAttribute('data-sell-duplicates')){if(confirm('Продать все свободные дубликаты за рубины, оставив по одной копии каждого скина?'))runAction('sellDuplicates4915',{});return;}
+    if(b.hasAttribute('data-sell-duplicates')){if(confirm('Продать все свободные дубликаты за рубины? По одной копии каждого скина останется. Среди дубликатов сохранятся легендарные и мифические — они не продаются этой кнопкой.'))runAction('sellDuplicates4915',{});return;}
     if(b.hasAttribute('data-exchange')){
       const key=focusSkin,price=exchange(key),box=$('sell34');
       const owned=1+extras(key),range=$('sellRange35');
@@ -970,14 +986,17 @@ function visit4915(p){
  }
  $('visit4915').showModal();
 }
-async function rank4915(id){
+let rankPage4916=0;
+async function rank4915(id,loadMore=false){
  const rows=$('rankRows4915'),profile=$('rankProfile4915'),status=$('rankStatus4915'),ticket=++rankTicket4915;
  if(!signedIn)return;
+ if(!loadMore)rankPage4916=0;
+ $('rankMore4916').hidden=true;
  status.textContent='Загрузка…';
- if(state.testMode){status.textContent='Рейтинг доступен только в личном профиле.';return}
+ if(state.testMode){rows.replaceChildren();profile.hidden=true;status.textContent='Рейтинг доступен только в личном профиле.';return}
  try{
-   const sort=$('rankSort4915').value;
-   const data=await enqueue(async()=>{await flushTaps();return api(id?{type:'profile4915',id}:{type:'leaders4915',sort})});
+   const sort=$('rankSort4915').dataset.value;
+   const data=await enqueue(async()=>{await flushTaps();return api(id?{type:'profile4915',id}:{type:'leaders4915',sort,page:loadMore?rankPage4916+1:0})});
    if(ticket!==rankTicket4915||page!=='leaders4915')return;
    status.textContent='';
    if(id){
@@ -991,13 +1010,15 @@ async function rank4915(id){
      for(const k of p.skins){if(!Object.hasOwn(skins,k))continue;const item=document.createElement('div');item.innerHTML=skinImg(k);const label=document.createElement('p');label.textContent=skins[k].name;item.append(label);collection.append(item)}
      profile.append(collection);return;
    }
-   profile.hidden=true;rows.hidden=false;rows.replaceChildren();
+   profile.hidden=true;rows.hidden=false;if(!loadMore)rows.replaceChildren();
+   const pagination=data.rankPage||{page:0,offset:0,total:data.result.length,more:false};rankPage4916=pagination.page;
    data.result.forEach((p,i)=>{
      const button=document.createElement('button');button.className='rankRow4915';
      button.innerHTML='<b></b>'+skinImg(Object.hasOwn(skins,p.skin)?p.skin:'luck')+'<span></span><strong></strong>';
-     button.querySelector('b').textContent=i+1;button.querySelector('span').textContent=p.name+' · ур. '+p.level;button.querySelector('strong').textContent=format(p[sort]);button.onclick=()=>rank4915(p.id);rows.append(button)
+     button.querySelector('b').textContent=pagination.offset+i+1;button.querySelector('span').textContent=p.name+' · ур. '+p.level;button.querySelector('strong').textContent=format(p[sort]);button.onclick=()=>rank4915(p.id);rows.append(button)
    });
-   if(!data.result.length)status.textContent='Пока нет игроков.';
+   $('rankMore4916').hidden=!pagination.more;
+   status.textContent=pagination.total?'Игроков: '+format(pagination.total)+' · показано '+format(rows.children.length):'Пока нет игроков.';
  }catch(e){if(ticket===rankTicket4915)status.textContent=e.message}
 }
 function moderationSetup4915(){
@@ -1024,7 +1045,8 @@ function moderationSetup4915(){
  $('rankPublic4915').onchange=async()=>{await runAction('public4915',{on:$('rankPublic4915').checked});$('rankPublic4915').checked=!!state.public4915;rank4915()};
 }
 function setup() {
- $('rankSort4915').onchange=()=>rank4915();
+ $('rankSort4915').onclick=e=>{const b=e.target.closest('[data-sort]');if(!b)return;const menu=$('rankSort4915');menu.dataset.value=b.dataset.sort;for(const x of menu.children)x.setAttribute('aria-pressed',String(x===b));rank4915()};
+ $('rankMore4916').onclick=()=>rank4915(undefined,true);
  moderationSetup4915();
   setup42();
   const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411');
@@ -1067,6 +1089,7 @@ function setup() {
   $("walker").addEventListener("animationend",e=>{if(e.animationName==="jump25"||e.animationName==="jump26")delete companion.dataset.party});
   initDress();
   setupCabin();
+  furnitureReady4916.then(loaded=>{if(loaded){$('pieces33').dataset.stamp='';renderCabin()}});
   initMarket();
   initCollection();
   initName();
@@ -1080,7 +1103,7 @@ function setup() {
     </span><div class="upgrade-copy"><h3>${entry.name}</h3><p>${entry.desc}</p></div><button id="buy-${key}"></button>`;
     if(key==='auto')item.querySelector('.upgrade-art').innerHTML='<i class="botIcon"></i>';
     $('upgrades').appendChild(item);
-    const upgradeButton=$('buy-'+key);let held=false,repeat=false,holdTimer,token=0;
+    const upgradeButton=$('buy-'+key);cardDouble4916(item,upgradeButton);let held=false,repeat=false,holdTimer,token=0;
     const stop=()=>{held=false;clearTimeout(holdTimer);token++;};
     upgradeButton.style.touchAction='none';
     upgradeButton.addEventListener('pointerdown',e=>{if(e.button!==0||upgradeButton.disabled)return;stop();held=true;repeat=false;const current=token;upgradeButton.setPointerCapture(e.pointerId);holdTimer=setTimeout(async()=>{repeat=true;let batch=1;while(held&&token===current&&signedIn&&!upgradeButton.disabled){if(!state.unlimited&&upgradePrice(state,key)>(key==='duo'?heartPreview.hearts:state.gems))break;const before=state.levels[key];await buyUpgrade(key,batch);batch=Math.min(25,batch+1);if(state.levels[key]===before)break;await new Promise(resolve=>setTimeout(resolve,120));}},450);});
@@ -1100,6 +1123,7 @@ function setup() {
     $('buy-count-' + key).addEventListener('input', render);
     $('open-count-' + key).addEventListener('input', render);
     $('case-buy-' + key).addEventListener('click', () => buyCases(key));
+    cardDouble4916($('case-buy-'+key).closest('.case'),$('case-buy-'+key));
     $('case-open-' + key).addEventListener('click', () => openCases({ [key]: quantity($('open-count-' + key)) }));
   }
   window.addEventListener('resize',()=>{layoutDirty=true});
@@ -1114,6 +1138,7 @@ function setup() {
       button.insertAdjacentHTML('beforebegin',range32(mode,suffix,name));
       $(mode+'-count-'+suffix).addEventListener('input',render);
       button.onclick=()=>chestAction(mode+kind+'Chest');
+      if(mode==='buy')cardDouble4916(button.closest('.special')||button.parentElement,button);
     }
   }
   $('workInfo497').onclick=()=>about497(state.activeSkin);
@@ -1527,7 +1552,7 @@ function drawDress(){
  const btn=$('dressBuy');
  btn.disabled=busyDress||!i;
  btn.innerHTML=busyDress?'Сохраняю…':!i?'Нажми на вещь для примерки':equipped?'Снять':have?'Надеть':(dressConfirm?'Подтвердить · ':'Купить · ')+costDress(i);
- $('dressCancel').hidden=!dressConfirm;
+ $('dressCancel').hidden=!i;
  $('dressMine').textContent=onlyMine?'Все вещи':'Мои вещи';
  $('dressGrid').innerHTML=closet.filter(j=>![1,2].includes(j.slot)&&(dressSlot===-1||j.slot===dressSlot)&&(!onlyMine||state.clothes?.[j.key])).sort((a,b)=>Number(b.currency==='hearts')-Number(a.currency==='hearts')||Number(!!b.isNew)-Number(!!a.isNew)||b.price-a.price||closet.indexOf(b)-closet.indexOf(a)).map(j=>
  '<button class="'+(j.mythic?'myth4915':j.legendary?'legend32':'')+'" data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(state.outfit?.[j.slot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
@@ -1550,11 +1575,14 @@ function initDress(){
  };
  $('dressSlot').onchange=e=>{dressSlot=Number(e.target.value);reset()};
  $('dressMine').onclick=()=>{onlyMine=!onlyMine;reset()};
+ let dressTap4916=null;
  $('dressGrid').onclick=e=>{
   const b=e.target.closest('[data-gear]');if(!b||busyDress)return;
+  const hit=double4916(dressTap4916,b.dataset.gear);dressTap4916=hit.next;
   dressKey=b.dataset.gear;dressConfirm=false;$('dressNote').textContent='Примерка · бонусов к добыче нет';drawDress();
+  if(hit.double&&state.outfit?.[itemDress()?.slot]!==dressKey){dressConfirm=true;$('dressBuy').click()}
  };
- $('dressCancel').onclick=()=>{dressConfirm=false;$('dressNote').textContent='Покупка отменена';drawDress()};
+ $('dressCancel').onclick=()=>{dressKey='';dressConfirm=false;dressTap4916=null;$('dressNote').textContent='Покупка отменена';drawDress()};
  $('dressBuy').onclick=async()=>{
    if(busyDress||!signedIn)return;
    const i=itemDress();if(!i)return;
@@ -1758,7 +1786,17 @@ function initMarket(){
   $('filter26').onsubmit=e=>{e.preventDefault();switch26(view26)};
   $('reset26').onclick=()=>{reset26();switch26(view26)};
   $('refresh26').onclick=()=>{if(Date.now()-last26>=10000)refresh26()};
-  $('lots26').onclick=e=>{const b=e.target.closest('[data-do]');if(b){const r=rows26[b.dataset.n];if(r)b.dataset.do==="details"?details27(r):choose26(b.dataset.do,r)}};
+  let marketTap4916=null,marketTimer4916;
+  $('lots26').onclick=e=>{
+    const b=e.target.closest('[data-do]');if(!b)return;
+    const r=rows26[b.dataset.n];if(!r)return;
+    clearTimeout(marketTimer4916);
+    if(b.dataset.do!=='details'){marketTap4916=null;choose26(b.dataset.do,r);return}
+    if(!['all','favorites'].includes(view26)||r.seller===currentPlayerId||!r.lot){marketTap4916=null;details27(r);return}
+    const hit=double4916(marketTap4916,r.lot);marketTap4916=hit.next;
+    if(hit.double){choose26('buy',r);return}
+    marketTimer4916=setTimeout(()=>{marketTap4916=null;if(page==='market'&&rows26.includes(r))details27(r)},400);
+  };
   $('amount26').oninput=previewDeal;
   $('abort26').onclick=()=>$('deal26').close();
   $('approve26').onclick=commit26;
@@ -1879,17 +1917,17 @@ function proposal493(key){
  const d=preview493(key);
  if(!d)return {};
  const {x,y,host,shelf}=d.pos||{};
- return {mode:'buyPlaced',anchors:d.anchors,turns:d.turns,place:d.pos?{x,y,host,shelf}:undefined};
+ return {mode:state.decorOwned?.[key]||!furnishings[key].cost?'equip':'buyPlaced',anchors:d.anchors,turns:d.turns,place:d.pos?{x,y,host,shelf}:undefined};
 }
 function showCatalog(kind){
-  catalog31=kind;confirm31='';
+  catalog31=kind;confirm31='';draft493=null;
   $('catalog31').hidden=!kind;
   for(const name of ['paint','decor'])$(name+'31').setAttribute('aria-expanded',String(name===kind));
   renderCabin();
 }
 function setupCabin(){
   $('layout41').onclick=()=>roomAction33({type:'save43',anchors:anchors42()});
-  $('roomGroup').onchange=()=>{confirm31='';$('catalog31').scrollTop=0;renderCabin()};
+  $('roomGroup').onchange=()=>{confirm31='';draft493=null;$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
   $('pieces33').addEventListener('touchmove',e=>{
     if(e.cancelable&&drag33)e.preventDefault();
@@ -1912,9 +1950,10 @@ function setupCabin(){
   $('clothes45').onclick=()=>wardrobe45(false);
   $('chat26').addEventListener('close',()=>{if(catalog31==='paint')wardrobe45(false)});
   $('choice38').onclick=e=>{
-    if(e.target.closest('[data-back]')){confirm31='';renderCabin();return}
+    if(e.target.closest('[data-back]')){confirm31='';draft493=null;renderCabin();return}
     if(e.target.closest('[data-buy]')&&confirm31)choose38(confirm31,true);
   };
+  let decorTap4916=null;
   $('catalog31').onclick=async e=>{
     const custom=e.target.closest('[data-room]');
     if(custom){
@@ -1922,14 +1961,15 @@ function setupCabin(){
       return roomAction33(room==='paper'?{type:'wallpaper',key}:{type:'displaySkin',slot:room,key});
     }
     const key=e.target.closest('[data-item]')?.dataset.item;
-    return choose38(key,false);
+    if(!key)return;const hit=double4916(decorTap4916,key);decorTap4916=hit.next;
+    return choose38(key,hit.double&&confirm31===key);
   };
   async function choose38(key,buy){
     if(!key||busy31||drag33)return;
     const item=furnishings[key];
     const owned=!item.cost||state.decorOwned?.[key];
     const mode=!owned?'buy':state.decorOn?.[key]?'remove':'equip';
-    if(!owned){
+    if(mode!=='remove'){
       const shortage=item.cost*100-projectedBalance();
       if(!buy||confirm31!==key){
         if(confirm31!==key)begin493(key);renderCabin();
@@ -1937,14 +1977,14 @@ function setupCabin(){
         $('room31').scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'});
         return;
       }
-      if(!state.unlimited&&shortage>0)return toast('Недостаточно золота. Не хватает '+money26(shortage));
+      if(!owned&&!state.unlimited&&shortage>0)return toast('Недостаточно золота. Не хватает '+money26(shortage));
     }
-    const proposal=buy&&!owned?proposal493(key):{};
+    const proposal=buy&&mode!=='remove'?proposal493(key):{};
     busy31=true;renderCabin();
     try{
       await enqueue(async()=>{
         await flushTaps();
-        if(signedIn){await send({type:'decorate',key,price:item.cost,mode,anchors:anchors42(),...proposal,requestId:crypto.randomUUID()});if(confirm31===key||!buy)confirm31='';if(!item.paint)dirty43=true}
+        if(signedIn){await send({type:'decorate',key,price:item.cost,mode,anchors:anchors42(),...proposal,requestId:crypto.randomUUID()});if(confirm31===key||!buy){confirm31='';draft493=null;}if(!item.paint)dirty43=true}
       });
     }catch(error){report(error)}
     finally{busy31=false;renderCabin()}
@@ -1974,7 +2014,7 @@ function renderCabin(){
   $('layout41').hidden=!dirty43||!!preview;
   $('layout41').disabled=busy31;
   $('choice38').hidden=!preview;
-  if(preview){$('choice38').innerHTML='<button data-back aria-label="Отмена">×</button><b>'+preview.name+'</b><button data-buy>Купить · '+format(preview.cost)+' ' + gold498() + '</button>';
+  if(preview){const owned=!preview.cost||state.decorOwned?.[confirm31];$('choice38').innerHTML='<b>'+preview.name+'</b><button data-back>Отмена</button><button data-buy>'+(owned?'Установить':'Купить · '+format(preview.cost)+' '+gold498())+'</button>';
       if(preview493(confirm31)){
         const noTurn=preview.group==='pet38'||preview.kind==='chandelier4915';
         const hint='Перетащи для примерки'+(noTurn?'':' · Коснись для поворота');
@@ -2314,7 +2354,10 @@ function dragSetup33(){
    if(d.key==='view39'&&(state.frame||[]).some(k=>Math.abs(position33('art:'+k).x-center)<clearance)){
      d.pos.x=b.x;
    }
-   if(d.key.startsWith('art:')&&Math.abs(d.pos.x-center)<clearance)d.pos.x=b.x;
+   if(d.key.startsWith('art:')){
+     const other=(state.frame||[]).filter(k=>'art:'+k!==d.key).map(k=>position33('art:'+k).x);
+     d.pos.x=nearestFrame4916(d.pos.x,center,other,b.x);
+   }
    place33(d.node,d.pos);
    if(surface42(d.key))for(const child of layer.children){
      const k=child.dataset.piece;
@@ -3046,6 +3089,8 @@ function setup42(){
  ['cabin','Нажми на коин или рубин в балансе. Выбери количество и подтверди обмен. За 1 коин ты получишь 3 рубина или 500 золота. Обратного обмена нет.','koin411'],
  ['leaders4915','В рейтинге можно посмотреть нажатия и доход игроков, их коллекции, а также сходить в гости к другому IIWII. Имя можно сделать публичным по желанию.','rankSort4915'],
  ['cabin','В доме можно купить несколько копий одной вещи, выбрать люстру и повесить до четырёх картин. В гардеробе появились мифические вещи.','decor31'],
+ ['cabin','Для мебели нажми один раз для примерки, дважды для покупки или установки. Кнопка «Отмена» возвращает прежнюю комнату.','decor31'],
+ ['cases','Дважды коснись карточки покупки или используй кнопку. На маркете подтверждай цену.','chestNav'],
  ['shop','Удерживай кнопку улучшения для ускоренной покупки. Все улучшения на 30% дешевле прежних цен.','upgrades'],
  ['cases','За одну операцию можно купить или открыть не больше ста сундуков.','chestNav'],
  ['cabin','В настройках можно отправить жалобу на читера или ошибку.','settings42'],
@@ -3190,7 +3235,7 @@ function controls44(){
  const icons=['M2 3h12v11H2zM3 7h10M8 7v6','M3 9V4h10v5M1 8h3v3h8V8h3v5H1z','M1 5h14v3H1zM3 8v6M13 8v6','M8 10V4M8 8L3 4v4h5l5-6v5H9M5 11h6v3H5z','M8 1l2 5h5l-4 4 1 5-4-3-4 3 1-5-4-4h5z','M3 7V2l4 3h2l4-3v9l-3 3H6l-3-3zM6 8v2M10 8v2','M1 6l7-4 7 4-7 4zM1 10l7 4 7-4','M2 2h12v12H2zM8 2v12M2 8h12','M2 3h10v11H2zM5 3v11M9 3v11M13 2h2v9h-2','M2 4h12v8H2zM4 2v12M12 2v12','M2 2h12v12H2zM3 11l4-5 3 4 2-2 2 3','M8 1l4 6h-2l4 5H2l4-5H4zM8 12v3'];
  for(const [i,opt] of Array.from(menu.options).entries()){
   const b=document.createElement('button');b.dataset.group=opt.value;
-  b.innerHTML='<svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.4" fill="none" shape-rendering="crispEdges"><path d="'+icons[i]+'"/></svg>'+names[i];
+  b.innerHTML='<img width="22" height="22" src="assets/nav/room'+i+'-4916.webp" alt="">'+names[i];
   b.onclick=()=>{menu.value=opt.value;menu.onchange();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
   $('groups44').appendChild(b);
  }
