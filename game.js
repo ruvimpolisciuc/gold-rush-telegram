@@ -928,7 +928,7 @@ function chandelierMarkup4915(k){
 function addChandelier4915(layer,k){
  const light=document.createElement('div');light.className='chandelier4915';light.innerHTML=chandelierMarkup4915(k);layer.append(light);
 }
-let rankTicket4915=0;
+let rankTicket4915=0,rankOffset4915=0,rankMore4915=false,storageOpen4915=false;
 function visit4915(p){
  const home=$('visitRoom4915'),title=$('visitTitle4915');title.textContent='Дом '+p.name;home.replaceChildren();
  const h=p.home||{},d=h.decorOn||{},paper=wallpapers[h.wallpaper]||wallpapers.lilac;
@@ -970,14 +970,16 @@ function visit4915(p){
  }
  $('visit4915').showModal();
 }
-async function rank4915(id){
+async function rank4915(id,append=false){
+ if(!id&&!append){rankOffset4915=0;rankMore4915=false;}
+ const moreButton=$('rankMore4915');if(moreButton)moreButton.hidden=true;
  const rows=$('rankRows4915'),profile=$('rankProfile4915'),status=$('rankStatus4915'),ticket=++rankTicket4915;
  if(!signedIn)return;
  status.textContent='Загрузка…';
  if(state.testMode){status.textContent='Рейтинг доступен только в личном профиле.';return}
  try{
    const sort=$('rankSort4915').value;
-   const data=await enqueue(async()=>{await flushTaps();return api(id?{type:'profile4915',id}:{type:'leaders4915',sort})});
+   const data=await enqueue(async()=>{await flushTaps();return api(id?{type:'profile4915',id}:{type:'leaders4915',sort,offset:rankOffset4915})});
    if(ticket!==rankTicket4915||page!=='leaders4915')return;
    status.textContent='';
    if(id){
@@ -995,9 +997,10 @@ async function rank4915(id){
    data.result.forEach((p,i)=>{
      const button=document.createElement('button');button.className='rankRow4915';
      button.innerHTML='<b></b>'+skinImg(Object.hasOwn(skins,p.skin)?p.skin:'luck')+'<span></span><strong></strong>';
-     button.querySelector('b').textContent=i+1;button.querySelector('span').textContent=p.name+' · ур. '+p.level;button.querySelector('strong').textContent=format(p[sort]);button.onclick=()=>rank4915(p.id);rows.append(button)
+     button.querySelector('b').textContent=rankOffset4915+i+1;button.querySelector('span').textContent=p.name+' · ID '+p.id+' · ур. '+p.level;button.querySelector('strong').textContent=format(p[sort]);button.onclick=()=>rank4915(p.id);rows.append(button)
    });
-   if(!data.result.length)status.textContent='Пока нет игроков.';
+   rankOffset4915+=entries.length;rankMore4915=entries.length===100;if(moreButton)moreButton.hidden=!rankMore4915;
+    if(!entries.length&&!append)status.textContent='Пока нет игроков.';
  }catch(e){if(ticket===rankTicket4915)status.textContent=e.message}
 }
 function moderationSetup4915(){
@@ -1025,6 +1028,7 @@ function moderationSetup4915(){
 }
 function setup() {
  $('rankSort4915').onchange=()=>rank4915();
+ $('rankMore4915').onclick=()=>rank4915(null,true);
  moderationSetup4915();
   setup42();
   const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411');
@@ -1889,6 +1893,7 @@ function showCatalog(kind){
 }
 function setupCabin(){
   $('layout41').onclick=()=>roomAction33({type:'save43',anchors:anchors42()});
+  $('storage4915').onclick=()=>{storageOpen4915=!storageOpen4915;$('storage4915').setAttribute('aria-expanded',String(storageOpen4915));renderCabin()};
   $('roomGroup').onchange=()=>{confirm31='';$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
   $('pieces33').addEventListener('touchmove',e=>{
@@ -1916,6 +1921,7 @@ function setupCabin(){
     if(e.target.closest('[data-buy]')&&confirm31)choose38(confirm31,true);
   };
   $('catalog31').onclick=async e=>{
+    const stored=e.target.closest('[data-store4915]');if(stored){const key=stored.dataset.store4915;return roomAction33({type:'decorate',key,mode:'remove',price:0,anchors:anchors42()})}
     const custom=e.target.closest('[data-room]');
     if(custom){
       const {room,key}=custom.dataset;
@@ -1986,6 +1992,10 @@ function renderCabin(){
   $('catalog31').classList.toggle('palette32',catalog31==='paint');
   const tab=catalog31==='paint'?'paint':$('roomGroup').value;
   for(const button of $('groups44').children)button.setAttribute('aria-pressed',String(button.dataset.group===tab));
+  if(storageOpen4915&&catalog31==='decor'){
+   $('catalog31').innerHTML='<p>Установленные предметы · нажми «На склад», чтобы убрать предмет без потери покупки.</p>'+Object.entries(furnishings).filter(([k,v])=>state.decorOn?.[k]&&!v.paint).map(([k,v])=>'<button type="button" data-store4915="'+k+'">'+v.name+' <small>На склад</small></button>').join('')+'<p>Убранные предметы остаются купленными. Их можно снова установить в разделе мебели.</p>';
+   return;
+  }
   const prefix=customMenu33(tab);
   $('catalog31').innerHTML=prefix+Object.entries(furnishings).filter(([key,v])=>key!=='sparks'&&(!v.copyOf||state.decorOwned?.[key]||state.decorOwned?.[v.previousCopy])&&tab===(v.section|| (v.paint?'paint':['rug','floor','pet38','window'].includes(v.group)?v.group:['aurora','sparks'].includes(key)?'window':'decor'))).map(([key,v])=>{
     const owned=!v.cost||state.decorOwned?.[key], active=v.paint?(state.shellColor||'lilac')===key:state.decorOn?.[key];

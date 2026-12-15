@@ -1142,3 +1142,8 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #reports4915 article{border-bottom:1px solid #77558b;padding:8px 0;overflow-wrap:anywhere}
 #dressGrid .myth4915{border-color:#ff818e;background:radial-gradient(ellipse,#5d293c,#26152f);box-shadow:inset 0 0 8px #f6879444}
 @media(prefers-reduced-motion:reduce){.visitRobot4915{animation:none}}
+
+/* Leaderboard pagination and home storage */
+#rankMore4915,#storage4915{margin:10px 0;padding:10px 14px;border-radius:12px;cursor:pointer}
+#rankMore4915{width:100%}
+#catalog31 [data-store4915]{display:flex;justify-content:space-between;align-items:center;width:100%;gap:12px}
