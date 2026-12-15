@@ -340,7 +340,7 @@ function initCollection(){
   };
   $('skinActions').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
-    if(b.hasAttribute('data-sell-duplicates')){if(confirm('Продать все свободные дубликаты за рубины? По одной копии каждого скина останется. Среди дубликатов сохранятся легендарные и мифические — они не продаются этой кнопкой.'))runAction('sellDuplicates4915',{});return;}
+    if(b.hasAttribute('data-sell-duplicates')){if(confirm('Продать свободные дубликаты за рубины? По одному экземпляру каждого скина останется в коллекции. Легендарные и мифические дубликаты тоже останутся: эта кнопка их не продаёт.'))runAction('sellDuplicates4915',{});return;}
     if(b.hasAttribute('data-exchange')){
       const key=focusSkin,price=exchange(key),box=$('sell34');
       const owned=1+extras(key),range=$('sellRange35');
@@ -1906,6 +1906,7 @@ window.addEventListener('pagehide', saveBeforeExit);
 let roomStart=0,dirty43=false,roomFrame=-100,catalog31='',confirm31='',busy31=false;
 let roomCtx;
 let draft493=null;
+let selectedFurniture4917='',undoFurniture4917=null;
 function begin493(key){
  confirm31=key;
  draft493=roomBounds(key)&&furnishings[key]?.kind!=='chandelier4915'?{key,anchors:anchors42(),turns:0,pos:null}:null;
@@ -1927,6 +1928,9 @@ function showCatalog(kind){
 }
 function setupCabin(){
   $('layout41').onclick=()=>roomAction33({type:'save43',anchors:anchors42()});
+  $('cancelFurniture4917').onclick=()=>{selectedFurniture4917='';confirm31='';draft493=null;undoFurniture4917=null;renderCabin();toast('Выбор отменён')};
+  $('storageFurniture4917').onclick=()=>{const key=selectedFurniture4917;if(!key||!state.decorOn?.[key])return;selectedFurniture4917='';undoFurniture4917=null;roomAction33({type:'decorate',key,mode:'remove',price:0})};
+  $('undoFurniture4917').onclick=()=>{const u=undoFurniture4917;if(!u)return;undoFurniture4917=null;selectedFurniture4917='';roomAction33({type:'moveFurniture',key:u.key,anchors:anchors42(),x:u.x,y:u.y,shelf:u.shelf,host:u.host})};
   $('roomGroup').onchange=()=>{confirm31='';draft493=null;$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
   $('pieces33').addEventListener('touchmove',e=>{
@@ -2011,6 +2015,11 @@ function renderCabin(){
   }
   paintRoom33();
   $('studio33').hidden=catalog31!=='decor';
+  $('cancelFurniture4917').hidden=!selectedFurniture4917&&!confirm31;
+  $('storageFurniture4917').hidden=!selectedFurniture4917||!state.decorOn?.[selectedFurniture4917];
+  $('undoFurniture4917').hidden=!undoFurniture4917;
+  $('storageFurniture4917').disabled=busy31;
+  $('undoFurniture4917').disabled=busy31;
   $('layout41').hidden=!dirty43||!!preview;
   $('layout41').disabled=busy31;
   $('choice38').hidden=!preview;
