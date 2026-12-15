@@ -1,5 +1,5 @@
 'use strict';
-import {plan41,paint41,model41} from './home41.js?v=4912';
+import {plan41,paint41,model41} from './home41.js?v=4913';
 import {room40,floor40,unproject40} from './loft40.js?v=4911';
 import {animal38,furniture38,village38} from './studio38.js';
 
