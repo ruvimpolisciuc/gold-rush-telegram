@@ -146,6 +146,12 @@ function applyAction(player, input, now) {
       state.meals44=(state.meals44||0)+1;state.meal42=now;state.fed42=Math.min(100,before+gain);
       return {fullness:state.fed42};
     }
+    case 'gold411': {
+      requireThat(Number.isSafeInteger(count)&&count>0&&Number.isSafeInteger(count*50000),'Проверь количество коинов.');
+      requireThat(free||state.hearts>=count,'Недостаточно коинов.');
+      if(!free){state.hearts-=count;addCoins(state,count*50000);}
+      return {gold:count*500};
+    }
     case 'rubies411': {
       requireThat(Number.isSafeInteger(count)&&count>0,'Введи целое количество коинов больше нуля.');
       requireThat(free||state.hearts>=count,'Недостаточно коинов.');
@@ -239,13 +245,13 @@ function applyAction(player, input, now) {
         const items=state[slot]??=[];
         if(items.includes(key))state[slot]=items.filter(k=>k!==key);
         else{
-          requireThat(items.length<(slot==='frame'?2:6),'Сначала сними одно украшение.');
+          requireThat(items.length<(slot==='frame'?4:6),'Сначала сними одно украшение.');
           if(slot==='frame'){
             state.placement??={};
             const used=items.map(id=>state.placement['art:'+id]?.x??32);
-            const x=used.some(x=>x<128)?224:32;
+            const x=[32,224,55,201].find(x=>!used.includes(x))??32;
             const center=state.placement.view39?.x??128;
-            requireThat(Math.abs(center-x)>= ((state.decorOn?.panorama||state.decorOn?.horizonPane)?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69),'Сдвинь окно, чтобы освободить стену.');
+            requireThat(Math.abs(center-x)>= 55,'Сдвинь окно, чтобы освободить стену.');
             state.placement['art:'+key]={x,y:66};
           }
           items.push(key);
@@ -288,7 +294,7 @@ function applyAction(player, input, now) {
       requireThat(!key.startsWith('art:')||frameX(x)===x,'По центру окно. Выбери место сбоку.');
       if(key==='view39'||key.startsWith('art:')){
         const center=key==='view39'?x:state.placement.view39?.x??128;
-        const gap=(state.decorOn?.panorama||state.decorOn?.horizonPane)?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
+        const gap=55;
         const frames=key==='view39'?(state.frame||[]).map((id,i)=>state.placement['art:'+id]?.x??(i?224:32)):[x];
         requireThat(frames.every(v=>Math.abs(v-center)>=gap),'Здесь картина. Сдвинь её или окно.');
       }
