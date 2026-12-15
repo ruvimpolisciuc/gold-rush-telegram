@@ -1,3 +1,4 @@
+import {createWorld} from './world.js';
 import {createLife} from './life.js';
 import {makePreviews} from './preview.js';
 import {catalog,byId,starter} from './catalog.js';
@@ -16,11 +17,11 @@ box(8,3.8,.18,0,1.9,-4,wall);box(.18,3.8,8,-4,1.9,0,wall);
 box(8,.13,.22,0,.12,-3.89,trim);box(.22,.13,8,-3.89,.12,0,trim);
 const ambient=new T.HemisphereLight(0xfff0db,0x626e78,2);scene.add(ambient);
 const sun=new T.DirectionalLight(0xffe0b3,3);sun.position.set(4,9,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.1,far:25});sun.shadow.normalBias=.025;scene.add(sun);
-let pending=false,night=false;function draw(){pending=false;if(document.hidden)return;camera.position.set(12*Math.sin(angle),10,12*Math.cos(angle));camera.lookAt(0,1,0);renderer.render(scene,camera);document.querySelector('#status').textContent=' · '+renderer.info.render.calls+' вызовов отрисовки';}
+const world=createWorld(T,scene);let pending=false,night=false;function draw(){pending=false;if(document.hidden)return;camera.position.set(12*Math.sin(angle),10,12*Math.cos(angle));camera.lookAt(0,1,0);renderer.render(scene,camera);document.querySelector('#status').textContent=' · '+renderer.info.render.calls+' вызовов отрисовки';}
 function invalidate(){if(!pending&&!document.hidden){pending=true;requestAnimationFrame(draw);}}
 function resize(){const w=document.documentElement.clientWidth,h=Math.round(innerHeight*.7);renderer.setSize(w,h);const a=w/h;const s=6.5;camera.left=-s*Math.max(1,a);camera.right=-camera.left;camera.top=s*Math.max(1,1/a);camera.bottom=-camera.top;camera.updateProjectionMatrix();invalidate();}
 document.querySelector('#rotate').onclick=()=>{angle+=Math.PI/12;invalidate();};
-document.querySelector('#light').onclick=()=>{night=!night;ambient.intensity=night?.65:2;sun.intensity=night?.35:3;sun.color.set(night?0x94b5ff:0xffe0b3);invalidate();};
+document.querySelector('#light').onclick=()=>{night=!night;world.setNight(night);ambient.intensity=night?.65:2;sun.intensity=night?.35:3;sun.color.set(night?0x94b5ff:0xffe0b3);invalidate();};
 let f=0,g=0;document.querySelector('#floor').onclick=()=>{floor.color.set([0x9c7651,0x655043,0xc5b99d][++f%3]);invalidate();};document.querySelector('#wall').onclick=()=>{wall.color.set([0xb8a68b,0x77968b,0xb1a5ad][++g%3]);invalidate();};
 addEventListener('resize',resize);document.addEventListener('visibilitychange',invalidate);renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();document.querySelector('#error').textContent='Графика временно недоступна';});renderer.domElement.addEventListener('webglcontextrestored',()=>{document.querySelector('#error').textContent='';invalidate();});resize();
 const key='iiwii_house_v2_test';let state={coins:20000,owned:[...starter],pieces:[{id:starter[0],x:0,z:-2,r:0},{id:starter[1],x:0,z:0,r:0},{id:starter[2],x:0,z:1.5,r:0}]};
@@ -36,7 +37,7 @@ function action(label,fn){const b=document.createElement('button');b.textContent
 for(const [label,x,z] of [['←',-.25,0],['→',.25,0],['↑',0,-.25],['↓',0,.25]])action(label,p=>{p.x=Math.max(-2.8,Math.min(2.8,p.x+x));p.z=Math.max(-2.8,Math.min(2.8,p.z+z));});
 action('Повернуть предмет',p=>p.r=(p.r+Math.PI/2)%(Math.PI*2));action('Убрать',()=>{state.pieces.splice(selected,1);selected=-1;});rebuild();refresh();
 const life=createLife(T,scene,()=>state.pieces.map(p=>{const size=byId.get(p.id)?.size||[1,1,1];const swap=Math.abs(Math.sin(p.r))>.5;return {...p,w:size[swap?2:0],d:size[swap?0:2]};}));for(const [i,kind] of ['cat','dog','goose','frog'].entries())life.add(kind,-2+i,2);
-let timer=null,last=0;function animate(t){timer=null;if(document.hidden)return;life.update(Math.min(.1,last?(t-last)/1000:0));last=t;invalidate();timer=requestAnimationFrame(animate);}
+let timer=null,last=0,elapsed=0;function animate(t){timer=null;if(document.hidden)return;const dt=Math.min(.1,last?(t-last)/1000:0);life.update(dt);world.update(dt);elapsed+=dt;world.setSeason(Math.floor(elapsed/172800));last=t;invalidate();timer=requestAnimationFrame(animate);}
 function syncLife(){if(document.hidden){if(timer!==null)cancelAnimationFrame(timer);timer=null;last=0;}else if(timer===null){last=0;timer=requestAnimationFrame(animate);}}
 document.addEventListener('visibilitychange',syncLife);syncLife();
 }catch(e){document.querySelector('#error').textContent='Не удалось запустить 3D: '+e.message;}
