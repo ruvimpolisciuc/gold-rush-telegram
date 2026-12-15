@@ -164,6 +164,17 @@ export function createMarket(db,check,load,write,unlimited){
       run('DELETE FROM bids WHERE lot=?',id);run('DELETE FROM stars WHERE lot=?',id);run('DELETE FROM lots WHERE id=?',id);
     };
     if(i.type==='market')return browse(p,i,now);
+    if(i.type==='sellDuplicates4915'){
+      let gems=0,count=0;
+      for(const k of keys){const amount=exchange(k);if(!amount||!s.ownedSkins[k])continue;
+        const ids=all('SELECT p.id FROM pieces p LEFT JOIN lots l ON p.id=l.piece WHERE p.owner=? AND p.skin=? AND l.id IS NULL ORDER BY p.id DESC',me,k);
+        const n=Math.min(s.extras?.[k]||0,Math.max(0,ids.length-1));
+        for(const row of ids.slice(0,n))run('UPDATE pieces SET owner=NULL WHERE id=?',row.id);
+        if(n){s.extras[k]-=n;count+=n;gems+=n*amount;}
+      }
+      check(count>0,'Нет свободных дубликатов для продажи за рубины.');
+      const balance=Math.round(s.gems*10)+gems*10;check(Number.isSafeInteger(balance),'Превышен баланс.');s.gems=balance/10;return {gems,count};
+    }
     if(i.type==='exchange'||i.type==='exchange35'){
       const k=i.key,amount=typeof k==='string'&&exchange(k);
       check(amount&&s.ownedSkins[k]&&i.price===amount,'Скин недоступен для продажи.');
