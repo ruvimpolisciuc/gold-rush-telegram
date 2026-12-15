@@ -238,7 +238,7 @@ export function exchange(key){
  return [10,20,35,50][tiers.indexOf(skins[key].tier)]||0;
 }
 export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;
-export const frameX=x=>x<128?Math.min(x,35):Math.max(x,221);
+export const frameX=x=>x<128?Math.max(23,Math.min(x,73)):Math.min(233,Math.max(x,183));
 
 // Three coordinated fabric and wood finishes for each studio piece.
 const collections40=[
