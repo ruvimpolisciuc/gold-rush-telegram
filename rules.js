@@ -7,7 +7,7 @@ const cases = {
 const upgrades = {
   duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить золото и коины за касание.', base:120, scale:1, icon:'icon_1_fist' },
   tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: '+0,01 золота за уровень. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
-  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,5 золота в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,10 золота в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
   rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1.5, stepTenths: 2, icon: 'icon_3_rhythm' },
   magnet: { limit:10, cap:600, name: 'МАГНИТ КОИНОВ', desc: 'От 0,3% до 1% за 10 уровней. Коин гарантирован за 250 попыток в серии.', base: 18, scale: 1.5, icon: 'icon_4_magnet' },
   epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 золота за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
@@ -45,7 +45,7 @@ function levelInfo(state) {
   }
   return { level, remain, need };
 }
-function upgradePrice(state, key) {
+function originalUpgradePrice(state, key) {
   const { base, scale, stepTenths, cap } = upgrades[key];
   if(key==='tap'){
     const n=state.levels.tap;
@@ -54,6 +54,7 @@ function upgradePrice(state, key) {
   if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
 }
+function upgradePrice(state,key){const p=originalUpgradePrice(state,key)*.7;return key==='duo'?Math.ceil(p):Math.max(.1,Math.round(p*10)/10);}
 const comboWindow = state => 420 + 280 * Math.min(1000,state.levels.rhythm) / (Math.min(1000,state.levels.rhythm) + 8);
 const comboMultiplier = combo => combo >= 60 ? 2 : combo >= 20 ? 1.5 : 1;
 // Alternate rounding within a streak so balances stay integral across batches.
@@ -218,8 +219,8 @@ export function roomBounds(key){
  return {x,y,w,h,left:w/2,right:256-w/2,top:wall?h+2:group==='rug'?218:153,bottom:wall?139:group==='rug'?253:244};
 }
 
-export const autoCents=50, offlineLimit48=900;
-export const rate42=s=>s.levels.auto?(245+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
+export const autoCents=10, offlineLimit48=86400;
+export const rate42=s=>s.levels.auto?(45+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
 export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
  const end=(s.meal42??s.lastSave)+(s.fed42??70)*360000;
  const hungry=Math.max(0,Math.min(sec,Math.floor((now-end)/1000)));
