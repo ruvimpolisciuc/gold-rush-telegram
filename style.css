@@ -1097,3 +1097,6 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .sample38.ivoryPane{border-color:#fff4db;color:#fff4db}
 .sample38:is(.loftPane,.ivoryPane):after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,currentColor 47% 53%,transparent 53%),linear-gradient(transparent 45%,currentColor 45% 52%,transparent 52%)}
 .sample38.loftPane:after{background-size:50% 100%,100% 50%}
+
+/* Keep companion work animation inside its own slot. */
+#companion{overflow:hidden;isolation:isolate}#detail27{position:relative}#detail27 [data-market-info]{position:absolute;right:8px;top:8px;z-index:2}
