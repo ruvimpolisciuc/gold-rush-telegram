@@ -6,7 +6,7 @@ import {animal38,furniture38,village38} from './studio38.js';
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=491";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta4914-economy2';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta4914-exchange3';
 import {createGameApi} from './online.js?v=beta498';
 let state = defaults();
 let toastTimer;
@@ -920,12 +920,13 @@ function setup() {
   setup42();
   const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411');
   let swapping=false,pendingSwap;
+  const currency=$('currency411');currency.onchange=()=>{pendingSwap=null;updateQuote()};
   const funds=()=>state.unlimited?Infinity:(heartPreview?.hearts??state.hearts);
   function updateQuote(){
     const n=qty.valueAsNumber;
-    const valid=Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n*30);
+    const valid=Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n*50000);
     submit.disabled=swapping||!valid||n>funds();
-    quote.innerHTML=!valid?'Введи целое количество коинов больше нуля.':n>funds()?'Недостаточно коинов.':'−'+format(n)+' '+koinIcon+' → +'+format(3*n)+' '+rubyIcon;
+    quote.innerHTML=!valid?'Введи целое количество коинов больше нуля.':n>funds()?'Недостаточно коинов.':'−'+format(n)+' '+koinIcon+' → +'+(currency.value==='gold'?format(500*n)+' золота':format(3*n)+' '+rubyIcon);
     $('minus411').disabled=swapping||!(n>1);
     $('plus411').disabled=swapping||n>=funds();
   }
@@ -940,11 +941,12 @@ function setup() {
   $('exchange411').onsubmit=async e=>{
     e.preventDefault();updateQuote();if(submit.disabled)return;
     const count=qty.valueAsNumber;
-    if(pendingSwap?.count!==count)pendingSwap={type:'rubies411',count,requestId:crypto.randomUUID()};
+    const type=currency.value==='gold'?'gold411':'rubies411';
+    if(pendingSwap?.count!==count||pendingSwap.type!==type)pendingSwap={type,count,requestId:crypto.randomUUID()};
     swapping=qty.disabled=true;updateQuote();
     try{
       const result=await enqueue(async()=>{await flushTaps();return send(pendingSwap)});
-      pendingSwap=null;swap.close();toast('Получено '+result.gems+' рубинов');
+      pendingSwap=null;swap.close();toast(result.gold?'Получено '+result.gold+' золота':'Получено '+result.gems+' рубинов');
     }catch(error){if(error.status)pendingSwap=null;quote.textContent=error.message}
     finally{swapping=qty.disabled=false;submit.disabled=false}
   };
@@ -2118,7 +2120,7 @@ function position33(key){
  const art=key.startsWith('art:');
  if(art){
    const i=state.frame.indexOf(key.slice(4));
-   base.x=i===1?224:32;base.y=i===2?127:64;
+   base.x=[32,224,55,201][i]??32;base.y=66;
  }
  if(furnishings[key]?.kind){
    const n=furnishings[key].tone;
@@ -2126,7 +2128,7 @@ function position33(key){
    base.y=Math.min(base.bottom,base.y+n*9);
  }
  const pos={...base,...state.placement?.[key],...preview493(key)?.pos,...(drag33?.key===key?drag33.pos:{})};
- if(art)pos.x=frameX(pos.x);
+ if(art){pos.x=frameX(pos.x);pos.y=66;}
  if(pos.shelf!==undefined&&!state.decorOn?.[pos.host??'hearth'])delete pos.shelf;
  if(drag33?.key===key){pos.shelf=drag33.pos.shelf;pos.host=drag33.pos.host}
  return pos;
@@ -2202,9 +2204,9 @@ function dragSetup33(){
      }
    }
    d.node.classList.toggle('snap37',d.pos.shelf!==undefined);
-   if(d.key.startsWith('art:'))d.pos.x=frameX(d.pos.x);
+   if(d.key.startsWith('art:')){d.pos.x=frameX(d.pos.x);d.pos.y=66;}
    const center=d.key==='view39'?d.pos.x:position33('view39').x;
-   const clearance=(state.decorOn?.panorama||state.decorOn?.horizonPane)?87:state.decorOn?.arch?64:state.decorOn?.cottage?75:69;
+   const clearance=55;
    if(d.key==='view39'&&(state.frame||[]).some(k=>Math.abs(position33('art:'+k).x-center)<clearance)){
      d.pos.x=b.x;
    }
@@ -2272,7 +2274,7 @@ function paintRoom33(){
  room40($('loft40'),color,pattern,$('floor38').className);
  const keys=Object.keys(on).filter(k=>on[k]&&roomBounds(k));
  if(state.coinRug&&state.ownedSkins[state.coinRug]&&!keys.some(k=>furnishings[k]?.group==='rug'))keys.push('coinRug');
- for(const id of (state.frame||[]).slice(0,2))if(state.ownedSkins[id])keys.push('art:'+id);
+ for(const id of (state.frame||[]).slice(0,4))if(state.ownedSkins[id])keys.push('art:'+id);
  const stamp=JSON.stringify([keys,confirm31,draft,state.auto41,state.manual41,state.fixed42,state.turns39,on.arch,on.panorama,on.cottage,on.horizonPane,on.loftPane,on.clearPane,on.ivoryPane,state.placement,state.coinRug,state.ornaments]);
  if(layer.dataset.stamp===stamp)return;
  layer.dataset.stamp=stamp;
