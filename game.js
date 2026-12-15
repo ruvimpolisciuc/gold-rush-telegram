@@ -1,5 +1,5 @@
 'use strict';
-import {plan41,paint41,model41} from './home41.js?v=4914';
+import {plan41,paint41,model41} from './home41.js?v=4914-furniture2';
 import {room40,floor40,unproject40} from './loft40.js?v=4911';
 import {animal38,furniture38,village38} from './studio38.js';
 
@@ -1694,23 +1694,6 @@ async function signIn() {
           }catch(error){button.disabled=false;report(error)}
         };
       }
-    }
-    if(state.canTest && testing && state.testMode){
-      const host=$('profiles36');
-      const launch=document.createElement('button');
-      launch.textContent='3D-дом IIWII · тест';
-      const modal=document.createElement('dialog');
-      modal.style.cssText='width:100%;max-width:100%;height:94dvh;max-height:94dvh;padding:0;border:0;background:#202a30;color:white';
-      const close=document.createElement('button');
-      close.textContent='Назад в игру';
-      close.style.cssText='display:block;width:100%;height:44px';
-      const frame=document.createElement('iframe');
-      frame.title='Тестовый 3D-дом IIWII';
-      frame.style.cssText='display:block;width:100%;height:calc(100% - 44px);border:0';
-      modal.append(close,frame);document.body.append(modal);host.append(launch);
-      launch.onclick=()=>{frame.src='./house-v2/index.html';modal.showModal();};
-      close.onclick=()=>modal.close();
-      modal.addEventListener('close',()=>{frame.src='about:blank';});
     }
     restoreLog();
     if (!installed) {
