@@ -432,7 +432,7 @@ function paintHearts() {
   $('heartStock').textContent = format(total);
 }
 function render() {
-  $('name28').textContent=state.nickname||'Игрок';
+  $('name28').textContent=(state.nickname||'Без имени')+(currentPlayerId?' · '+currentPlayerId:'');
   paintOutfit();
   renderCabin();
   if($('chat26').open&&!$('dressing').hidden&&!busyDress)drawDress();
@@ -1015,7 +1015,7 @@ async function rank4915(id,loadMore=false){
    data.result.forEach((p,i)=>{
      const button=document.createElement('button');button.className='rankRow4915';
      button.innerHTML='<b></b>'+skinImg(Object.hasOwn(skins,p.skin)?p.skin:'luck')+'<span></span><strong></strong>';
-     button.querySelector('b').textContent=pagination.offset+i+1;button.querySelector('span').textContent=p.name+' · ур. '+p.level;button.querySelector('strong').textContent=format(p[sort]);button.onclick=()=>rank4915(p.id);rows.append(button)
+     button.querySelector('b').textContent=pagination.offset+i+1;button.querySelector('span').textContent=p.name+' · '+p.id+' · ур. '+p.level;button.querySelector('strong').textContent=format(p[sort]);button.onclick=()=>rank4915(p.id);rows.append(button)
    });
    $('rankMore4916').hidden=!pagination.more;
    status.textContent=pagination.total?'Игроков: '+format(pagination.total)+' · показано '+format(rows.children.length):'Пока нет игроков.';
