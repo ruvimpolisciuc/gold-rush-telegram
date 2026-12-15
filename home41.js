@@ -66,7 +66,7 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  // Sofa texture atlas: fixed 256x256 regions, mapped onto projected faces.
  const atlasRegions={back:[8,8,240,64],seat:[8,80,240,64],left:[8,152,56,56],right:[72,152,56,56],pillow:[136,152,112,56],base:[8,216,176,32],feet:[192,216,56,32]};
  let atlas=null;
- if(['sofa','chair','bench','pouf'].includes(k)){
+ if(['sofa','chair','bench','pouf'].includes(k)&&typeof document!=='undefined'){
   atlas=document.createElement('canvas');atlas.width=atlas.height=256;
   const t=atlas.getContext('2d');
   for(const [name,[x,y,w,h]] of Object.entries(atlasRegions)){
