@@ -357,7 +357,7 @@ function applyAction(player, input, now) {
         }
       }
       // Validate the proposed layout inside the same transaction as payment.
-      if(input.mode==='buyPlaced'){
+      if(input.mode==='buyPlaced'||(input.mode==='equip'&&(input.place!==undefined||input.turns!==undefined))){
         requireThat(roomBounds(key)&&Number.isInteger(input.turns)&&input.turns>=0&&input.turns<4,'Проверь место предмета.');
         if(input.place!==undefined){
           const {x,y,host,shelf}=input.place||{};
@@ -589,8 +589,12 @@ export function createLedger(db, transaction, sandbox=false) {
       }
       const fields={clicks:'clicks',gold:'earned4915.gold',rubies:'earned4915.rubies',koins:'earned4915.koins'};
       const field=Object.hasOwn(fields,input.sort)?fields[input.sort]:'clicks';
-      const rows=db.prepare("SELECT public_id,state FROM players WHERE public_id LIKE 'GR-%' AND public_id NOT IN (SELECT player FROM bans4915) ORDER BY COALESCE(json_extract(state,'$."+field+"'),0) DESC,public_id LIMIT 100").all();
-      return {state,result:rows.map(row=>publicProfile(row))};
+      const scope="public_id LIKE 'GR-%' AND public_id NOT IN (SELECT player FROM bans4915)";
+      const size=100, total=Number(db.prepare('SELECT count(*) n FROM players WHERE '+scope).get().n);
+      const page=Number.isSafeInteger(input.page)&&input.page>=0?Math.min(input.page,Math.ceil(total/size)):0;
+      const offset=page*size;
+      const rows=db.prepare("SELECT public_id,state FROM players WHERE "+scope+" ORDER BY COALESCE(json_extract(state,'$."+field+"'),0) DESC,public_id LIMIT ? OFFSET ?").all(size,offset);
+      return {state,result:rows.map(row=>publicProfile(row)),rankPage:{page,offset,total,more:offset+rows.length<total}};
     });
     const mutation = input.type !== 'sync' && input.type !== 'market';
     requireThat(!mutation || (typeof input.requestId === 'string' && requestIdPattern.test(input.requestId)), 'Некорректный номер операции.');

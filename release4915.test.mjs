@@ -131,3 +131,42 @@ test('Currency migration archives gold orders without changing player balances o
  const history=migrated.act('3',{type:'market',view:'history'},now).result.rows;
  assert.equal(history[0].currency,'gold');assert.equal(history[0].price,1200);
 });
+
+test('Leaderboard can enumerate every public ID, beyond 1000 registered players',t=>{
+ const {store,seed,now}=setup(t);
+ for(let n=1;n<=1107;n++)seed(String(n),'GR-'+n.toString(16).toUpperCase().padStart(16,'0'),{clicks:1108-n});
+ const all=[];
+ for(let page=0;page<12;page++){
+   const output=store.act('1',{type:'leaders4915',sort:'clicks',page},now);
+   assert.equal(output.rankPage.total,1107);
+   assert.equal(output.rankPage.offset,page*100);
+   assert.equal(output.rankPage.more,page<11);
+   all.push(...output.result);
+ }
+ assert.equal(all.length,1107);
+ assert.equal(new Set(all.map(x=>x.id)).size,1107);
+ assert.equal(all[0].clicks,1107);assert.equal(all.at(-1).clicks,1);
+});
+test('Already owned furniture can be placed and rotated in one action without charging again',t=>{
+ const {store,seed,now}=setup(t);
+ seed('1','GR-1111111111111111',{coins:12300,decorOwned:{tree:true},decorOn:{}});
+ const result=store.act('1',op('decorate',{key:'tree',mode:'equip',price:furnishings.tree.cost,place:{x:160,y:175},turns:1}),now);
+ assert.equal(result.state.coins,12300);
+ assert.equal(result.state.decorOn.tree,true);
+ assert.deepEqual(result.state.placement.tree,{x:160,y:175});
+ assert.equal(result.state.turns39.tree,1);
+});
+test('Frame projection is monotonic with a constant wall slope and legal snapping',async()=>{
+ const {floor40,unproject40}=await import('./loft40.js');
+ const {nearestFrame4916}=await import('./rules.js');
+ const b=roomBounds('art:common');
+ for(let x=18;x<=238;x++){
+   const p=floor40('art:common',b,x,66);
+   assert.equal(p.x,x);
+   assert.equal(p.y,50+Math.abs(x-128)*.38);
+   assert.deepEqual(unproject40('art:common',b,p.x,p.y),{x,y:66});
+ }
+ assert.equal(nearestFrame4916(110,128,[25]),73);
+ assert.equal(nearestFrame4916(160,128,[231]),183);
+ assert.ok(Math.abs(nearestFrame4916(50,128,[48])-48)>=25);
+});
