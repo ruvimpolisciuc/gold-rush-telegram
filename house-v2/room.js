@@ -1,3 +1,5 @@
+import {catalog,byId,starter} from './catalog.js';
+import {furniture} from './furniture.js';
 try {
 const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
 const scene=new T.Scene();scene.background=new T.Color(0x202a30);
@@ -19,4 +21,15 @@ document.querySelector('#rotate').onclick=()=>{angle+=Math.PI/12;invalidate();};
 document.querySelector('#light').onclick=()=>{night=!night;ambient.intensity=night?.65:2;sun.intensity=night?.35:3;sun.color.set(night?0x94b5ff:0xffe0b3);invalidate();};
 let f=0,g=0;document.querySelector('#floor').onclick=()=>{floor.color.set([0x9c7651,0x655043,0xc5b99d][++f%3]);invalidate();};document.querySelector('#wall').onclick=()=>{wall.color.set([0xb8a68b,0x77968b,0xb1a5ad][++g%3]);invalidate();};
 addEventListener('resize',resize);document.addEventListener('visibilitychange',invalidate);renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();document.querySelector('#error').textContent='Графика временно недоступна';});renderer.domElement.addEventListener('webglcontextrestored',()=>{document.querySelector('#error').textContent='';invalidate();});resize();
+const key='iiwii_house_v2_test';let state={coins:20000,owned:[...starter],pieces:[{id:starter[0],x:0,z:-2,r:0},{id:starter[1],x:0,z:0,r:0},{id:starter[2],x:0,z:1.5,r:0}]};
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.owned)&&Array.isArray(saved.pieces)&&Number.isSafeInteger(saved.coins))state=saved;}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state));}catch{}};
+const panel=document.createElement('section');panel.style.cssText='padding:12px;display:grid;gap:8px';document.body.append(panel);
+const balance=document.createElement('strong'),notice=document.createElement('p'),list=document.createElement('div'),controls=document.createElement('div');panel.append(balance,notice,controls,list);list.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px';
+let selected=-1;const objects=[];
+function rebuild(){for(const o of objects){scene.remove(o);const materials=new Set();o.traverse(m=>{if(m.isMesh){m.geometry.dispose();materials.add(m.material);}});materials.forEach(m=>m.dispose());}objects.length=0;for(const p of state.pieces){const item=byId.get(p.id);if(!item)continue;const o=furniture(T,item);o.position.set(p.x,0,p.z);o.rotation.y=p.r;scene.add(o);objects.push(o);}invalidate();}
+function refresh(){balance.textContent='Тестовые монеты: '+state.coins;list.replaceChildren();for(const item of catalog){const b=document.createElement('button');const owned=state.owned.includes(item.id),placed=state.pieces.some(p=>p.id===item.id);b.textContent=item.name+' · '+(placed?'Выбрать':owned?'Поставить':item.price+' монет');b.style.borderLeft='5px solid #'+item.color.toString(16).padStart(6,'0');b.onclick=()=>{if(!owned){if(state.coins<item.price){notice.textContent='Недостаточно монет';return;}state.coins-=item.price;state.owned.push(item.id);}selected=state.pieces.findIndex(p=>p.id===item.id);if(selected<0){selected=state.pieces.length;state.pieces.push({id:item.id,x:2,z:2,r:0});}notice.textContent=item.name;save();rebuild();refresh();};list.append(b);}}
+function action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{const p=state.pieces[selected];if(!p){notice.textContent='Выбери предмет в каталоге';return;}fn(p);save();rebuild();refresh();};controls.append(b);}
+for(const [label,x,z] of [['←',-.25,0],['→',.25,0],['↑',0,-.25],['↓',0,.25]])action(label,p=>{p.x=Math.max(-2.8,Math.min(2.8,p.x+x));p.z=Math.max(-2.8,Math.min(2.8,p.z+z));});
+action('Повернуть предмет',p=>p.r=(p.r+Math.PI/2)%(Math.PI*2));action('Убрать',()=>{state.pieces.splice(selected,1);selected=-1;});rebuild();refresh();
 }catch(e){document.querySelector('#error').textContent='Не удалось запустить 3D: '+e.message;}
