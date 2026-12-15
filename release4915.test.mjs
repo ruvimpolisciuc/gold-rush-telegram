@@ -30,7 +30,7 @@ test('Private names, ranking totals since release, allowed profile fields, no co
  const list=store.act('1',{type:'leaders4915',sort:'gold'},now+1000);
  assert.equal(list.state.economy,29);assert.equal(list.result[0].id,b);
  const read=store.act('2',{type:'profile4915',id:a});
- assert.equal(read.result.name,'Игрок 1111');assert.equal(read.result.home.decorOn.bed38,true);
+ assert.equal(read.result.name,'Участник');assert.equal(read.result.home.decorOn.bed38,true);
  assert.equal(read.result.home.outfit[0],'wear0_28');
  assert.equal(read.result.heartCursor,undefined);assert.equal(read.result.telegram_id,undefined);
  assert.equal(read.result.coins,undefined);
