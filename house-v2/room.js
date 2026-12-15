@@ -1,5 +1,5 @@
 import {createWorld} from './world.js?v=detail3';
-import {createLife} from './life.js?v=detail3';
+import {createLife} from './life.js?v=voxel1';
 import {makePreviews} from './preview.js';
 import {catalog,byId,starter,purchaseQuote} from './catalog.js';
 import {furniture,applyFinish} from './furniture.js';
