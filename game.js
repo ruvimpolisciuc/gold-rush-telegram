@@ -1504,7 +1504,7 @@ function details27(r){
     if(r.lot)body+='<br>После комиссии '+money26(r.price-fee);
     actions=r.lot?a('cancel'):a('list');
   }else actions=a('buy')+(r.price>10?a('bid'):'');
-  $('detail27').innerHTML='<img src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><span style="color:'+s.tier.color+'">'+s.tier.label+(s.limit?' · тираж '+s.limit:'')+'</span><p>'+body+'</p><div class="buttons26">'+actions+'</div>';
+  $('detail27').innerHTML='<button type="button" class="info497" data-market-info aria-label="Характеристики скина">i</button><img src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><span style="color:'+s.tier.color+'">'+s.tier.label+(s.limit?' · тираж '+s.limit:'')+'</span><p>'+body+'</p><div class="buttons26">'+actions+'</div>';
   $('card27').showModal();
 }
 function filters26(){
@@ -1646,7 +1646,7 @@ function initMarket(){
   let timer;
   $('query27').oninput=()=>{clearTimeout(timer);const view=view26;timer=setTimeout(()=>{if(view===view26&&page==='market')switch26(view==='stats'?'all':view)},350)};
   $('close27').onclick=()=>$('card27').close();
-  $('detail27').onclick=e=>{const b=e.target.closest('[data-do]');if(b){$('card27').close();choose26(b.dataset.do,selected27)}};
+  $('detail27').onclick=e=>{if(e.target.closest('[data-market-info]')){$('card27').close();about497(selected27.skin);return;}const b=e.target.closest('[data-do]');if(b){$('card27').close();choose26(b.dataset.do,selected27)}};
   $('less26').onclick=()=>switch26(view26,sheet26-1);
   $('more26').onclick=()=>switch26(view26,sheet26+1);
   $('filter26').onsubmit=e=>{e.preventDefault();switch26(view26)};
