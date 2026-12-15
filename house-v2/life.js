@@ -1,4 +1,4 @@
-export function createLife(T,scene){
+export function createLife(T,scene,getPieces=()=>[]){
 const actors=[];
 const colors={iiwii:0xe6b96d,cat:0xc68d58,dog:0x9b704d,goose:0xf4eee0,frog:0x679b52};
 function add(kind,x,z){
@@ -14,5 +14,5 @@ const feet=[];for(const x of [-.12,.12])for(const z of (human?[0]:[-.13,.13]))fe
 g.position.set(x,0,z);scene.add(g);actors.push({g,feet,kind,phase:Math.random()*6,t:0,tx:x,tz:z});
 }
 add('iiwii',-1,1);
-return {add,update(dt){for(const a of actors){a.t-=dt;if(a.t<=0){a.t=3+Math.random()*5;a.tx=(Math.random()-.5)*4;a.tz=(Math.random()-.5)*4;}const dx=a.tx-a.g.position.x,dz=a.tz-a.g.position.z,d=Math.hypot(dx,dz),moving=d>.08;if(moving){const step=Math.min(d,dt*.35);a.g.position.x+=dx/d*step;a.g.position.z+=dz/d*step;a.g.rotation.y=Math.atan2(dx,dz);a.phase+=dt*8;}a.g.position.y=a.kind==='frog'&&moving?Math.abs(Math.sin(a.phase))*.12:0;a.feet.forEach((f,i)=>f.rotation.x=moving?Math.sin(a.phase+i*Math.PI)*.45:0);}}};
+return {add,update(dt){for(const a of actors){a.t-=dt;if(a.t<=0){a.t=3+Math.random()*5;const pieces=getPieces();const seat=a.kind==='iiwii'&&Math.random()<.5?pieces.find(p=>p.id.startsWith('sofa_')||p.id.startsWith('chair_')||p.id.startsWith('bed_')):null;a.tx=seat?seat.x:(Math.random()-.5)*5;a.tz=seat?Math.min(3,seat.z+1.3):(Math.random()-.5)*5;}const dx=a.tx-a.g.position.x,dz=a.tz-a.g.position.z,d=Math.hypot(dx,dz),moving=d>.08;if(moving){const step=Math.min(d,dt*.35);const nx=a.g.position.x+dx/d*step,nz=a.g.position.z+dz/d*step;const blocked=(x,z)=>getPieces().some(p=>!p.id.startsWith('rug_')&&Math.abs(x-p.x)<(p.w||1)/2+.22&&Math.abs(z-p.z)<(p.d||1)/2+.22);if(!blocked(nx,a.g.position.z))a.g.position.x=nx;if(!blocked(a.g.position.x,nz))a.g.position.z=nz;if(blocked(nx,nz))a.t=0;a.g.rotation.y=Math.atan2(dx,dz);a.phase+=dt*8;}a.g.position.y=a.kind==='frog'&&moving?Math.abs(Math.sin(a.phase))*.12:0;a.feet.forEach((f,i)=>f.rotation.x=moving?Math.sin(a.phase+i*Math.PI)*.45:0);}}};
 }
