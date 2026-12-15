@@ -2,8 +2,14 @@
 // Extend the original coordinate intervals without moving existing saves.
 function projectX(key,b,x){
  const side=x<128?-1:1,near=Math.min(x,256-x);
- if(key==='view39')return x;
- if(key.startsWith('art:'))return x;
+ if(key==='view39'){
+   if(near<66)return x;
+   return 128+side*(37+Math.abs(x-128)*.32);
+ }
+ if(key.startsWith('art:')){
+   const offset=near<23?near*25/23:25+(near-23)*.6;
+   return side<0?offset:256-offset;
+ }
  const edge=5+b.w*.33;
  if(near<b.left){
    const offset=2+(edge-2)*near/b.left;
@@ -17,9 +23,9 @@ export function floor40(key,b,x,y){
  const px=projectX(key,b,x),dist=Math.abs(px-128);
  const window=key==='view39',wall=key.startsWith('art:');
  if(window||wall){
-   const base=window?74+Math.min(62,Math.abs(x-128))*.12+Math.max(0,dist-57)*.38:50+dist*.38;
-   const high=window?34:20,reference=wall?66:b.top;
-   return {x:px,y:y<reference?high+(base-high)*y/reference:base+(y-reference)*(window?.55:.37)};
+   const base=window?74+Math.min(62,Math.abs(x-128))*.12+Math.max(0,dist-57)*.38:85+Math.max(0,dist-103)*.38;
+   const high=window?34:20;
+   return {x:px,y:y<b.top?high+(base-high)*y/b.top:base+(y-b.top)*(window?.55:.37)};
  }
  const rug=b.w===156,top=92+dist*.38+(rug?42:0);
  const low=246-Math.max(0,Math.min(dist,123-b.w*.33)+b.w*.23-51)*.64;
