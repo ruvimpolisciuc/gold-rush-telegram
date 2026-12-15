@@ -104,15 +104,26 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
    for(const [a,b,col] of [[low,mid,colors[2]],[mid,upper,colors[1]],[upper,top,colors[0]]]){
     const faces=a.map((p,i)=>[p,a[(i+1)%a.length],b[(i+1)%a.length],b[i]]);
     faces.sort((p,q)=>p.reduce((s,v)=>s+v[1],0)-q.reduce((s,v)=>s+v[1],0));
-    for(const f of faces)poly(f,col,null);
+    for(const f of faces){
+     poly(f,col,null);
+     c.save();c.beginPath();f.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.clip();
+     const xs=f.map(p=>p[0]),ys=f.map(p=>p[1]);
+     for(let yy=Math.floor(Math.min(...ys)*4);yy<Math.max(...ys)*4;yy++)for(let xx=Math.floor(Math.min(...xs)*4);xx<Math.max(...xs)*4;xx++){
+      c.fillStyle=((xx*17+yy*31)%7<3)?'#102f351c':'#e1e4c510';c.fillRect(xx/4,yy/4,.25,.25);
+     }c.restore();
+    }
    }
    poly(top,colors[0],null);
    c.save();c.beginPath();top.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.clip();
-   for(let i=0;i<w;i+=3)for(let j=0;j<d;j+=3)if((i+j)%6===0)poly([P(x+i,y+j,z+h),P(x+i+3,y+j,z+h),P(x+i+3,y+j+3,z+h),P(x+i,y+j+3,z+h)],'#a5e6db45',null);
+   for(let i=0;i<w;i+=3)for(let j=0;j<d;j+=3)if((i+j)%6===0)poly([P(x+i,y+j,z+h),P(x+i+3,y+j,z+h),P(x+i+3,y+j+3,z+h),P(x+i,y+j+3,z+h)],'#b0c8b53b',null);
+   const xs=top.map(p=>p[0]),ys=top.map(p=>p[1]);
+   for(let yy=Math.floor(Math.min(...ys)*4);yy<Math.max(...ys)*4;yy++)for(let xx=Math.floor(Math.min(...xs)*4);xx<Math.max(...xs)*4;xx++){
+    c.fillStyle=(xx+yy)%2?'#163b4026':'#d5e2ca20';c.fillRect(xx/4,yy/4,.25,.25);
+   }
    c.restore();
-   c.beginPath();top.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.strokeStyle='#8ad1c6';c.lineWidth=.38;c.stroke();
+   c.beginPath();top.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.strokeStyle='#385d5b';c.lineWidth=.42;c.stroke();
   }
-  const teal=['#65c7c5','#319b9f','#22666e'],pale=['#8bd8d0','#52b6b5','#317c85'];
+  const teal=['#568f8b','#39736f','#284d50'],pale=['#77a6a0','#528681','#365d60'];
   for(const x of [2,W-4])for(const y of [2,D-4]){box(x,y,0,2,2,4,'#dca36a','#a96937','#774324');box(x-.35,y-.35,3,2.7,2.7,1.5,'#efba7c','#bb8047','#86522e')}
   cushion(0,0,4,W,D,4,2,teal);
   if(!back)cushion(1,0,7,W-2,5,15,2,teal);
