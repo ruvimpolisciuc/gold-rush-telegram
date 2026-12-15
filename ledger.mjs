@@ -522,6 +522,14 @@ export function createLedger(db, transaction, sandbox=false) {
       requireThat(['issue471','support47'].includes(input?.type),'Нет доступа.',403);
     }
     if(input.type==='issue471')requireThat(admin,'Нет доступа.',403);
+    if(input.type==='leaders4915'||input.type==='profile4915')return transaction(()=>{
+      requireThat(!sandbox&&byTelegram.get(telegramId),'Нет доступа.',403);
+      const publicProfile=row=>{const s=JSON.parse(row.state);return {id:row.public_id,name:s.nickname||'Игрок',clicks:s.clicks||0,gold:s.coins||0,rubies:s.gems||0,koins:s.hearts||0,level:levelInfo(s).level,skin:s.activeSkin,skins:Object.keys(s.ownedSkins||{}).filter(k=>s.ownedSkins[k]&&skins[k]),home:{decorOn:s.decorOn||{},placement:s.placement||{},shellColor:s.shellColor,frame:s.frame||[]}}};
+      if(input.type==='profile4915'){const row=byPublic.get(input.id);requireThat(row,'Игрок не найден.',404);return {result:publicProfile(row)};}
+      const field=({clicks:'clicks',gold:'coins',rubies:'gems',koins:'hearts'})[input.sort]||'clicks';
+      const rows=db.prepare("SELECT public_id,state FROM players WHERE public_id LIKE 'GR-%' ORDER BY COALESCE(json_extract(state,'$."+field+"'),0) DESC,public_id LIMIT 100").all();
+      return {result:rows.map(row=>{const {home,skins,...p}=publicProfile(row);return p;})};
+    });
     const mutation = input.type !== 'sync' && input.type !== 'market';
     requireThat(!mutation || (typeof input.requestId === 'string' && requestIdPattern.test(input.requestId)), 'Некорректный номер операции.');
     if(input.type==='support47')return transaction(()=>{
@@ -631,7 +639,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const player = decode(row);
       player.state.ownedSkins.luck = true;
       player.state.meal42??=player.state.lastSave||now;
-      if(player.state.frame?.length>2)player.state.frame=player.state.frame.slice(0,2);
+      if(player.state.frame?.length>4)player.state.frame=player.state.frame.slice(0,4);
       market.migrate(player);
       player.state.heartCursor ||= randomInt(1, 4294967296);
       const before = player.state.coins*100+player.state.cents;
