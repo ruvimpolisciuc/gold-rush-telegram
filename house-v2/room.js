@@ -1,3 +1,4 @@
+import {createLife} from './life.js';
 import {makePreviews} from './preview.js';
 import {catalog,byId,starter} from './catalog.js';
 import {furniture} from './furniture.js';
@@ -34,4 +35,8 @@ function refresh(){balance.textContent='Тестовые монеты: '+state.c
 function action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{const p=state.pieces[selected];if(!p){notice.textContent='Выбери предмет в каталоге';return;}fn(p);save();rebuild();refresh();};controls.append(b);}
 for(const [label,x,z] of [['←',-.25,0],['→',.25,0],['↑',0,-.25],['↓',0,.25]])action(label,p=>{p.x=Math.max(-2.8,Math.min(2.8,p.x+x));p.z=Math.max(-2.8,Math.min(2.8,p.z+z));});
 action('Повернуть предмет',p=>p.r=(p.r+Math.PI/2)%(Math.PI*2));action('Убрать',()=>{state.pieces.splice(selected,1);selected=-1;});rebuild();refresh();
+const life=createLife(T,scene);for(const [i,kind] of ['cat','dog','goose','frog'].entries())life.add(kind,-2+i,2);
+let timer=null,last=0;function animate(t){timer=null;if(document.hidden)return;life.update(Math.min(.1,last?(t-last)/1000:0));last=t;invalidate();timer=requestAnimationFrame(animate);}
+function syncLife(){if(document.hidden){if(timer!==null)cancelAnimationFrame(timer);timer=null;last=0;}else if(timer===null){last=0;timer=requestAnimationFrame(animate);}}
+document.addEventListener('visibilitychange',syncLife);syncLife();
 }catch(e){document.querySelector('#error').textContent='Не удалось запустить 3D: '+e.message;}
