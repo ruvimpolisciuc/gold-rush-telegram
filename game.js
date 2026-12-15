@@ -918,7 +918,21 @@ function odds28(counts){
  const total=royalCards.reduce((n,k)=>n+(available(k)?royalWeights[k]:0),0);
  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+percent(available(k)?royalWeights[k]:0,total)+'</strong></figcaption></figure>').join('')+'<small style="grid-column:1/-1;color:'+skins.royal.tier.color+'">Royal · '+supply496('royal')+'</small>';
 }
+async function rank4915(id){
+ const rows=$('rankRows4915'),profile=$('rankProfile4915');
+ try{
+ if(id){const {result:p}=await api({type:'profile4915',id});profile.replaceChildren();profile.hidden=false;
+ const back=document.createElement('button');back.textContent='Назад к рейтингу';back.onclick=()=>{profile.hidden=true;rows.hidden=false};profile.append(back);
+ const title=document.createElement('h2');title.textContent=p.name+' · уровень '+p.level;profile.append(title);
+ const info=document.createElement('p');info.textContent=p.id+' · нажатия: '+format(p.clicks);profile.append(info);
+ const collection=document.createElement('div');collection.className='case-grid';for(const k of p.skins){if(!skins[k])continue;const item=document.createElement('div');item.innerHTML=skinImg(k);const label=document.createElement('p');label.textContent=skins[k].name;item.append(label);collection.append(item)}profile.append(collection);rows.hidden=true;return;}
+ profile.hidden=true;rows.hidden=false;rows.textContent='Загрузка…';
+ const sort=$('rankSort4915').value;const {result}=await api({type:'leaders4915',sort});rows.replaceChildren();
+ result.forEach((p,i)=>{const b=document.createElement('button');b.className='action';b.style.width='100%';b.textContent=(i+1)+'. '+p.name+' · '+format(p[sort]);b.onclick=()=>rank4915(p.id);rows.append(b)});
+ }catch(e){toast(e.message)}
+}
 function setup() {
+ $('rankSort4915').onchange=()=>rank4915();
   setup42();
   const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411');
   let swapping=false,pendingSwap;
@@ -1033,6 +1047,7 @@ function setup() {
     $('chestNav').hidden=!chest;
     if(chest)for(const b of document.querySelectorAll('[data-tab="cases"]'))if(page==='cases'||b.closest('.dock'))b.classList.add('active');
     companion.hidden=page!=='click';
+    if(page==='leaders4915')rank4915();
     if(page==='market'){
       reset26(marketFocus);
       switch26(marketFocus?'stock':'all');
