@@ -1,12 +1,12 @@
 'use strict';
-import {plan41,paint41,model41} from './home41.js?v=4914-furniture2';
+import {plan41,paint41,model41} from './home41.js?v=4915-release1';
 import {room40,floor40,unproject40} from './loft40.js?v=4915-light1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=491";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta4914-exchange3';
+import {art,clothesMarkup} from "./outfit.js?v=4915-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4915-release1';
 import {createGameApi} from './online.js?v=beta498';
 let state = defaults();
 let toastTimer;
@@ -367,7 +367,7 @@ function promptName(){
   nameBefore=state.nickname||'';
   $('nickname').value=nameBefore;
   $('hello').textContent=nameBefore?'Сменить имя':'Привет! Я IIWII. Как тебя называть?';
-  $('namePrice').textContent=nameBefore?'Смена стоит 20 коинов и 35 рубинов.':'Первое имя бесплатно. Оно видно только тебе. Смена стоит 20 коинов и 35 рубинов.';
+  $('namePrice').textContent=nameBefore?'Смена стоит 20 коинов и 35 рубинов.':'Первое имя бесплатно. Показ имени в рейтинге можно включить отдельно. Смена стоит 20 коинов и 35 рубинов.';
   resetName();$('intro').showModal();
 }
 function resetName(){
@@ -445,16 +445,16 @@ function render() {
     limit42($('buy-count-'+key),projectedBalance(),cases[key].cost*100);
     const price = quantity($('buy-count-' + key)) * cases[key].cost;
     const buy = $('case-buy-' + key);
-    buy.disabled = false;
+    buy.disabled = chestBusy.has('buyCases');
     buy.innerHTML = price ? 'КУПИТЬ · ' + format(price) + ' ' + gold498() + '' : 'Нужно '+format(cases[key].cost)+' '+gold498();
     const stock = state.inventory[key];
     total += stock;
     $('owned-' + key).hidden = stock === 0;
     $('stock-' + key).textContent = 'В наличии: ' + format(stock);
     const openCount = $('open-count-' + key);
-    openCount.max = Math.max(1,Math.min(stock,1000));
+    openCount.max = Math.max(1,Math.min(stock,100));
     if (quantity(openCount) > stock) openCount.value = Math.max(1, stock);
-    $('case-open-' + key).disabled = !quantity(openCount) || quantity(openCount) > stock;
+    $('case-open-' + key).disabled = chestBusy.has('open') || !quantity(openCount) || quantity(openCount) > stock;
   }
   const stock = state.skinChests || 0;
   $('buyChest').disabled = chestBusy.has('buySkinChest');
@@ -462,7 +462,7 @@ function render() {
   $('chestStock').hidden = !stock;
   $('openChest').disabled = !stock || chestBusy.has('open');
   $('stockLabel').textContent = 'В наличии · '+stock;
-  $('openAll').hidden = !total || total>1000;
+  $('openAll').hidden = !total || total>100; $('openAll').disabled=chestBusy.has('open');
   const count=state.royalChests||0;
   $('royalStock').hidden=!count;
   $('royalCount').textContent='В наличии · '+count;
@@ -546,7 +546,7 @@ function visit(tab){
     cases:state.unlimited?'Коины ∞':total<chestPrice?'До сундука обликов осталось коинов: '+(chestPrice-total)+'.':'Хватит на сундуки обликов: '+Math.floor(total/chestPrice)+'.',
     owned:owned?'Сундуки обликов ждут отдельно. Их у нас '+owned+'.':stock?'Я насчитал сундуков: '+stock+'.':'Всё открыто. Даже крошек не осталось.',
     skins:extra?'Лишних копий: '+extra+'. Первую я берегу.':'Сейчас на монете «'+skins[state.activeSkin].name+'».',
-    market:'С каждой продажи ты получишь 80% с округлением до копейки.',
+    market:'Маркет работает за целые коины. Комиссия 20% с округлением до целого.',
     shop:state.unlimited?'Рубины ∞':missing>0?'До ближайшего улучшения не хватает рубинов: '+format(missing)+'.':'Рубинов хватит на «'+upgrades[cheap].name+'».'
   };
   if(tips[tab]) companionMessage('calm',tips[tab],4300,performance.now(),2);
@@ -783,21 +783,22 @@ function receipt(button,n){
   note.style.top=Math.max(12,rect.top-14)+'px';
   document.body.append(note);setTimeout(()=>note.remove(),1050);
 }
-function buyUpgrade(key) {
+function buyUpgrade(key,count=1) {
   const missing=upgradePrice(state,key)-(key==='duo'?heartPreview.hearts:state.gems);
   if(!state.unlimited&&missing>0)return toast('Недостаточно '+(key==='duo'?'коинов':'рубинов')+'. Не хватает '+format(missing));
-  return runAction('upgrade', { key }); }
+  return runAction('upgrade', { key,count }); }
 function buyCases(key) {
   const missing=Math.max(1,quantity($('buy-count-'+key)))*cases[key].cost*100-projectedBalance();
   if(!state.unlimited&&missing>0)return toast('Недостаточно золота. Не хватает '+money26(missing));
-  runAction('buyCases', { key, count: Math.max(1,quantity($('buy-count-' + key))) }); }
-function openCases(counts) { runAction('openCases', { counts }); }
+  if(chestBusy.has('buyCases'))return;chestBusy.add('buyCases');render();
+  return Promise.resolve(runAction('buyCases', { key, count: Math.min(100,Math.max(1,quantity($('buy-count-' + key)))) })).finally(()=>{chestBusy.delete('buyCases');render()}); }
+function openCases(counts) { if(chestBusy.has('open')||$('modal').open)return;chestBusy.add('open');render();return Promise.resolve(runAction('openCases', { counts })).finally(()=>{chestBusy.delete('open');render()}); }
 const chestBusy = new Set();
 function lootMarkup33(drops){
   return drops.map(({id,koins})=>!id?'<figure style="--rim:#ffd581"><img src="assets/koin495.svg" alt=""><figcaption>+'+koins+'</figcaption></figure>':'<figure style="--rim:'+skins[id].tier.color+'">'+skinImg(id)+'<figcaption>'+skins[id].name+'</figcaption></figure>').join('');
 }
 function range32(mode,id,name){
-  const label=mode==='buy'?'Купить':'Открыть',max=['Chest','Royal'].includes(id)?100:mode==='buy'?100:1000;
+  const label=mode==='buy'?'Купить':'Открыть',max=100;
   const title=label+' · '+name;
   return '<div class="quantity"><div class="step32"><button type="button" aria-label="Уменьшить · '+title+'" data-delta="-1">−</button><output>1</output><button type="button" aria-label="Увеличить · '+title+'" data-delta="1">+</button></div><input type="range" aria-label="'+title+'" id="'+mode+'-count-'+id+'" min="1" max="'+max+'" step="1" value="1"></div>';
 }
@@ -918,21 +919,113 @@ function odds28(counts){
  const total=royalCards.reduce((n,k)=>n+(available(k)?royalWeights[k]:0),0);
  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+percent(available(k)?royalWeights[k]:0,total)+'</strong></figcaption></figure>').join('')+'<small style="grid-column:1/-1;color:'+skins.royal.tier.color+'">Royal · '+supply496('royal')+'</small>';
 }
+function chandelierMarkup4915(k){
+ const tone=furnishings[k]?.tone||0,colors=[['#9c592e','#ffe09b','#fff4cc'],['#597783','#bbebff','#eaffff'],['#594780','#d7c2ff','#fff7cc']][tone];
+ let bulbs='';
+ for(let i=0;i<5;i++){const x=12+i*11,y=34+Math.abs(i-2)*3;bulbs+='<path d="M34 17 Q'+x+' 17 '+x+' '+y+'" stroke="'+colors[0]+'" stroke-width="3" fill="none"/><rect x="'+(x-3)+'" y="'+y+'" width="6" height="5" fill="'+colors[1]+'"/><circle cx="'+x+'" cy="'+(y+8)+'" r="5" fill="'+colors[2]+'"/>'}
+ return '<svg viewBox="0 0 68 56" aria-hidden="true"><rect x="26" y="0" width="16" height="4" fill="'+colors[0]+'"/><path d="M34 4v14" stroke="'+colors[0]+'" stroke-width="3"/>'+bulbs+'<path d="M23 17h22l-11 10z" fill="'+colors[1]+'"/>'+(tone===1?'<path d="M34 26l5 7-5 8-5-8z" fill="#eaffff"/>':tone===2?'<path d="M35 9a7 7 0 1 0 5 12 8 8 0 0 1-5-12" fill="#fff7cc"/>':'')+'</svg>';
+}
+function addChandelier4915(layer,k){
+ const light=document.createElement('div');light.className='chandelier4915';light.innerHTML=chandelierMarkup4915(k);layer.append(light);
+}
+let rankTicket4915=0;
+function visit4915(p){
+ const home=$('visitRoom4915'),title=$('visitTitle4915');title.textContent='Дом '+p.name;home.replaceChildren();
+ const h=p.home||{},d=h.decorOn||{},paper=wallpapers[h.wallpaper]||wallpapers.lilac;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;canvas.className='visitFloor4915';home.append(canvas);
+ room40(canvas,paper[1],paper[2],Object.keys(d).find(k=>d[k]&&furnishings[k]?.group==='floor')||'');
+ const keys=Object.keys(d).filter(k=>d[k]&&Object.hasOwn(furnishings,k)&&roomBounds(k));
+ if(h.coinRug&&Object.hasOwn(skins,h.coinRug))keys.push('coinRug');
+ for(const k of (h.frame||[]).slice(0,4))if(Object.hasOwn(skins,k))keys.push('art:'+k);
+ const position=k=>{
+   const b=roomBounds(k);
+   if(k.startsWith('art:')){b.x=[25,231,68,188][h.frame.indexOf(k.slice(4))]||32;b.y=66}
+   return {...b,...h.placement?.[k]};
+ };
+ const saved={...h.fixed42};
+ for(const k of keys)if(h.manual41?.[k]&&h.placement?.[k]?.shelf===undefined){const b=position(k);saved[k]=floor40(k,b,b.x,b.y)}
+ const plan=h.auto41===false?{}:plan41(keys,furnishings,saved);
+ const coords=k=>{const b=position(k);return plan[k]||floor40(k,b,b.x,b.y)};
+ const add=(k,x,y,w,height)=>{const el=document.createElement('div');el.className='visitPiece4915';el.style.cssText='left:'+x/2.56+'%;top:'+y/2.56+'%;width:'+w/2.56+'%;height:'+height/2.56+'%;z-index:'+Math.round(y);home.append(el);return el};
+ const wp=coords('view39'),win=add('view39',wp.x,wp.y,95,60),view=document.createElement('canvas');
+ win.style.transform='translate(-50%,-84%) skewY('+(wp.x<128?-20.8:20.8)+'deg)';win.style.zIndex=0;view.width=256;view.height=144;win.append(view);vista34(d,weather37(serverTime()/1000),view);
+ for(const k of keys){
+   const b=position(k);let q=coords(k);
+   if(b.shelf!==undefined&&roomBounds(b.host||'hearth')){const host=coords(b.host||'hearth');q={x:host.x+(b.shelf?9:-9),y:host.y-24}}
+   const el=add(k,q.x,q.y,b.w*.66,b.h*.66);
+   if(b.door){el.innerHTML=door411(k);el.style.transform='translate(-50%,-100%) skewY('+(q.x<128?-20.8:20.8)+'deg)';el.style.zIndex=2}
+   else if(k.startsWith('art:')){el.classList.add('visitArt4915');el.innerHTML=skinImg(k.slice(4));el.style.transform='translate(-50%,-100%) skewY('+(q.x<128?-20.8:20.8)+'deg)'}
+   else if(k==='coinRug'){el.classList.add('visitRug4915');el.style.zIndex=1;el.innerHTML=skinImg(h.coinRug)}
+   else if(furnishings[k].group==='rug'){el.classList.add('visitRug4915','weave33',k);el.style.zIndex=1}
+   else if(k==='tree'){el.innerHTML='<img src="assets/fir33.webp" alt="Ёлка">'}
+   else if(furnishings[k].kind==='chandelier4915'){el.remove();addChandelier4915(home,k)}
+   else if(furnishings[k].group==='pet38'){const c=document.createElement('canvas');c.width=b.w;c.height=b.h;el.append(c);animal38(c.getContext('2d'),k,0)}
+   else if(model41(k,furnishings[k])){const c=document.createElement('canvas');el.append(c);const size=paint41(c,k,furnishings[k],((h.turns39?.[k]||0)+(q.x<128?1:0))%4,false);el.style.width=size.width/2.56+'%';el.style.height=size.height/2.56+'%'}
+ }
+ for(const [i,look] of [h,state].entries()){
+   const paint=furnishings[look.shellColor]||furnishings.lilac;
+   const el=add('robot',i?158:100,214,39,43);el.classList.add('visitRobot4915');el.style.setProperty('--visitBody',paint.paint);el.style.setProperty('--visitEdge',paint.edge);
+   el.innerHTML='<span class="visitBotBody4915"><i class="visitAntenna4915"></i><span class="visitScreen4915"><i></i><i></i><b></b></span><span class="visitWear4915">'+clothesMarkup(look.outfit)+'</span><i class="visitFeet4915"></i></span><small></small>';
+   el.querySelector('small').textContent=i?'Твой IIWII':p.name;el.style.animationDelay=i?'-1s':'0s';
+ }
+ $('visit4915').showModal();
+}
 async function rank4915(id){
- const rows=$('rankRows4915'),profile=$('rankProfile4915');
+ const rows=$('rankRows4915'),profile=$('rankProfile4915'),status=$('rankStatus4915'),ticket=++rankTicket4915;
+ if(!signedIn)return;
+ status.textContent='Загрузка…';
+ if(state.testMode){status.textContent='Рейтинг доступен только в личном профиле.';return}
  try{
- if(id){const {result:p}=await api({type:'profile4915',id});profile.replaceChildren();profile.hidden=false;
- const back=document.createElement('button');back.textContent='Назад к рейтингу';back.onclick=()=>{profile.hidden=true;rows.hidden=false};profile.append(back);
- const title=document.createElement('h2');title.textContent=p.name+' · уровень '+p.level;profile.append(title);
- const info=document.createElement('p');info.textContent=p.id+' · нажатия: '+format(p.clicks);profile.append(info);
- const collection=document.createElement('div');collection.className='case-grid';for(const k of p.skins){if(!skins[k])continue;const item=document.createElement('div');item.innerHTML=skinImg(k);const label=document.createElement('p');label.textContent=skins[k].name;item.append(label);collection.append(item)}profile.append(collection);rows.hidden=true;return;}
- profile.hidden=true;rows.hidden=false;rows.textContent='Загрузка…';
- const sort=$('rankSort4915').value;const {result}=await api({type:'leaders4915',sort});rows.replaceChildren();
- result.forEach((p,i)=>{const b=document.createElement('button');b.className='action';b.style.width='100%';b.textContent=(i+1)+'. '+p.name+' · '+format(p[sort]);b.onclick=()=>rank4915(p.id);rows.append(b)});
- }catch(e){toast(e.message)}
+   const sort=$('rankSort4915').value;
+   const data=await enqueue(async()=>{await flushTaps();return api(id?{type:'profile4915',id}:{type:'leaders4915',sort})});
+   if(ticket!==rankTicket4915||page!=='leaders4915')return;
+   status.textContent='';
+   if(id){
+     const p=data.result;profile.replaceChildren();profile.hidden=false;rows.hidden=true;
+     const back=document.createElement('button');back.textContent='Назад к рейтингу';back.onclick=()=>rank4915();profile.append(back);
+     const heading=document.createElement('h2');heading.textContent=p.name+' · уровень '+p.level;profile.append(heading);
+     const info=document.createElement('p');info.textContent=p.id+' · '+format(p.clicks)+' нажатий';profile.append(info);
+     const stats=document.createElement('p');stats.textContent='Заработано: '+format(p.gold)+' золота · '+format(p.rubies)+' рубинов · '+format(p.koins)+' коинов';profile.append(stats);
+     const visit=document.createElement('button');visit.textContent='В гости к IIWII';visit.onclick=()=>visit4915(p);profile.append(visit);
+     const collection=document.createElement('div');collection.className='rankCollection4915';
+     for(const k of p.skins){if(!Object.hasOwn(skins,k))continue;const item=document.createElement('div');item.innerHTML=skinImg(k);const label=document.createElement('p');label.textContent=skins[k].name;item.append(label);collection.append(item)}
+     profile.append(collection);return;
+   }
+   profile.hidden=true;rows.hidden=false;rows.replaceChildren();
+   data.result.forEach((p,i)=>{
+     const button=document.createElement('button');button.className='rankRow4915';
+     button.innerHTML='<b></b>'+skinImg(Object.hasOwn(skins,p.skin)?p.skin:'luck')+'<span></span><strong></strong>';
+     button.querySelector('b').textContent=i+1;button.querySelector('span').textContent=p.name+' · ур. '+p.level;button.querySelector('strong').textContent=format(p[sort]);button.onclick=()=>rank4915(p.id);rows.append(button)
+   });
+   if(!data.result.length)status.textContent='Пока нет игроков.';
+ }catch(e){if(ticket===rankTicket4915)status.textContent=e.message}
+}
+function moderationSetup4915(){
+ const dialog=$('moderation4915'),form=$('moderationForm4915'),out=$('moderationStatus4915'),reports=$('reports4915');
+ const action=async packet=>api({...packet,requestId:crypto.randomUUID()});
+ $('openModeration4915').onclick=()=>{dialog.showModal();$('moderationAdmin4915').hidden=!state.testMode;$('reportForm4915').hidden=!!state.testMode;out.textContent='';if(state.testMode)load()};
+ async function load(){
+   try{const data=await action({type:'moderation4915',mode:'reports'});reports.replaceChildren();
+     for(const r of data.result){const row=document.createElement('article'),line=document.createElement('p');line.textContent=(r.kind==='cheat'?'Читер':'Ошибка')+' · '+(r.target||'—')+' · '+r.reason+' · от '+r.reporter;row.append(line);
+       if(!r.resolved){const done=document.createElement('button');done.textContent='Решено';done.onclick=async()=>{try{await action({type:'moderation4915',mode:'resolve',id:r.id});load()}catch(e){out.textContent=e.message}};row.append(done)}
+       reports.append(row)}
+     if(!data.result.length)reports.textContent='Жалоб пока нет.';
+   }catch(e){out.textContent=e.message}
+ }
+ $('reloadReports4915').onclick=load;
+ form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value;
+   if(!confirm('Подтвердить '+mode+' для '+target+'?'))return;
+   const button=form.querySelector('button');button.disabled=true;
+   try{await action({type:'moderation4915',target,reason,mode,confirm:true});out.textContent='Действие выполнено.';form.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
+ };
+ $('reportForm4915').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,button=f.querySelector('button');button.disabled=true;
+   try{await action({type:'report4915',kind:$('reportKind4915').value,target:$('reportId4915').value.trim().toUpperCase(),reason:$('reportReason4915').value.trim()});out.textContent='Жалоба отправлена.';f.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
+ };
+ $('rankPublic4915').onchange=async()=>{await runAction('public4915',{on:$('rankPublic4915').checked});$('rankPublic4915').checked=!!state.public4915;rank4915()};
 }
 function setup() {
  $('rankSort4915').onchange=()=>rank4915();
+ moderationSetup4915();
   setup42();
   const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411');
   let swapping=false,pendingSwap;
@@ -990,7 +1083,7 @@ function setup() {
     const upgradeButton=$('buy-'+key);let held=false,repeat=false,holdTimer,token=0;
     const stop=()=>{held=false;clearTimeout(holdTimer);token++;};
     upgradeButton.style.touchAction='none';
-    upgradeButton.addEventListener('pointerdown',e=>{if(e.button!==0||upgradeButton.disabled)return;stop();held=true;repeat=false;const current=token;upgradeButton.setPointerCapture(e.pointerId);holdTimer=setTimeout(async()=>{repeat=true;while(held&&token===current&&signedIn&&!upgradeButton.disabled){if(!state.unlimited&&upgradePrice(state,key)>(key==='duo'?heartPreview.hearts:state.gems))break;const before=state.levels[key];await buyUpgrade(key);if(state.levels[key]===before)break;await new Promise(resolve=>setTimeout(resolve,120));}},450);});
+    upgradeButton.addEventListener('pointerdown',e=>{if(e.button!==0||upgradeButton.disabled)return;stop();held=true;repeat=false;const current=token;upgradeButton.setPointerCapture(e.pointerId);holdTimer=setTimeout(async()=>{repeat=true;let batch=1;while(held&&token===current&&signedIn&&!upgradeButton.disabled){if(!state.unlimited&&upgradePrice(state,key)>(key==='duo'?heartPreview.hearts:state.gems))break;const before=state.levels[key];await buyUpgrade(key,batch);batch=Math.min(25,batch+1);if(state.levels[key]===before)break;await new Promise(resolve=>setTimeout(resolve,120));}},450);});
     for(const event of ['pointerup','pointercancel','lostpointercapture'])upgradeButton.addEventListener(event,stop);
     window.addEventListener('blur',stop);
     upgradeButton.addEventListener('click',()=>{if(!repeat)buyUpgrade(key);repeat=false;});
@@ -1047,7 +1140,7 @@ function setup() {
     $('chestNav').hidden=!chest;
     if(chest)for(const b of document.querySelectorAll('[data-tab="cases"]'))if(page==='cases'||b.closest('.dock'))b.classList.add('active');
     companion.hidden=page!=='click';
-    if(page==='leaders4915')rank4915();
+    if(page==='leaders4915'){$('rankPublic4915').checked=!!state.public4915;$('rankPublic4915').disabled=!!state.testMode;rank4915();}
     if(page==='market'){
       reset26(marketFocus);
       switch26(marketFocus?'stock':'all');
@@ -1148,8 +1241,9 @@ function setupTelegram() {
 }
 let previous = performance.now();
 function tick(now) {
+  requestAnimationFrame(tick);
   updateCompanion(now);
-  if(signedIn&&page==="cabin"&&!document.hidden)animateRoom(now);
+  if(signedIn&&page==="cabin"&&!document.hidden){try{animateRoom(now)}catch(e){routine39=null;roomFrame=now;console.warn("IIWII room recovery",e.message)}}
   if(signedIn&&page==='click'&&!document.hidden)drawAura28(now);
   animateCoin(Math.min((now - previous) / 1000, .25));
   previous = now;
@@ -1161,7 +1255,6 @@ function tick(now) {
     $('multiplier').textContent = '×' + comboMultiplier(combo).toLocaleString('ru-RU');
     $('rhythmMeter').value = remaining * 100;
   }
-  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 setInterval(() => {
@@ -1368,12 +1461,8 @@ $('copyPlayerId').addEventListener('click', async () => {
 });
 
 const money26=n=>format(Math.floor(n/100))+','+String(n%100).padStart(2,'0');
-function parse26(raw){
-  const match=/^(\d+)(?:[.,](\d{1,2}))?$/.exec(raw.trim());
-  if(!match)return null;
-  const n=Number(match[1]+(match[2]||'').padEnd(2,'0'));
-  return Number.isSafeInteger(n)&&n>=10?n:null;
-}
+const marketMoney4915=n=>format(n);
+function parse26(raw){const n=Number(raw.trim());return /^\d+$/.test(raw.trim())&&Number.isSafeInteger(n)&&n>=1?n:null}
 const serial26=n=>'№'+String(n).padStart(6,'0');
 const date26=at=>new Date(at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
 let log26=[],mailCursor=0;
@@ -1432,16 +1521,16 @@ function drawDress(){
  if(i)look[i.slot]=dressKey;
  $('dummyGear').innerHTML=clothesMarkup(look);
  $('dummy').dataset.hat=look[0]?'yes':'no';
- $('closetCount').textContent=Object.keys(state.clothes||{}).length+' / '+closet.length;
- $('dressTitle').textContent=i?(i.legendary?'Легендарное · ':'')+i.name:'Гардероб';
+ $('closetCount').textContent=closet.filter(j=>![1,2].includes(j.slot)&&state.clothes?.[j.key]).length+' / '+closet.filter(j=>![1,2].includes(j.slot)).length;
+ $('dressTitle').textContent=i?(i.mythic?'Мифическое · ':i.legendary?'Легендарное · ':'')+i.name:'Гардероб';
  $('dressFunds').innerHTML=i?(have?(equipped?'Надето':'Уже куплено'):'У тебя '+(state.unlimited?'∞':format(state[i.currency]))+' '+(i.currency==='hearts'?koinIcon:rubyIcon)):'';
  const btn=$('dressBuy');
  btn.disabled=busyDress||!i;
  btn.innerHTML=busyDress?'Сохраняю…':!i?'Нажми на вещь для примерки':equipped?'Снять':have?'Надеть':(dressConfirm?'Подтвердить · ':'Купить · ')+costDress(i);
  $('dressCancel').hidden=!dressConfirm;
  $('dressMine').textContent=onlyMine?'Все вещи':'Мои вещи';
- $('dressGrid').innerHTML=closet.filter(j=>(dressSlot===-1||j.slot===dressSlot)&&(!onlyMine||state.clothes?.[j.key])).sort((a,b)=>Number(b.currency==='hearts')-Number(a.currency==='hearts')||Number(!!b.isNew)-Number(!!a.isNew)||b.price-a.price||closet.indexOf(b)-closet.indexOf(a)).map(j=>
- '<button class="'+(j.legendary?'legend32':'')+'" data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(state.outfit?.[j.slot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
+ $('dressGrid').innerHTML=closet.filter(j=>![1,2].includes(j.slot)&&(dressSlot===-1||j.slot===dressSlot)&&(!onlyMine||state.clothes?.[j.key])).sort((a,b)=>Number(b.currency==='hearts')-Number(a.currency==='hearts')||Number(!!b.isNew)-Number(!!a.isNew)||b.price-a.price||closet.indexOf(b)-closet.indexOf(a)).map(j=>
+ '<button class="'+(j.mythic?'myth4915':j.legendary?'legend32':'')+'" data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(state.outfit?.[j.slot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
 }
 function setDressTab(open){
  $('dressing').hidden=!open;$('logPane').hidden=open;
@@ -1453,7 +1542,7 @@ function setDressTab(open){
 function initDress(){
  $('dressTab').onclick=()=>setDressTab(true);
  $('logTab').onclick=()=>setDressTab(false);
- $('dressSlot').innerHTML='<option value="-1">Все вещи</option>'+slots.map((label,n)=>'<option value="'+n+'">'+label+'</option>').join('');
+ $('dressSlot').innerHTML='<option value="-1">Все вещи</option>'+slots.map((label,n)=>[1,2].includes(n)?'':'<option value="'+n+'">'+label+'</option>').join('');
  $('dressSlot').value=String(dressSlot);
  const reset=()=>{
    dressKey='';
@@ -1495,12 +1584,12 @@ function draw26(result){
   $('lots26').innerHTML=rows26.map((r,j)=>{
     const s=skins[r.skin], own=r.seller===currentPlayerId;
     const star=!own&&['all','favorites'].includes(view26);
-    const price=view26==='history'?(own?'Продано':'Куплено')+' · '+money26(r.price):
-      view26==='stats'?(r.low?'от '+money26(r.low):'Нет лотов'):
-      view26==='offers'?(own?'Предлагают ':'Моя цена ')+money26(r.amount):
-      r.price?money26(r.price):'Выставить';
+    const price=view26==='history'?(own?'Продано':'Куплено')+' · '+(r.currency==='gold'?money26(r.price)+' золота':marketMoney4915(r.price)):
+      view26==='stats'?(r.low?'от '+marketMoney4915(r.low):'Нет лотов'):
+      view26==='offers'?(own?'Предлагают ':'Моя цена ')+marketMoney4915(r.amount):
+      r.price?marketMoney4915(r.price):'Выставить';
     return '<article class="tile27">'+(star?'<button class="star27" aria-label="Избранное" aria-pressed="'+!!r.favorite+'" data-n="'+j+'" data-do="star">'+(r.favorite?'★':'☆')+'</button>':'')+
-      '<button class="item27" data-do="details" data-n="'+j+'"><img src="assets/'+s.image+'.png" alt=""><strong>'+s.name+'</strong><small style="color:'+s.tier.color+'">'+s.tier.label+'</small><b>'+price+((r.price||r.low||r.amount)?' '+gold498():'')+'</b></button></article>';
+      '<button class="item27" data-do="details" data-n="'+j+'"><img src="assets/'+s.image+'.png" alt=""><strong>'+s.name+'</strong><small style="color:'+s.tier.color+'">'+s.tier.label+'</small><b>'+price+((r.price||r.low||r.amount)&&r.currency!=='gold'?' '+koinIcon:'')+'</b></button></article>';
   }).join('')||'<p class="empty26">'+(view26==='stock'?'Нет свободных легендарных или мифических скинов. Остальные скины из сундуков можно продать за рубины в коллекции.':'Здесь пока пусто.')+'</p>';
   $('more26').disabled=!result.more;$('less26').disabled=!sheet26;
   $('num26').textContent='Страница '+(sheet26+1);
@@ -1511,16 +1600,16 @@ function details27(r){
   selected27=r;
   const s=skins[r.skin],own=r.seller===currentPlayerId;
   const a=k=>action26(k,0),fee=Math.round(r.price/5);
-  let body=r.price?money26(r.price)+' '+gold498():'Из коллекции',actions='';
-  if(view26==='history')body=date26(r.created)+'<br>'+(own?'Продано за '+money26(r.price)+' · получено '+money26(r.price-r.fee):'Куплено за '+money26(r.price));
+  let body=r.price?marketMoney4915(r.price)+' '+koinIcon:'Из коллекции',actions='';
+  if(view26==='history'){const currency=r.currency==='gold'?' золота':' коинов',money=r.currency==='gold'?money26:marketMoney4915;body=date26(r.created)+'<br>'+(own?'Продано за '+money(r.price)+' · получено '+money(r.price-r.fee):'Куплено за '+money(r.price))+currency;}
   else if(view26==='stats'){
     body=chart28(r);actions=action26('find',0,'Смотреть лоты');
   }else if(view26==='offers'){
-    body+=' · предложение '+money26(r.amount);actions=own?a('accept')+a('reject'):a('withdraw');
+    body+=' · предложение '+marketMoney4915(r.amount);actions=own?a('accept')+a('reject'):a('withdraw');
   }else if(own){
-    if(r.lot)body+='<br>После комиссии '+money26(r.price-fee);
+    if(r.lot)body+='<br>После комиссии '+marketMoney4915(r.price-fee);
     actions=r.lot?a('cancel'):a('list');
-  }else actions=a('buy')+(r.price>10?a('bid'):'');
+  }else actions=a('buy')+(r.price>1?a('bid'):'');
   $('detail27').innerHTML='<button type="button" class="info497" data-market-info aria-label="Характеристики скина">i</button><img src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><span style="color:'+s.tier.color+'">'+s.tier.label+(s.limit?' · тираж '+s.limit:'')+'</span><p>'+body+'</p><div class="buttons26">'+actions+'</div>';
   $('card27').showModal();
 }
@@ -1530,7 +1619,7 @@ function filters26(){
     f.query=$('query27').value;f.skin=$('kind26').value; f.tier=Number($('tier26').value);f.sort=$('sort26').value;
     for(const k of ['min','max']){
       const raw=$(k+'26').value;
-      if(raw&&view26!=='stock'){f[k]=parse26(raw);if(!f[k])throw Error('Введи цену от 0,10 с точностью до копейки.');}
+      if(raw&&view26!=='stock'){f[k]=parse26(raw);if(!f[k])throw Error('Введи цену от 1 коина (целое число).');}
     }
     if(f.min>f.max)throw Error('Минимальная цена выше максимальной.');
   }
@@ -1575,7 +1664,7 @@ function dealPrice(){
   return type==='accept'?r.amount:r.price;
 }
 function chart28({first,days,low}){
- const head='<strong class="marketLow">'+(low?'Минимум на рынке · '+money26(low)+' '+gold498():'Сейчас таких лотов нет')+'</strong>';
+ const head='<strong class="marketLow">'+(low?'Минимум на рынке · '+marketMoney4915(low)+' '+koinIcon:'Сейчас таких лотов нет')+'</strong>';
  const nums=days.filter(n=>n!=null);
  if(!nums.length)return head+'<small>За последние 7 дней сделок не было.</small>';
  const lo=Math.min(...nums),hi=Math.max(...nums);
@@ -1584,14 +1673,14 @@ function chart28({first,days,low}){
  days.forEach((v,i)=>{
    const x=22+42*i,date=new Date((first+i)*86400000).toISOString().slice(5,10).split('-').reverse().join('.');
    svg+='<text x="'+x+'" y="93" fill="#c9b6d3" text-anchor="middle" font-size="11">'+date+'</text>';
-   labels+='<div>'+date+' · '+(v==null?'нет сделок':money26(v))+'</div>';
+   labels+='<div>'+date+' · '+(v==null?'нет сделок':marketMoney4915(v))+'</div>';
    if(v==null){last=null;return}
    const color=last==null||last===v?'#ffd172':v>last?'#74e5ab':'#ff7987';
    if(last!=null)svg+='<line x1="'+(x-42)+'" y1="'+y(last)+'" x2="'+x+'" y2="'+y(v)+'" stroke="'+color+'" stroke-width="3"/>';
-   svg+='<circle cx="'+x+'" cy="'+y(v)+'" r="4" fill="'+color+'"><title>'+date+' · '+money26(v)+'</title></circle>';
+   svg+='<circle cx="'+x+'" cy="'+y(v)+'" r="4" fill="'+color+'"><title>'+date+' · '+marketMoney4915(v)+'</title></circle>';
    last=v;
  });
- return head+'<small>Средняя цена сделок за день · 7 дней, UTC</small><svg viewBox="0 0 296 101" role="img" aria-label="График средних цен"><path d="M10 12H286M10 41H286M10 70H286" stroke="#684269"/>'+svg+'</svg><details><summary>'+money26(lo)+(lo===hi?'':' – '+money26(hi))+' золота · по дням</summary>'+labels+'</details>';
+ return head+'<small>Средняя цена сделок за день · 7 дней, UTC</small><svg viewBox="0 0 296 101" role="img" aria-label="График средних цен"><path d="M10 12H286M10 41H286M10 70H286" stroke="#684269"/>'+svg+'</svg><details><summary>'+marketMoney4915(lo)+(lo===hi?'':' – '+marketMoney4915(hi))+' коинов · по дням</summary>'+labels+'</details>';
 }
 async function loadQuote28(op){
  const box=$('quote28');box.textContent='Сравниваю цены…';
@@ -1605,11 +1694,11 @@ function previewDeal(){
   const {type,r}=operation26,n=dealPrice();
   const invalid=!n || (type==='bid'&&n>=r.price);
   $('approve26').disabled=invalid||busy26;
-  $('cost26').textContent=invalid?(type==='bid'?'Цена от 0,10 и ниже цены лота.':'Минимум 0,10 золота.') :
-    type==='list'||type==='accept'?'Комиссия '+money26(Math.round(n/5))+' · получишь '+money26(n-Math.round(n/5))+' золота.':
-    state.unlimited && (type==='buy'||type==='bid')?'Баланс ∞ · цена '+money26(n)+' золота.':
-    type==='buy'?'Спишется '+money26(n)+' золота.':type==='bid'?'При согласии продавца спишется '+money26(n)+' золота. До этого предложение можно отозвать.':'Подтверди действие.';
-  if(!invalid&&['list','buy','accept','bid'].includes(type))$('cost26').insertAdjacentHTML('beforeend',' '+gold498());
+  $('cost26').textContent=invalid?(type==='bid'?'Цена от 1 коина и ниже цены лота.':'Минимум 1 коин.') :
+    type==='list'||type==='accept'?'Комиссия '+marketMoney4915(Math.round(n/5))+' · получишь '+marketMoney4915(n-Math.round(n/5))+' коинов.':
+    state.unlimited && (type==='buy'||type==='bid')?'Баланс ∞ · цена '+marketMoney4915(n)+' коинов.':
+    type==='buy'?'Спишется '+marketMoney4915(n)+' коинов.':type==='bid'?'При согласии продавца спишется '+marketMoney4915(n)+' коинов. До этого предложение можно отозвать.':'Подтверди действие.';
+  if(!invalid&&['list','buy','accept','bid'].includes(type))$('cost26').insertAdjacentHTML('beforeend',' '+koinIcon);
 }
 function choose26(type,r){
   if(!r||busy26)return;
@@ -1622,7 +1711,7 @@ function choose26(type,r){
   $('approve26').textContent=labels26[type];
   $('amount26').hidden=!['list','bid'].includes(type);
   $('amount26').value='';
-  $('terms26').textContent=type==='list'?'Пока экземпляр на продаже, его нельзя выбрать. Если это последняя активная копия, включится серебряная монета.':type==='bid'?'Цена лота '+money26(r.price):'';
+  $('terms26').textContent=type==='list'?'Пока экземпляр на продаже, его нельзя выбрать. Если это последняя активная копия, включится серебряная монета.':type==='bid'?'Цена лота '+marketMoney4915(r.price):'';
   previewDeal();$('deal26').showModal();
 }
 async function commit26(){
@@ -1634,12 +1723,12 @@ async function commit26(){
     if(operation26.confirmed!==amount){
       operation26.confirmed=amount;
       $('amount26').hidden=true;$('quote28').hidden=true;
-      $('terms26').textContent='Вы уверены, что хотите '+(type==='list'?'выставить скин на продажу':'продать скин')+' за '+money26(amount)+' золота?';
+      $('terms26').textContent='Вы уверены, что хотите '+(type==='list'?'выставить скин на продажу':'продать скин')+' за '+marketMoney4915(amount)+' коинов?';
       $('approve26').textContent='Подтвердить';
       previewDeal();return;
     }
   }
-  const packet={type,piece:r.piece,lot:r.lot,bid:r.bid,on:!r.favorite,price:dealPrice(),requestId:crypto.randomUUID()};
+  const packet={type,piece:r.piece,lot:r.lot,bid:r.bid,on:!r.favorite,price:dealPrice(),currency:'koins',requestId:crypto.randomUUID()};
   busy26=true;$('approve26').disabled=true;
   try{
     await enqueue(async()=>{await flushTaps();if(signedIn)await send(packet)});
@@ -1781,7 +1870,7 @@ let roomCtx;
 let draft493=null;
 function begin493(key){
  confirm31=key;
- draft493=roomBounds(key)?{key,anchors:anchors42(),turns:0,pos:null}:null;
+ draft493=roomBounds(key)&&furnishings[key]?.kind!=='chandelier4915'?{key,anchors:anchors42(),turns:0,pos:null}:null;
 }
 function preview493(key){
  return confirm31===key&&draft493?.key===key?draft493:null;
@@ -1887,7 +1976,7 @@ function renderCabin(){
   $('choice38').hidden=!preview;
   if(preview){$('choice38').innerHTML='<button data-back aria-label="Отмена">×</button><b>'+preview.name+'</b><button data-buy>Купить · '+format(preview.cost)+' ' + gold498() + '</button>';
       if(preview493(confirm31)){
-        const noTurn=preview.group==='pet38';
+        const noTurn=preview.group==='pet38'||preview.kind==='chandelier4915';
         const hint='Перетащи для примерки'+(noTurn?'':' · Коснись для поворота');
         $('choice38').innerHTML+='<small>'+hint+'</small>';
       }
@@ -1898,7 +1987,7 @@ function renderCabin(){
   const tab=catalog31==='paint'?'paint':$('roomGroup').value;
   for(const button of $('groups44').children)button.setAttribute('aria-pressed',String(button.dataset.group===tab));
   const prefix=customMenu33(tab);
-  $('catalog31').innerHTML=prefix+Object.entries(furnishings).filter(([key,v])=>tab===(v.section|| (v.paint?'paint':['rug','floor','pet38','window'].includes(v.group)?v.group:['aurora','sparks'].includes(key)?'window':'decor'))).map(([key,v])=>{
+  $('catalog31').innerHTML=prefix+Object.entries(furnishings).filter(([key,v])=>key!=='sparks'&&(!v.copyOf||state.decorOwned?.[key]||state.decorOwned?.[v.previousCopy])&&tab===(v.section|| (v.paint?'paint':['rug','floor','pet38','window'].includes(v.group)?v.group:['aurora','sparks'].includes(key)?'window':'decor'))).map(([key,v])=>{
     const owned=!v.cost||state.decorOwned?.[key], active=v.paint?(state.shellColor||'lilac')===key:state.decorOn?.[key];
     const text=owned?(active?(v.paint?'Выбран':'Убрать'):(v.paint?'Выбрать':'Включить')):
       format(v.cost)+' ' + gold498() + '';
@@ -1908,7 +1997,8 @@ function renderCabin(){
 
   for(const slot of $('catalog31').querySelectorAll('.thumb38')){
     const k=slot.parentElement.dataset.item, box=roomBounds(k);
-    if(k==='tree')slot.innerHTML='<img src="assets/fir33.webp" alt="">';
+    if(furnishings[k].kind==='chandelier4915')slot.innerHTML=chandelierMarkup4915(k);
+    else if(k==='tree')slot.innerHTML='<img src="assets/fir33.webp" alt="">';
     else if(furnishings[k].group==='rug')slot.innerHTML='<span class="weave33 '+k+'"></span>';
     else if(box?.door)slot.innerHTML=door411(k);
     else if(box)sprite38(slot,k,box);
@@ -2114,10 +2204,7 @@ function animateRoom(now){
   }
   const fireLayer=$('pieces33').querySelector('.fire391');
   if(fireLayer)flame391(fireLayer,t,decor.hearth&&(reaction.lit||confirm31==='hearth'));
-  if(decor.sparks)for(let i=0;i<14;i++){
-    const x=128+108*Math.sin(i*4.1+t*.4),y=141+53*Math.sin(t*.93+i*7);
-    light(x,y,6,'#bcff5680');pixel(x,y,1,1,'#ebff96');
-  }
+  
   c.globalCompositeOperation='source-over';
 }
 
@@ -2137,7 +2224,7 @@ function position33(key){
  const art=key.startsWith('art:');
  if(art){
    const i=state.frame.indexOf(key.slice(4));
-   base.x=[32,224,55,201][i]??32;base.y=66;
+   base.x=[25,231,68,188][i]??32;base.y=66;
  }
  if(furnishings[key]?.kind){
    const n=furnishings[key].tone;
@@ -2171,7 +2258,7 @@ function customMenu33(tab){
    decor:'Тяни предмет или коснись для поворота. Поставь цветы на камин, шкаф, комод или стол.',
    window:'Перетащи окно на стене.',paper:'Выбери оттенок и узор стены.',
    rug:'Ковром может стать скин, купленный за коины.',
-   frame:'Две картины из сундуков. Перетаскивай их вдоль стены.',
+   frame:'До четырёх картин из сундуков. Перетаскивай их вдоль стены.',
    ornaments:'Выбери до шести скинов для ёлки. Нажми ещё раз, чтобы снять.'
  })[tab]||'';
  if(['wood','soft','things','garden','decor','paint','floor','window','pet38'].includes(tab))return '';
@@ -2308,6 +2395,7 @@ function paintRoom33(){
  windowNode.style.width=((on.panorama||on.horizonPane)?128:on.arch?82:on.cottage?104:92)*.51/2.56+'%';windowNode.style.height='23%';
  place33(windowNode,position33('view39'));windowNode.style.zIndex='0';layer.appendChild(windowNode);
  for(const key of keys){
+   if(furnishings[key]?.kind==='chandelier4915'){addChandelier4915(layer,key);continue;}
    const box=position33(key),node=document.createElement('div');
    node.dataset.piece=key;node.className='piece33';place33(node,box);
    node.style.width=box.w*.66/2.56+'%';node.style.height=box.h*.66/2.56+'%';
@@ -2346,9 +2434,9 @@ function door411(key){
  const pane=moon?'<circle cx="24" cy="28" r="14" fill="#272751"/><path d="M26 18a10 10 0 1 0 7 14A10 10 0 0 1 26 18" fill="#ffe09b" stroke="none"/><path d="M17 28h4m-2-2v4m10-8h3" stroke="#fffaca"/>':sage?'<path fill="#b7e2e6" d="M11 43V24a13 13 0 0 1 26 0v19Z"/><path d="M24 11v32M11 28h26" stroke-width="2"/>':'<path fill="'+light+'" d="M11 13h11v31H11zm15 0h11v31H26z"/><path fill="'+paint+'" d="M14 16h5v25h-5zm15 0h5v25h-5z"/>';
  return '<svg viewBox="0 0 48 96" width="100%" height="100%" stroke="'+edge+'" stroke-width="1.5"><path fill="'+light+'" d="M1 95V2h46v93Z"/><path fill="'+paint+'" d="M5 94V7h38v87Z"/><path stroke="'+light+'" d="M8 90V9h32"/>'+pane+'<path fill="'+light+'" d="M11 58h26v26H11Z"/><path fill="'+paint+'" d="M14 61h20v20H14Z"/><path d="M3 92h42" stroke-width="4"/><circle fill="#ffce61" cx="36" cy="51" r="3.5"/><circle fill="#fff6c4" stroke="none" cx="35" cy="50" r="1.4"/></svg>';
 }
-function vista34(d,weather){
+function vista34(d,weather,canvas=$('vista34')){
  const t=weather.time;
- const canvas=$('vista34'),stamp=[d.arch,d.cottage,d.panorama,d.loftPane,d.ivoryPane,d.clearPane,d.horizonPane,Math.floor(t*12),!!d.aurora].join(':');
+ const stamp=[d.arch,d.cottage,d.panorama,d.loftPane,d.ivoryPane,d.clearPane,d.horizonPane,Math.floor(t*12),!!d.aurora].join(':');
  if(canvas._stamp===stamp)return;
  canvas._stamp=stamp;
  const c=canvas.getContext('2d'),glass=d.clearPane||d.horizonPane,w=(d.panorama||d.horizonPane)?116:d.arch?70:d.cottage?92:80,l=128-w/2,r=l+w;
@@ -2564,9 +2652,10 @@ function life39(now,t,w,pet,room,reaction,d){
  if(!routine39||routine39.start!==roomStart||routine39.night!==night){
    routine39={start:roomStart,night,since:now,x:routine39?.x??128,y:routine39?.y??200,last:now};
  }
+ if(!Number.isFinite(routine39.x)||!Number.isFinite(routine39.y)){routine39.x=128;routine39.y=200;routine39.route=null}
  const r=routine39,dt=Math.min(.12,Math.max(0,(now-r.last)/1000));r.last=now;
  const age=(now-r.since)/1000,cycle=Math.floor(age/20);
- const tasks=[...active,...(state.frame||[]).map(k=>'art:'+k),...(state.coinRug?['coinRug']:[]),'view39','meal','idle'];
+ const tasks=[...active.filter(k=>furnishings[k]?.kind!=='chandelier4915'),...(state.frame||[]).map(k=>'art:'+k),...(state.coinRug?['coinRug']:[]),'view39','meal','idle'];
  if(companion)tasks.unshift(companion);
  if(d.books||d.shelf38)tasks.splice(1,0,d.books?'books':'shelf38');
  tasks.splice(2,0,'meal');
@@ -2612,7 +2701,7 @@ function life39(now,t,w,pet,room,reaction,d){
  if(paused){x=r.x;y=r.y}
  else if(k!=='meal'){
    const next=waypoint494(r,k,x,y,active,$('pieces33').dataset?.stamp);
-   x=next.x;y=next.y;
+   if(Number.isFinite(next?.x)&&Number.isFinite(next?.y)){x=next.x;y=next.y}else{r.route=null;x=r.x;y=r.y}
  }
  // Turn toward a new destination before pushing off.
  if(r.destination!==k){
@@ -2623,7 +2712,7 @@ function life39(now,t,w,pet,room,reaction,d){
  const distance=Math.hypot(x-r.x,y-r.y);
  r.speed=now<r.pushAt?0:Math.min(r.speed+dt*60,running?44:20,r.route?.points.length>1?Infinity:Math.sqrt(distance*110));
  const step=still||distance<.001?1:Math.min(1,dt*r.speed/distance);
- r.x+=(x-r.x)*step;r.y+=(y-r.y)*step;
+ r.x=Math.max(22,Math.min(234,r.x+(x-r.x)*step));r.y=Math.max(78+Math.abs(r.x-128)*.38,Math.min(240-Math.max(0,Math.abs(r.x-128)-50)*.64,r.y+(y-r.y)*step));
  const walking=!still&&!paused&&(distance>.45||r.route?.points.length>1&&k!=='meal'),asleep=change&&!walking&&now-r.darkAt>1000;
  const fun=!walking&&!sleep&&!still,reading=fun&&(k==='books'||k==='shelf38');
  const playing=!walking&&!sleep&&!still&&k===companion;
@@ -2705,7 +2794,7 @@ function flame391(canvas,time,lit){
 function compact42(n){return n<100000?format(n):n.toLocaleString('ru-RU',{notation:'compact',maximumFractionDigits:1})}
 function income42(s){return (rate42(s)*incomeFactor43(s,serverTime())/500).toLocaleString('ru-RU',{maximumFractionDigits:4})}
 function limit42(el,balance,unit){
- const cap=state.unlimited?Infinity:Math.max(0,Math.floor(balance/unit));
+ const cap=Math.min(Number(el.max)||100,state.unlimited?Infinity:Math.max(0,Math.floor(balance/unit)));
  el.min=cap?1:0;
  el.value=Math.min(cap,Math.max(1,Number(el.value)||1));
  el.disabled=!cap;
@@ -2941,10 +3030,10 @@ function setup42(){
  ['cabin','При нулевой сытости я зарабатываю на 20% меньше золота за нажатия и автодобычу. Нажми на яблоко и выбери еду. Сытость падает на 1% за 6 минут.','feed42'],
  ['click','Здесь мы работаем. Нажимай на монету в ритме. С шестого нажатия в серии можно получить коин.','coinButton'],
  ['cases','За золото покупай сундуки с рубинами. За коины можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
- ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до 15 минут за раз.','upgrades'],
+ ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до 24 часов за один период отсутствия.','upgrades'],
  ['shop','Кулак даёт +0,01 за уровень. Эпическое нажатие даёт +0,02, а в серии ×2 даёт +0,04. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
  ['skins','Здесь твоя коллекция. Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','skinNav28'],
- ['skins','На маркет можно выставить легендарные и мифические скины из сундуков. Комиссия 20%. Остальные скины из сундуков можно обменять на рубины.','skinNav28'],
+ ['skins','На маркет можно выставить легендарные и мифические скины из сундуков. Торговля только за коины, комиссия 20%. Остальные скины из сундуков можно обменять на рубины.','skinNav28'],
  ['cabin','В гардеробе примерь одежду. В разделе «Корпус» меняй мой цвет.','wear31'],
  ['cabin','Давай обустроимся! В разделе «Дом» выбери мебель. Перетаскивай её пальцем, а для поворота просто коснись.','decor31'],
  ['cabin','Поставь маленький декор на стол или камин. Нажми «Сохранить», чтобы выйти из расстановки. Потом коснись мебели, и я побегу к ней!','decor31'],
@@ -2954,7 +3043,12 @@ function setup42(){
  ["skins", "Базовые скины за 1 коин меняют вид золота. Для бонуса надень скин с редкостью. Кнопка i покажет прибавку за нажатия и автодобычу.", "skinNav28"],
  ["cabin", "В разделе «Окна и двери» примерь дверь и выбери окно с рамой или без неё. Перетащи их вдоль стены. Мебель можно выдвинуть за край и вернуть за видимую часть.", "decor31"],
  ["cabin", "Поверни камин топкой к себе, чтобы увидеть огонь. На полку можно поставить маленький декор.", "decor31"],
- ['cabin','Нажми на коин или рубин в балансе. Выбери количество и подтверди обмен. За 1 коин ты получишь 3 рубина. Обратного обмена нет.','koin411'],
+ ['cabin','Нажми на коин или рубин в балансе. Выбери количество и подтверди обмен. За 1 коин ты получишь 3 рубина или 500 золота. Обратного обмена нет.','koin411'],
+ ['leaders4915','В рейтинге можно посмотреть нажатия и доход игроков, их коллекции, а также сходить в гости к другому IIWII. Имя можно сделать публичным по желанию.','rankSort4915'],
+ ['cabin','В доме можно купить несколько копий одной вещи, выбрать люстру и повесить до четырёх картин. В гардеробе появились мифические вещи.','decor31'],
+ ['shop','Удерживай кнопку улучшения для ускоренной покупки. Все улучшения на 30% дешевле прежних цен.','upgrades'],
+ ['cases','За одну операцию можно купить или открыть не больше ста сундуков.','chestNav'],
+ ['cabin','В настройках можно отправить жалобу на читера или ошибку.','settings42'],
  ['cabin','В настройках можно сменить язык, имя и громкость. Вернись сюда, чтобы повторить обучение.','settings42']
  ];
  let i=0,single=false;

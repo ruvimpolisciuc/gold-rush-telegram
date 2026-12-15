@@ -34,7 +34,7 @@ export function plan41(keys,items,positions){
     if(score<best){best=score;choice={x,y,r,h}}
    }
   }
-  out[k]=choice;taken.push(choice);
+  out[k]=choice||{x:Math.max(25,Math.min(231,goal.x)),y:Math.max(112,Math.min(220,goal.y)),r,h};taken.push(out[k]);
  }
  return out;
 }

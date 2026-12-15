@@ -1,4 +1,4 @@
-import {closet} from './closet2.js?v=491';
+import {closet} from './closet2.js?v=4915-release1';
 export function art(item){
  const {slot,n,color:c}=item,d='#311c43',w='#fff4cf',g='#ffd560',b='#65e4fd';
  const r=(x,y,l,h,f=c)=>'<rect x="'+x+'" y="'+y+'" width="'+l+'" height="'+h+'" fill="'+f+'"/>';
@@ -8,7 +8,20 @@ export function art(item){
  const ring=(x,y,a,h=a,f=c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+h+'" fill="none" stroke="'+f+'" stroke-width="2"/>';
  const gem=(x,y,f=c)=>path(x+' '+y+'l4 4 -4 5 -4 -5',f)+r(x-1,y+2,2,2,w);
  let s='',motion='';
- if(item.theme!==undefined){
+ if(item.mythic){
+   const a=item.accent,j=n-28;
+   if(slot===0){
+     s=mirror(path('0 2l-4 -12 7 4 4 -7 4 10 7 -7v13',d)+path('1 0l-2 -8 6 4 3 -8 4 9 5 -5v8',c)+r(2,-1,15,2,a))+gem(18,-12,a)+r(0,1,36,3,d);
+     s+=[ring(18,-7,13,3,a),mirror(path('5 -2l-6 -15 7 4 4 8',a)),mirror(gem(8,-8,b)),mirror(path('3 -4l-5 -16 9 9 -1 6',a)),star(18,-17,a)+mirror(star(7,-10,c))][j];
+   }else if(slot===3){
+     s=mirror(path('15 8l-22 -15 2 18 -9 11 4 13 13 -5 12 7 3 -19',d)+path('12 12L-8 1l4 13 -7 9 5 7 9 -4 9 7',c)+path('7 13L-5 6l4 10 -5 8 4 3 8 -5 4 7',a));
+     s+=[mirror(ring(-2,16,6,9,a)),mirror(path('-4 19l7 -12 -1 13 5 -3 -5 13',g)),mirror(gem(-1,18,b)+gem(8,26,a)),mirror(path('5 7l-10 14 7 -2 -2 11 11 -17',a)),mirror(star(-4,12,w)+star(5,27,a)+gem(0,20,c))][j];motion='flutter';
+   }else if(slot===4){
+     s=ring(18,14,26,26,c)+ring(18,14,30,24,a);
+     for(let i=0;i<16;i++){const x=18+Math.round(27*Math.cos(i*Math.PI/8)),y=14+Math.round(27*Math.sin(i*Math.PI/8));s+=i%3?star(x,y,i%2?a:c):gem(x,y-3,w)}
+     motion=j?'orbit':'pulse';
+   }
+ } else if(item.theme!==undefined){
    const a=item.accent,j=item.theme;
    const arc=mirror(path('0 0l4 -6 8 -4 6 1v11H0',c));
    const bead=(x,y,f)=>r(x-2,y-2,5,5,d)+r(x-1,y-1,3,3,f)+r(x-1,y-1,1,1,w);
@@ -99,7 +112,7 @@ export function art(item){
  path('2 2v-13l8 7 8 -10 8 10 8 -7v13')+r(2,0,32,3,w)+gem(18,-7,'#ff4545')
  ][n];
  }
- if(item.theme===undefined&&!item.legendary&&slot===1){
+ if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===1){
  const band=r(3,25,30,4),chain=mirror(path('2 24h5l11 7v3l-16 -7',g));
  s=[
  path('13 25h10l-3 5 3 7 -5 4 -5 -4 3 -7')+r(15,26,6,2,w),
@@ -124,7 +137,7 @@ export function art(item){
  chain+path('11 29h5l2 2 2 -2h5v5l-7 6 -7 -6')+r(13,30,3,2,w)
  ][n];
  }
- if(item.theme===undefined&&!item.legendary&&slot===2){
+ if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===2){
  const bar=r(1,9,34,2),lens=r(3,9,13,8,d)+r(5,10,4,2,w);
  s=[
  mirror(ring(10,13,6))+r(16,12,4,2),
@@ -149,7 +162,7 @@ export function art(item){
  mirror(path('0 6l17 4 1 10 -15 -3')+r(5,11,9,4,d)+r(6,11,4,1,w))
  ][n];
  }
- if(item.theme===undefined&&!item.legendary&&slot===3){
+ if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===3){
  const wing=mirror;
  s=[
  r(-6,9,48,20)+wing(r(-5,14,5,3,g)+r(-4,19,4,6,d)),
@@ -175,7 +188,7 @@ export function art(item){
  ][n];
  motion='flutter';
  }
- if(item.theme===undefined&&!item.legendary&&slot===4){
+ if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===4){
  const dots=(amount,style)=>Array.from({length:amount},(_,i)=>{
   const a=i*6.283/amount+.2*n,x=Math.round(18+Math.cos(a)*25),y=Math.round(14+Math.sin(a)*21);
   return style===1?star(x,y,i%2?w:c):style===2?gem(x,y-3):r(x,y,2+i%3,2+(i%2)*3,i%3?c:w);
@@ -195,7 +208,7 @@ export function art(item){
  return '<svg class="wearArt '+motion+'" viewBox="-14 -18 64 66" aria-hidden="true" style="--tint:'+c+';--speed:'+(4+n%6)+'s" shape-rendering="crispEdges"><g>'+fabric36(item,s)+'</g></svg>';
 }
 export function clothesMarkup(outfit){
- return [4,3,0,2,1].map(slot=>{
+ return [4,3,0].map(slot=>{
   const item=closet.find(i=>i.slot===slot&&i.key===outfit?.[slot]);
   return item?'<span class="layer layer'+slot+'" style="--glow:'+item.color+'">'+art(item)+'</span>':'';
  }).join('');

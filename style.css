@@ -1100,3 +1100,45 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 
 /* Keep companion work animation inside its own slot. */
 #companion{overflow:hidden;isolation:isolate}#detail27{position:relative}#detail27 [data-market-info]{position:absolute;right:8px;top:8px;z-index:2}
+
+/* 4.9.15: social, moderation and ceiling lights */
+#dock28{grid-template-columns:repeat(7,minmax(0,1fr))}
+[data-home=no] #dock28{grid-template-columns:repeat(6,minmax(0,1fr))}
+#dock28 .tab{min-width:0;font-size:clamp(9px,2.25vw,12px)}
+#leaders4915{padding:12px 0}
+#leaders4915>label,#leaders4915>small{display:block;margin:8px 0}
+#rankSort4915{width:100%}
+.rankPrivacy4915{font-size:12px;color:var(--muted)}
+.rankPrivacy4915 input{width:auto}
+#rankRows4915{display:grid;gap:7px;margin-top:8px}
+.rankRow4915{display:grid;grid-template-columns:24px 40px minmax(0,1fr) minmax(48px,auto);align-items:center;gap:9px;text-align:left;padding:9px;border-radius:12px}
+.rankRow4915 img{width:36px;height:36px;object-fit:contain}
+.rankRow4915 span{overflow-wrap:anywhere}
+.rankRow4915 strong{color:#ffd581;text-align:right;font-size:14px}
+.rankCollection4915{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.rankCollection4915>div{padding:8px;border:1px solid #77558b;border-radius:10px;text-align:center}
+.rankCollection4915 img{width:100%;max-height:85px;object-fit:contain}.rankCollection4915 p{font-size:12px;overflow-wrap:anywhere}
+#visitRoom4915{width:100%;aspect-ratio:1;position:relative;overflow:hidden;isolation:isolate;border-radius:12px}
+.visitFloor4915{position:absolute;inset:0;width:100%;height:100%}
+.visitPiece4915{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
+.visitPiece4915 img,.visitPiece4915 canvas,.visitPiece4915 svg{display:block;width:100%;height:100%;object-fit:contain}
+.visitArt4915{background:#b67d40;border:3px solid #e3bd78;padding:3px;box-shadow:1px 3px #4b2634}
+.visitRug4915{border-radius:50%;overflow:hidden;opacity:.9}
+.visitRobot4915{animation:visitBounce4915 2.8s ease-in-out infinite alternate;display:grid;place-items:center}
+.visitRobot4915 small{position:absolute;top:105%;white-space:nowrap;max-width:130px;text-overflow:ellipsis;overflow:hidden;color:#40264d;background:#fff1d6dd;padding:2px 4px;border-radius:4px;font-size:10px}
+.visitBotBody4915{position:absolute;inset:14% 6% 12%;border:3px solid var(--visitEdge);border-radius:18%;background:var(--visitBody);box-shadow:1px 3px 0 #352144}
+.visitAntenna4915{position:absolute;bottom:100%;left:48%;width:8%;height:20%;background:#6c477b}
+.visitAntenna4915:after{content:'';position:absolute;top:-25%;left:-75%;width:250%;aspect-ratio:1;background:#ffdc87;border-radius:30%}
+.visitScreen4915{position:absolute;inset:15% 11% 19%;background:#231439;border-radius:15%;display:flex;align-items:center;justify-content:center;gap:18%}
+.visitScreen4915 i{width:15%;height:27%;background:#f5d6ff;border-radius:2px}.visitScreen4915 b{position:absolute;width:23%;height:8%;background:#f5d6ff;top:70%}
+.visitFeet4915{position:absolute;top:100%;left:14%;width:26%;height:17%;background:#3d2953;box-shadow:16px 0 #3d2953}
+.visitWear4915{position:absolute;inset:0;pointer-events:none}
+@keyframes visitBounce4915{0%,60%{translate:0 0}80%{translate:0 -4px}100%{translate:0 0}}
+.chandelier4915{position:absolute;left:50%;top:0;width:25%;height:22%;transform:translateX(-50%);z-index:300;pointer-events:none;filter:drop-shadow(0 2px 7px #ffcd7d80)}
+.chandelier4915 svg{width:100%;height:100%}
+.moderationForm4915{display:grid;gap:9px;margin:10px 0}
+.moderationForm4915 label{display:grid;gap:5px}
+.moderationForm4915 textarea,.moderationForm4915 input,.moderationForm4915 select{width:100%;padding:8px;color:inherit;background:#2b1c39;border:1px solid #765485;border-radius:8px}
+#reports4915 article{border-bottom:1px solid #77558b;padding:8px 0;overflow-wrap:anywhere}
+#dressGrid .myth4915{border-color:#ff818e;background:radial-gradient(ellipse,#5d293c,#26152f);box-shadow:inset 0 0 8px #f6879444}
+@media(prefers-reduced-motion:reduce){.visitRobot4915{animation:none}}

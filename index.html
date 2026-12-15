@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=beta4914-market4">
-  <script type="module" src="locale44.js?v=4911"></script>
-  <script type="module" src="game.js?v=beta4915-rank1"></script>
+  <link rel="stylesheet" href="style.css?v=4915-release1">
+  <script type="module" src="locale44.js?v=4915-release1"></script>
+  <script type="module" src="game.js?v=4915-release1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
       <button class="tab" id="transferTab" data-tab="market"><img src="assets/nav/market-29.webp" alt="">Маркет</button>
       <button class="tab" data-tab="cases"><img src="assets/nav/chests-29.webp" alt="">Мои сундуки</button>
       <button class="tab" data-tab="shop"><img src="assets/nav/upgrades-29.webp" alt="">Улучшения</button>
-      <button class="tab" data-tab="leaders4915"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffcf60" d="M8 3h16v5h6v5l-8 7h-4v5h7v4H7v-4h7v-5h-4l-8-7V8h6zm-2 8v2l4 3-2-5zm20 0-2 5 4-3v-2z"/></svg>Топ</button>
+      <button class="tab" data-tab="leaders4915"><img src="assets/nav/trophy-4915.webp" alt="">Топ</button>
     </nav>
     <div id="skinNav28" hidden><button class="tab" data-tab="skins">Коллекция</button><button class="tab" data-tab="market">Маркет</button></div>
     <div id="companion" class="companion" data-mood="idle">
@@ -82,16 +82,22 @@
       <div id="studio33" hidden><button id="layout41" type="button" hidden>Сохранить</button><div id="groups44" aria-label="Раздел уюта"></div><select hidden id="roomGroup" aria-label="Раздел уюта"><option value="decor">Мебель и декор</option><option value="soft">Диваны и пуфы</option><option value="wood">Столы и комоды</option><option value="garden">Растения</option><option value="things">Детали интерьера</option><option value="pet38">Питомцы</option><option value="floor">Пол</option><option value="window">Окна и двери</option><option value="paper">Стены</option><option value="rug">Ковры</option><option value="frame">Картины</option><option value="ornaments">Украшения ёлки</option></select><small id="help33"></small></div>
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
-    <section id="leaders4915" class="page"><header class="section-head"><h2>Таблица лидеров</h2></header><select id="rankSort4915"><option value="clicks">Нажатия</option><option value="gold">Баланс золота</option><option value="rubies">Баланс рубинов</option><option value="koins">Баланс коинов</option></select><div id="rankRows4915"></div><div id="rankProfile4915" hidden></div></section>
+    <section id="leaders4915" class="page">
+      <header class="section-head"><h2>Таблица лидеров</h2></header>
+      <label for="rankSort4915">Рейтинг по</label><select id="rankSort4915"><option value="clicks">Нажатиям</option><option value="gold">Заработанному золоту</option><option value="rubies">Заработанным рубинам</option><option value="koins">Заработанным коинам</option></select>
+      <small>Нажатия — за всё время. Доход — с обновления 4.9.15.</small>
+      <label class="rankPrivacy4915"><input type="checkbox" id="rankPublic4915"> Показывать моё игровое имя другим игрокам</label>
+      <p id="rankStatus4915" role="status"></p><div id="rankRows4915"></div><div id="rankProfile4915" hidden></div>
+    </section>
     <section id="market" class="page">
-      <header class="marketHead"><img src="assets/nav/market-29.webp" alt=""><div><h2>Маркет</h2><p>Легендарные и мифические из сундуков · комиссия 20%</p></div></header>
+      <header class="marketHead"><img src="assets/nav/market-29.webp" alt=""><div><h2>Маркет</h2><p>Легендарные и мифические · торговля за коины · комиссия 20%</p></div></header>
       <div id="sections26"></div>
 <div id="sub27" hidden><select id="group27" aria-label="Мои сделки"><option value="mine">Мои лоты</option><option value="offers">Предложения</option><option value="history">Покупки и продажи</option></select></div>
 <div id="search27"><input id="query27" type="search" placeholder="Найти скин" aria-label="Название скина"><button id="filterBtn">Фильтры</button></div>
 <div id="fold27" hidden><div class="buttons26"><button id="stars27">Избранное</button><button id="prices27">Цены</button></div><form id="filter26">
         <select id="kind26" aria-label="Скин"><option value="">Все скины</option></select>
         <select id="tier26" aria-label="Редкость"><option value="-1">Любая редкость</option></select>
-        <div id="range26"><input id="min26" inputmode="decimal" placeholder="Цена от" aria-label="От"><input id="max26" inputmode="decimal" placeholder="До" aria-label="До"></div>
+        <div id="range26"><input id="min26" inputmode="numeric" placeholder="Цена от" aria-label="От"><input id="max26" inputmode="numeric" placeholder="До" aria-label="До"></div>
         <select id="sort26" aria-label="Порядок"><option value="new">Новые</option><option value="low">Сначала дешевле</option><option value="high">Сначала дороже</option></select>
         <button type="submit">Применить</button><button type="button" id="reset26">Сбросить</button>
       </form>
@@ -142,7 +148,7 @@
       
     </section>
 
-      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.14 БЕТА <span id="online498" hidden></span></small>
+      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.15 <span id="online498" hidden></span></small>
   </main>
   <dialog id="dawn28"><h2>First Ray</h2><p>Купить и надеть за 150 коинов и 250 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
@@ -154,7 +160,7 @@
     <button class="action" id="saveName">Начать игру</button>
     <button type="button" id="later">Позже</button>
   </form></dialog>
-  <dialog id="card27"><button id="close27">Закрыть</button><div id="detail27"></div></dialog><dialog id="deal26"><h2 id="title26"></h2><div id="quote28" hidden></div><p id="terms26"></p><input aria-label="Цена в золоте" id="amount26" maxlength="20" inputmode="decimal" placeholder="Цена от 0,10"><p id="cost26"></p><button id="approve26" class="action"></button><button id="abort26">Отмена</button></dialog>
+  <dialog id="card27"><button id="close27">Закрыть</button><div id="detail27"></div></dialog><dialog id="deal26"><h2 id="title26"></h2><div id="quote28" hidden></div><p id="terms26"></p><input aria-label="Цена в коинах" id="amount26" maxlength="20" inputmode="numeric" placeholder="Цена от 1 коина"><p id="cost26"></p><button id="approve26" class="action"></button><button id="abort26">Отмена</button></dialog>
   <dialog id="chat26"><div class="bar26"><i class="botIcon"></i><h2>Гардероб IIWII</h2><button id="closeChat">Закрыть</button></div><div id="dressTabs" hidden><button id="logTab">Сообщения</button><button id="dressTab">Гардероб</button></div><div id="logPane"><div id="messages26"></div><button class="action" id="read26">Прочитать всё</button></div>
     <div class="menu31"><button id="clothes45">Одежда</button><button id="paint31" aria-expanded="false">Корпус</button></div><section id="dressing" hidden>
       <div class="bar26"><select id="dressSlot" aria-label="Категория"></select><button id="dressMine">Мои вещи</button><small id="closetCount"></small></div>
@@ -179,13 +185,13 @@
     <div><button id="duplicates35">Только дубликаты</button><button id="all35">Продать всё</button></div>
   </div>
   <p aria-live="polite"></p><form method="dialog"><button class="action" value="no">Отмена</button><button class="action" value="yes">Продать</button></form></dialog><dialog id="about497" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><div id="facts497"></div></dialog><dialog id="options42"  class="sheet42">
-<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.14 · Бета</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
+<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.15</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
 <div id="prefs44">
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Звук <input type="checkbox" id="sound44"></label>
 <label>Иви <input type="range" min="0" max="100" id="bot44"></label>
 <label>Погода <input type="range" min="0" max="100" id="rain44"></label></div>
-<div class="services472"><button id="promoOpen46">Промокоды</button></div><button id="editName">Изменить имя</button><button id="learn42">Обучение с IIWII</button>
+<div class="services472"><button id="promoOpen46">Промокоды</button></div><button id="editName">Изменить имя</button><button id="openModeration4915">Жалобы и модерация</button><button id="learn42">Обучение с IIWII</button>
 
 <button data-close42>Закрыть</button></dialog>
 <dialog class="sheet42" id="food42"><h2>Обед для IIWII</h2><p>Сытость снижается на 1% за 6 минут. При нулевой сытости нажатия и автодобыча дают на 20% меньше золота. Любая еда вернёт полный доход.</p><div id="dishes42"></div><button data-close42>Назад</button></dialog>
@@ -217,5 +223,11 @@
 <div id="log47" aria-live="polite"></div>
 <p role="status" id="err47"></p>
 <form id="compose47"><input id="gift498" type="number" min="0" max="1000000" placeholder="Подарок в коинах" hidden><input id="text47" maxlength="1000" required placeholder="Введите сообщение" autocomplete="off"><button class="action">Отправить</button></form>
-<button data-close42>Закрыть</button></dialog></body>
+<button data-close42>Закрыть</button></dialog><dialog id="visit4915" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><h2 id="visitTitle4915"></h2><div id="visitRoom4915"></div><p>Ты в гостях. Изменять чужой дом нельзя.</p><button data-close42>Вернуться</button></dialog>
+<dialog id="moderation4915" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><h2>Жалобы и модерация</h2>
+  <form id="reportForm4915" class="moderationForm4915"><label>Тип жалобы<select id="reportKind4915"><option value="cheat">Подозрение на читы</option><option value="bug">Ошибка игры</option></select></label>
+    <label>ID игрока (для читов обязательно)<input id="reportId4915" maxlength="19" placeholder="GR-…"></label><label>Что произошло?<textarea id="reportReason4915" required minlength="3" maxlength="500" rows="4"></textarea></label><button class="action">Отправить жалобу</button></form>
+  <section id="moderationAdmin4915" hidden><form id="moderationForm4915" class="moderationForm4915"><label>ID игрока<input id="moderationId4915" required maxlength="19" placeholder="GR-…"></label><label>Действие<select id="moderationMode4915"><option value="ban">Заблокировать</option><option value="unban">Разблокировать</option><option value="reset">Сбросить прогресс</option></select></label><label>Причина<textarea id="moderationReason4915" required minlength="3" maxlength="500" rows="3"></textarea></label><button class="action">Подтвердить</button></form><h3>Жалобы игроков</h3><button id="reloadReports4915">Обновить</button><div id="reports4915"></div></section>
+  <p id="moderationStatus4915" role="status"></p><button data-close42>Закрыть</button>
+</dialog></body>
 </html>

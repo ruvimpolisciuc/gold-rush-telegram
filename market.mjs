@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {exchange,tradable,skins,tiers,royalCards,royalWeights} from './rules.js';
 const keys=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards);
-const money=n=>Math.floor(n/100).toLocaleString('ru-RU')+','+String(n%100).padStart(2,'0');
+const money=n=>n.toLocaleString('ru-RU')+' коин(ов)';
 const oldTitle={common:'закат',uncommon:'сабля',rare:'стрекоза',epic:'феникс',legendary:'огненное солнце',eye:'око'};
 const label=r=>skins[r.skin].name;
 export function createMarket(db,check,load,write,unlimited){
@@ -36,7 +36,15 @@ export function createMarket(db,check,load,write,unlimited){
       run('DELETE FROM lots WHERE id IN ('+ids+')',...allowed);
       run('INSERT INTO changes28 VALUES(34)');
     }
-    if(get('SELECT version FROM changes28 WHERE version=29'))return;
+    if(get('SELECT version FROM changes28 WHERE version=29')){
+      if(!get('SELECT version FROM changes28 WHERE version=4915')){
+        for(const table of ['lots','bids','stars']){run('CREATE TABLE '+table+'4915_gold_backup AS SELECT * FROM '+table);run('DELETE FROM '+table);}
+        run('CREATE TABLE sales4915_gold_backup AS SELECT * FROM sales');
+        run('DELETE FROM sales');
+        run('INSERT INTO changes28 VALUES(4915)');
+      }
+      return;
+    }
     run('CREATE TABLE lots29_backup AS SELECT * FROM lots');
     run('CREATE TABLE bids29_backup AS SELECT * FROM bids');
     run('CREATE TABLE sales29_backup AS SELECT * FROM sales');
@@ -44,6 +52,7 @@ export function createMarket(db,check,load,write,unlimited){
     run('UPDATE bids SET amount=(amount+5)/10');
     run('UPDATE sales SET price=(price+5)/10,fee=(fee+5)/10');
     run('INSERT INTO changes28 VALUES(29)');
+    upgrade();
   }
   function upgrade28(){
     if(get('SELECT version FROM changes28 WHERE version=28'))return;
@@ -100,10 +109,11 @@ export function createMarket(db,check,load,write,unlimited){
     return {id,serial,duplicate};
   }
   function adjust(s,delta){
-    const sum=BigInt(s.coins)*100n+BigInt(s.cents||0)+BigInt(delta);
-    check(sum>=0n,'У покупателя недостаточно золота.');
-    check(sum/100n<=BigInt(Number.MAX_SAFE_INTEGER),'Превышен допустимый баланс.');
-    s.coins=Number(sum/100n);s.cents=Number(sum%100n);
+    const sum=s.hearts+delta;
+    check(Number.isSafeInteger(sum)&&sum>=0,'Недостаточно коинов или превышен допустимый баланс.');
+    s.hearts=sum;
+    if(delta>0){const e=s.earned4915??={gold:0,rubies:0,koins:0};e.koins=Math.min(Number.MAX_SAFE_INTEGER,(e.koins||0)+delta)}
+
   }
   function note(p,now,text){
     const s=p.state;
@@ -127,7 +137,7 @@ export function createMarket(db,check,load,write,unlimited){
       const rows=all(sql+' LIMIT 13 OFFSET ?',...args,offset);
       return {rows:rows.slice(0,12),more:rows.length>12};
     };
-    if(i.view==='history')return page('SELECT * FROM sales WHERE (seller=? OR buyer=?) AND id>? ORDER BY id DESC',me,me,p.state.historyAfter||0);
+    if(i.view==='history')return page("SELECT * FROM (SELECT *, 'koins' AS currency FROM sales UNION ALL SELECT *, 'gold' AS currency FROM sales4915_gold_backup) WHERE (seller=? OR buyer=?) AND id>? ORDER BY id DESC",me,me,p.state.historyAfter||0);
     check(i.view!=='trail','История владельцев недоступна.');
     if(i.view==='stats')return {rows:keys.map(k=>quote(k,now))};
     if(i.view==='offers') return page(`SELECT b.id AS bid,b.buyer,b.amount,l.id AS lot,l.price,l.seller,p.skin,p.serial,p.id AS piece
@@ -159,7 +169,8 @@ export function createMarket(db,check,load,write,unlimited){
   }
   function act(p,i,now){
     const me=p.public_id,s=p.state;
-    const valid=n=>Number.isSafeInteger(n)&&n>=10;
+    const valid=n=>Number.isSafeInteger(n)&&n>=1;
+    if(['list','buy','bid','accept'].includes(i.type))check(i.currency==='koins','Маркет обновлён. Перезапусти игру.',409);
     const close=id=>{
       run('DELETE FROM bids WHERE lot=?',id);run('DELETE FROM stars WHERE lot=?',id);run('DELETE FROM lots WHERE id=?',id);
     };
@@ -196,7 +207,7 @@ export function createMarket(db,check,load,write,unlimited){
       return {gems,count};
     }
     if(i.type==='list'){
-      check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 0,10 золота.');
+      check(valid(i.price)&&Number.isSafeInteger(i.piece),'Цена от 1 коина.');
       const item=get('SELECT * FROM pieces WHERE id=? AND owner=?',i.piece,me);
       check(item&&tradable(item.skin)&&!get('SELECT id FROM lots WHERE piece=?',i.piece),'Экземпляр недоступен.');
       run('INSERT INTO lots(piece,seller,price,created) VALUES(?,?,?,?)',item.id,me,i.price,now);
@@ -217,8 +228,8 @@ export function createMarket(db,check,load,write,unlimited){
       return {};
     }
     if(i.type==='bid'){
-      check(!own&&valid(i.price)&&i.price<lot.price,'Предложи от 0,10 до цены лота, не включая её.');
-      check(unlimited(p)||BigInt(s.coins)*100n+BigInt(s.cents)>=BigInt(i.price),'Недостаточно золота.');
+      check(!own&&valid(i.price)&&i.price<lot.price,'Предложи от 1 коина до цены лота, не включая её.');
+      check(unlimited(p)||s.hearts>=i.price,'Недостаточно коинов.');
       check(!get('SELECT id FROM bids WHERE buyer=? AND lot=?',me,lot.id),'Сначала отзови старое предложение.');
       run('INSERT INTO bids(lot,buyer,amount) VALUES(?,?,?)',lot.id,me,i.price);
       const seller=load(lot.seller);note(seller,now,'За '+name+' предлагают '+money(i.price)+'. Открой «Мои сделки» → «Предложения».');write(seller);
@@ -237,6 +248,7 @@ export function createMarket(db,check,load,write,unlimited){
       price=b.amount;buyerId=b.buyer;
     }else check(i.type==='buy'&&!own,'Нельзя купить свой лот.');
     check(i.price===price&&buyerId!==lot.seller,'Цена изменилась. Обнови маркет.');
+    check(!get('SELECT 1 FROM bans4915 WHERE player=? OR player=?',buyerId,lot.seller),'Один из участников заблокирован.',403);
     const buyer=own?load(buyerId):p,seller=own?p:load(lot.seller);
     const fee=Math.round(price/5),net=price-fee;
     if(!unlimited(buyer))adjust(buyer.state,-price);
@@ -248,7 +260,7 @@ export function createMarket(db,check,load,write,unlimited){
     run('UPDATE pieces SET owner=? WHERE id=?',buyerId,lot.piece);
     close(lot.id);
     if(a.activeSkin===k&&!free(lot.seller,k))a.activeSkin='silver';
-    run('INSERT INTO sales(piece,skin,serial,seller,buyer,price,fee,created) VALUES(?,?,?,?,?,?,?,?)',lot.piece,k,lot.serial,lot.seller,buyerId,price,fee,now);
+    run('INSERT INTO sales(id,piece,skin,serial,seller,buyer,price,fee,created) SELECT MAX(COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0),COALESCE((SELECT MAX(id) FROM sales),0))+1,?,?,?,?,?,?,?,?',lot.piece,k,lot.serial,lot.seller,buyerId,price,fee,now);
     note(seller,now,name+' продан. Получено '+money(net)+' после комиссии.');
     note(buyer,now,'Куплен '+name+' за '+money(price)+'.');
     write(own?buyer:seller);

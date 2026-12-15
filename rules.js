@@ -142,7 +142,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=491';
+export {closet,slots} from './closet2.js?v=4915-release1';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {
@@ -230,15 +230,15 @@ export const auto42=(s,sec,now)=>Math.floor(autoUnits43(s,sec,now)/25);
 export const incomeFactor43=(s,now)=>fullness42(s,now)>0?1:.8;
 export const food42={apple:['Яблоко',300,20],soup:['Суп',720,55],pie:['Пирог',1200,100]};
 export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
-export const surface42=k=>['hearth','shelf38'].includes(k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
-export const small42=k=>['books','flowers','gems','globe','presents'].includes(k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
+export const surface42=k=>['hearth','shelf38'].includes(furnishings[k]?.copyOf||k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
+export const small42=k=>['books','flowers','gems','globe','presents'].includes(furnishings[k]?.copyOf||k)||['bouquet','cake','cactus','lantern'].includes(furnishings[k]?.kind);
 export function exchange(key){
  if(!Object.hasOwn(skins,key)||skins[key].personal)return 0;
  if(skins[key].card)return {venom:12,frost:22,ember:22,eclipse:36}[key]||0;
  return [10,20,35,50][tiers.indexOf(skins[key].tier)]||0;
 }
 export const tradable=k=>Object.hasOwn(skins,k)&&!skins[k].personal&&tiers.indexOf(skins[k].tier)>=4;
-export const frameX=x=>x<128?Math.max(23,Math.min(x,73)):Math.min(233,Math.max(x,183));
+export const frameX=x=>Math.max(18,Math.min(238,x));
 
 // Three coordinated fabric and wood finishes for each studio piece.
 const collections40=[
@@ -280,4 +280,19 @@ const roomPrices={
 for(const [key,item] of Object.entries(furnishings)){
  if(Object.hasOwn(roomPrices,key))item.cost=roomPrices[key];
  else if(item.paint&&item.cost)item.cost=450;
+}
+
+// Independent instances: four of each purchasable floor piece. Old item keys stay intact.
+for(const [key,item] of Object.entries(furnishings)){
+ if(!item.cost||item.paint||item.group&&!['chair'].includes(item.group)||!roomBounds(key)||['tree','hearth','sparks','aurora'].includes(key))continue;
+ const original=roomBounds(key);
+ for(let n=2;n<=4;n++){
+   const copy=key+'Copy4915_'+n;
+   furnishings[copy]={...item,group:undefined,kind:item.kind||item.group||key,copyOf:key,previousCopy:n===2?key:key+'Copy4915_'+(n-1),name:item.name+' · копия '+n,section:item.section||'decor',tone:item.tone??({chairHoney:3,chairSky:2,bed38:2,books:1}[key]||0)};
+   furnitureBoxes[copy]=[original.x,original.y,original.w,original.h];
+ }
+}
+for(const [key,name,cost,tone] of [['chandelier4915Gold','Люстра «Янтарь»',650,0],['chandelier4915Crystal','Люстра «Кристалл»',1150,1],['chandelier4915Moon','Люстра «Луна»',1800,2]]){
+ furnishings[key]={name,cost,tone,kind:'chandelier4915',group:'ceiling4915',section:'decor'};
+ furnitureBoxes.ceiling4915=[128,34,66,42];
 }
