@@ -1929,7 +1929,7 @@ function showCatalog(kind){
 function setupCabin(){
   $('layout41').onclick=()=>roomAction33({type:'save43',anchors:anchors42()});
   $('cancelFurniture4917').onclick=()=>{selectedFurniture4917='';confirm31='';draft493=null;undoFurniture4917=null;renderCabin();toast('Выбор отменён')};
-  $('storageFurniture4917').onclick=()=>{const key=selectedFurniture4917;if(!key||!state.decorOn?.[key])return;selectedFurniture4917='';undoFurniture4917=null;roomAction33({type:'decorate',key,mode:'remove',price:0})};
+  $('storageFurniture4917').onclick=()=>{const key=selectedFurniture4917;if(!key)return;selectedFurniture4917='';undoFurniture4917=null;if(key.startsWith('art:'))return roomAction33({type:'displaySkin',slot:'frame',key:key.slice(4)});if(key==='coinRug')return roomAction33({type:'displaySkin',slot:'rug',key:state.coinRug});if(state.decorOn?.[key])return roomAction33({type:'decorate',key,mode:'remove',price:0})};
   $('undoFurniture4917').onclick=()=>{const u=undoFurniture4917;if(!u)return;undoFurniture4917=null;selectedFurniture4917='';roomAction33({type:'moveFurniture',key:u.key,anchors:anchors42(),x:u.x,y:u.y,shelf:u.shelf,host:u.host})};
   $('roomGroup').onchange=()=>{confirm31='';draft493=null;$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
@@ -2016,7 +2016,7 @@ function renderCabin(){
   paintRoom33();
   $('studio33').hidden=catalog31!=='decor';
   $('cancelFurniture4917').hidden=!selectedFurniture4917&&!confirm31;
-  $('storageFurniture4917').hidden=!selectedFurniture4917||!state.decorOn?.[selectedFurniture4917];
+  $('storageFurniture4917').hidden=!selectedFurniture4917||!(state.decorOn?.[selectedFurniture4917]||selectedFurniture4917.startsWith('art:')&&state.frame?.includes(selectedFurniture4917.slice(4))||selectedFurniture4917==='coinRug'&&state.coinRug);
   $('undoFurniture4917').hidden=!undoFurniture4917;
   $('storageFurniture4917').disabled=busy31;
   $('undoFurniture4917').disabled=busy31;
