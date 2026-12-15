@@ -102,23 +102,4 @@ export function room40(canvas,color,pattern,floor){
    }
    p(x,seam+2,1,8,'#4c1f3728');
  }
- for(let i=0;i<2;i++)for(let j=0;j<224;j++){
-   const x=32+j+i*224,y=21+Math.abs(x-256)*.38+Math.sin(j/224*Math.PI)*18;
-   p(x,y,1,2,'#6e4054');
-   if(j%28===10){
-     const g=c.createRadialGradient(x,y+5,0,x,y+5,19);g.addColorStop(0,'#ffce65dd');g.addColorStop(1,'#ffcd5700');
-     p(x-19,y-14,38,38,g);p(x-2,y,4,6,'#9d6244');p(x-3,y+3,6,6,'#ffea83');p(x-2,y+4,4,4,'#fffde0');
-   }
- }
-
- for(const x of [115,256,425]){
-   const y=31+Math.abs(x-256)*.38;
-   const g=c.createRadialGradient(x,y+34,2,x,y+34,93);
-   g.addColorStop(0,'#fff09dac');g.addColorStop(1,'#ffbc5800');
-   p(x-93,y-59,186,186,g);
-   if(x===256){
-    p(255,0,2,57,'#8b583e');p(249,52,14,6,'#bf703b');
-    for(let j=-10;j<=10;j++){const a=Math.round(Math.sqrt(100-j*j));p(x-a,66+j,2*a,1,'#fff4b9')}
-   }
- }
 }
