@@ -8,7 +8,7 @@
   <title>GOLD RUSH</title>
   <link rel="stylesheet" href="style.css?v=beta4914-market4">
   <script type="module" src="locale44.js?v=4911"></script>
-  <script type="module" src="game.js?v=beta4915-light1"></script>
+  <script type="module" src="game.js?v=beta4915-rank1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -36,6 +36,7 @@
       <button class="tab" id="transferTab" data-tab="market"><img src="assets/nav/market-29.webp" alt="">Маркет</button>
       <button class="tab" data-tab="cases"><img src="assets/nav/chests-29.webp" alt="">Мои сундуки</button>
       <button class="tab" data-tab="shop"><img src="assets/nav/upgrades-29.webp" alt="">Улучшения</button>
+      <button class="tab" data-tab="leaders4915"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffcf60" d="M8 3h16v5h6v5l-8 7h-4v5h7v4H7v-4h7v-5h-4l-8-7V8h6zm-2 8v2l4 3-2-5zm20 0-2 5 4-3v-2z"/></svg>Топ</button>
     </nav>
     <div id="skinNav28" hidden><button class="tab" data-tab="skins">Коллекция</button><button class="tab" data-tab="market">Маркет</button></div>
     <div id="companion" class="companion" data-mood="idle">
@@ -81,6 +82,7 @@
       <div id="studio33" hidden><button id="layout41" type="button" hidden>Сохранить</button><div id="groups44" aria-label="Раздел уюта"></div><select hidden id="roomGroup" aria-label="Раздел уюта"><option value="decor">Мебель и декор</option><option value="soft">Диваны и пуфы</option><option value="wood">Столы и комоды</option><option value="garden">Растения</option><option value="things">Детали интерьера</option><option value="pet38">Питомцы</option><option value="floor">Пол</option><option value="window">Окна и двери</option><option value="paper">Стены</option><option value="rug">Ковры</option><option value="frame">Картины</option><option value="ornaments">Украшения ёлки</option></select><small id="help33"></small></div>
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
+    <section id="leaders4915" class="page"><header class="section-head"><h2>Таблица лидеров</h2></header><select id="rankSort4915"><option value="clicks">Нажатия</option><option value="gold">Баланс золота</option><option value="rubies">Баланс рубинов</option><option value="koins">Баланс коинов</option></select><div id="rankRows4915"></div><div id="rankProfile4915" hidden></div></section>
     <section id="market" class="page">
       <header class="marketHead"><img src="assets/nav/market-29.webp" alt=""><div><h2>Маркет</h2><p>Легендарные и мифические из сундуков · комиссия 20%</p></div></header>
       <div id="sections26"></div>
