@@ -6,7 +6,7 @@ import {animal38,furniture38,village38} from './studio38.js';
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
 import {art,clothesMarkup} from "./outfit.js?v=491";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta4911';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=beta4914-economy2';
 import {createGameApi} from './online.js?v=beta498';
 let state = defaults();
 let toastTimer;
@@ -795,7 +795,7 @@ function lootMarkup33(drops){
   return drops.map(({id,koins})=>!id?'<figure style="--rim:#ffd581"><img src="assets/koin495.svg" alt=""><figcaption>+'+koins+'</figcaption></figure>':'<figure style="--rim:'+skins[id].tier.color+'">'+skinImg(id)+'<figcaption>'+skins[id].name+'</figcaption></figure>').join('');
 }
 function range32(mode,id,name){
-  const label=mode==='buy'?'Купить':'Открыть',max=['Chest','Royal'].includes(id)?8:mode==='buy'?100:1000;
+  const label=mode==='buy'?'Купить':'Открыть',max=['Chest','Royal'].includes(id)?100:mode==='buy'?100:1000;
   const title=label+' · '+name;
   return '<div class="quantity"><div class="step32"><button type="button" aria-label="Уменьшить · '+title+'" data-delta="-1">−</button><output>1</output><button type="button" aria-label="Увеличить · '+title+'" data-delta="1">+</button></div><input type="range" aria-label="'+title+'" id="'+mode+'-count-'+id+'" min="1" max="'+max+'" step="1" value="1"></div>';
 }
@@ -1148,7 +1148,7 @@ requestAnimationFrame(tick);
 setInterval(() => {
   if(!signedIn || document.hidden)return;
   const elapsed=Math.max(0,Math.floor((serverTime()-state.lastSave)/1000));
-  previewAuto=auto42(state,Math.min(offlineLimit48,elapsed),state.lastSave+elapsed*1000);
+  previewAuto=auto42(state,Math.min(offlineLimit48,elapsed),state.lastSave+Math.min(offlineLimit48,elapsed)*1000);
   if(page==='click'){
    const meter=heartPreview||state,perk=perks498(meter.activeSkin),left=meter.rushKey===meter.activeSkin?Math.ceil((meter.rushEnd-serverTime())/1000):0;
    $('meter498').textContent=perk.tap?' · +'+perk.tap+'%'+(perk.rush?(left>0?' · ×2 ('+left+')':' · '+(meter.charge498||0)+'/200'):''):'';
