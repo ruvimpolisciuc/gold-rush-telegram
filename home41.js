@@ -63,24 +63,53 @@ export function paint41(canvas,key,v,turn=0,occupied=false){
  function glow(x,y,z,r){
   const [a,b]=P(x,y,z),g=c.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,'#fffabcab');g.addColorStop(1,'#fff17600');c.fillStyle=g;c.fillRect(a-r,b-r,r*2,r*2)
  }
+ // Sofa texture atlas: fixed 256x256 regions, mapped onto projected faces.
+ const atlasRegions={back:[8,8,240,64],seat:[8,80,240,64],left:[8,152,56,56],right:[72,152,56,56],pillow:[136,152,112,56],base:[8,216,176,32],feet:[192,216,56,32]};
+ let atlas=null;
+ if(key==='sofa40_1'){
+  atlas=document.createElement('canvas');atlas.width=atlas.height=256;
+  const t=atlas.getContext('2d');
+  for(const [name,[x,y,w,h]] of Object.entries(atlasRegions)){
+   t.fillStyle=name==='feet'?'#60402b':name==='pillow'?'#d5b37a':'#397d70';t.fillRect(x,y,w,h);
+   for(let j=0;j<h;j+=4)for(let i=0;i<w;i+=4){
+    t.fillStyle=(i+j)%8===0?'#ffffff18':'#00000012';t.fillRect(x+i,y+j,2,2);
+   }
+   t.strokeStyle='#d9c68b';t.lineWidth=2;t.strokeRect(x+3,y+3,w-6,h-6);
+  }
+ }
+ function texturedFace(ps,region,shade){
+  const [sx,sy,sw,sh]=atlasRegions[region],a=ps[0],b=ps[1],d=ps[3];
+  c.save();c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.clip();
+  c.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);
+  c.imageSmoothingEnabled=false;c.drawImage(atlas,sx,sy,sw,sh,0,0,1,1);
+  if(shade){c.fillStyle=shade;c.fillRect(0,0,1,1)}c.restore();
+  c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.strokeStyle='#254b43';c.lineWidth=.45;c.stroke();
+ }
+ function fabric(region,x,y,z,w,d,h){
+  if(!atlas){soft(x,y,z,w,d,h);return}
+  const a=P(x,y,z+h),b=P(x+w,y,z+h),e=P(x+w,y+d,z+h),f=P(x,y+d,z+h),g=P(x+w,y+d,z);
+  texturedFace([b,e,g,P(x+w,y,z)],region,'#00000035');
+  texturedFace([f,e,g,P(x,y+d,z)],region,'#00000018');
+  texturedFace([a,b,e,f],region,'#ffffff12');
+ }
  const feet=()=>{for(const y of [1,D-3])for(const x of [1,W-3])box(x,y,0,2,2,5)};
  const soft=(x,y,z,w,d,h)=>box(x,y,z,w,d,h,light,base,deep);
  const cup=(x,y,z)=>{dot(x+1.6,y,z+1.4,.95,gold);box(x-1,y-1,z,2,2,2,cream,cream,honey);dot(x,y,z+2,.86,walnut,.36)};
  const bloom=(x,y,z)=>{for(let i=-1;i<=1;i++){dot(x+i*1.8,y,z+2,1.5,'#74ac71',2);dot(x+i*2,y,z+4-Math.abs(i),1.45,i?base:gold)}};
  if(['sofa','chair','bench','pouf'].includes(k)){
-  feet();soft(0,0,3,W,D,5);
+  feet();fabric('base',0,0,3,W,D,5);
   if(k==='chair'||k==='sofa'){
-   soft(0,0,7,W,4,H-8);
+   fabric('back',0,0,7,W,4,H-8);
    const count=k==='chair'?1:3,unit=(W-5)/count;
    for(let i=0;i<count;i++){
     const x=2.5+i*unit;
-    soft(x,2,8,unit,4,H-8);dot(x+unit/2,6,H-6,.85,gold);
-    box(x,6,7,unit,D-6,4,cream,light,base);
+    fabric('back',x,2,8,unit,4,H-8);dot(x+unit/2,6,H-6,.85,gold);
+    if(atlas)fabric('seat',x,6,7,unit,D-6,4);else box(x,6,7,unit,D-6,4,cream,light,base);
    }
-   for(const x of [0,W-4])soft(x,3,7,4,D-3,9);
-   box(5,6,11,7,3,6,cream,cream,honey);dot(8.5,9,14,1.5,base);
-   if(count===3)soft(W-13,6,11,7,3,6);
-   if(back)soft(0,D-3,6,W,3,H-7);
+   for(const x of [0,W-4])fabric(x?'right':'left',x,3,7,4,D-3,9);
+   if(atlas)fabric('pillow',5,6,11,7,3,6);else box(5,6,11,7,3,6,cream,cream,honey);dot(8.5,9,14,1.5,base);
+   if(count===3)fabric('pillow',W-13,6,11,7,3,6);
+   if(back)fabric('back',0,D-3,6,W,3,H-7);
   }else{soft(0,0,7,W,D,4);for(let i=4;i<W;i+=6)dot(i,D/2,11,.7,gold,.4)}
  }else if(k==='bed38'){
   feet();box(0,0,3,W,D,5);box(1,1,8,W-2,D-2,4,cream,cream,honey);
