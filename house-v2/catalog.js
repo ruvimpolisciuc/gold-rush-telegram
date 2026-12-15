@@ -11,8 +11,9 @@ const families=[
 ['plant','Растение',450,.55,1,.55]
 ];
 const finishes=[['sage','Шалфей',0x547d72],['rose','Роза',0xb67c80],['blue','Лазурь',0x537b9b],['sand','Песок',0xc4ad88]];
-export const catalog=Object.freeze(families.flatMap(([model,name,price,w,h,d])=>finishes.map(([finish,label,color],i)=>Object.freeze({id:model+'_'+finish,model,name:name+' «'+label+'»',price:price+i*150,color,size:[w,h,d],texture:null}))));
+export const catalog=Object.freeze(families.flatMap(([model,name,price,w,h,d])=>finishes.map(([finish,label,color],i)=>Object.freeze({id:model+'_'+finish,model,name:name+' «'+label+'»',price:price+i*150,color,size:Object.freeze([w,h,d]),minLevel:1,texture:null}))));
 export const byId=new Map(catalog.map(x=>[x.id,x]));
 export const starter=['sofa_sage','table_sand','rug_sand'];
 // Texture URLs must point to approved, prepared UV-compatible assets.
-export function validateItem(item){return !!item&&typeof item.id==='string'&&Number.isSafeInteger(item.price)&&item.price>=0&&families.some(f=>f[0]===item.model);}
+export function validateItem(item){return !!item&&byId.get(item.id)===item;}
+export function purchaseQuote(id,level,balance){const item=byId.get(id);if(!item)return {ok:false,reason:'Предмет недоступен'};if(!Number.isSafeInteger(level)||level<item.minLevel)return {ok:false,reason:'Недостаточный уровень'};if(!Number.isSafeInteger(balance)||balance<item.price)return {ok:false,reason:'Недостаточно монет'};return {ok:true,item,price:item.price};}
