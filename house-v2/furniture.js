@@ -1,9 +1,12 @@
+const maps=new WeakMap();
+function surface(T,kind){let cache=maps.get(T);if(!cache){cache={};maps.set(T,cache);}if(cache[kind])return cache[kind];const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d');const im=ctx.createImageData(128,128);for(let y=0;y<128;y++)for(let x=0;x<128;x++){const i=(y*128+x)*4;const v=kind==='wood'?205+18*Math.sin(x*.32+Math.sin(y*.045)*2)+8*Math.sin(x*1.9):220+12*Math.cos(x*Math.PI)+12*Math.cos(y*Math.PI);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}ctx.putImageData(im,0,0);const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;cache[kind]=t;return t;}
+function rounded(T,a,b,c){const r=Math.min(a,b,c)*.23;const g=new T.BoxGeometry(a,b,c,5,5,5),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=Math.max(-a/2+r,Math.min(a/2-r,x)),v=Math.max(-b/2+r,Math.min(b/2-r,y)),w=Math.max(-c/2+r,Math.min(c/2-r,z));const l=Math.hypot(x-u,y-v,z-w)||1;p.setXYZ(i,u+(x-u)*r/l,v+(y-v)*r/l,w+(z-w)*r/l);}g.computeVertexNormals();return g;}
 export function furniture(T,item,texture=null){
 const g=new T.Group(),[w,h,d]=item.size;
-const fabric=new T.MeshStandardMaterial({color:texture?0xffffff:item.color,map:texture,roughness:.92});
-const wood=new T.MeshStandardMaterial({color:0x755033,roughness:.76});
+const fabric=new T.MeshStandardMaterial({color:texture?0xffffff:item.color,map:texture||surface(T,'fabric'),roughness:.92});
+const wood=new T.MeshStandardMaterial({color:0x755033,map:surface(T,'wood'),roughness:.76});
 const cream=new T.MeshStandardMaterial({color:0xe7d9bf,roughness:1});
-function box(a,b,c,x,y,z,m){const mesh=new T.Mesh(new T.BoxGeometry(a,b,c),m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);return mesh;}
+function box(a,b,c,x,y,z,m){const mesh=new T.Mesh(m===fabric||m===cream?rounded(T,a,b,c):new T.BoxGeometry(a,b,c),m);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);return mesh;}
 function legs(y=.16){for(const x of [-w*.39,w*.39])for(const z of [-d*.36,d*.36])box(.09,y,.09,x,y/2,z,wood);}
 switch(item.model){
 case 'sofa':case 'chair':{
