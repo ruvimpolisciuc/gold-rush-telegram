@@ -94,7 +94,7 @@ test('No partial name payment',t=>{
   assert.deepEqual([s.hearts,s.gems,s.nickname],[hearts,gems,'Даниил']);
  }
 });
-test('All four new prices, unchanged stock and 15 minute automatic income cap',t=>{
+test('All four new prices, unchanged stock and 24 hour automatic income cap',t=>{
  const {store,state,save}=setup(t);
  const now=Date.now();
  state.lastSave=now;state.levels.auto=8;state.coins=50000;save();
@@ -104,9 +104,10 @@ test('All four new prices, unchanged stock and 15 minute automatic income cap',t
   balance-=price;
   assert.equal(r.state.coins,balance);assert.equal(r.state.inventory[key],1);
  }
- const r=store.act('9',{type:'sync'},now+7200000);
- assert.equal(r.mined,51300);assert.equal(r.state.coins,balance+513);
- assert.equal(store.act('9',{type:'sync'},now+7200000).state.coins,r.state.coins);
+ const r=store.act('9',{type:'sync'},now+2*86400000);
+ // 7 fed hours at 17 cents/s and 17 hungry hours at 80% of that rate.
+ assert.equal(r.mined,1260720);assert.equal(r.state.coins,balance+12607);
+ assert.equal(store.act('9',{type:'sync'},now+2*86400000).state.coins,r.state.coins);
 });
 test('2.9 chest rewards and bonus bases',async()=>{
  const {cases}=await import('./rules.js');
@@ -177,7 +178,7 @@ test('Listing one copy leaves the other in Sell',t=>{
  const req=(type,args)=>store.act('9',{type,requestId:randomUUID(),...args}).result;
  const stock=()=>req('market',{view:'stock',skin:'eye'}).rows;
  const [a,b]=stock();
- req('list',{piece:a.piece,price:10});
+ req('list',{piece:a.piece,price:10,currency:'koins'});
  assert.deepEqual(stock().map(r=>r.piece),[b.piece]);
 });
 
@@ -191,3 +192,4 @@ test('Royal Chest odds match the preview across all 1,000 possible rolls',async(
  assert.deepEqual(counts,{venom:500,frost:200,ember:200,eclipse:95,royal:5});
  assert.deepEqual(counts,royalWeights);
 });
+

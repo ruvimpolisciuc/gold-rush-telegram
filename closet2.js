@@ -35,3 +35,14 @@ collections33.forEach(([color,accent,line],theme)=>line.split('|').forEach((name
  closet.push({key:'wear'+slot+'_'+n,n,slot,name,color,accent,theme,
    currency:slot>=3?'hearts':'gems',price:slot>=3?18+7*theme:45+20*theme+8*slot});
 }));
+
+// Ten unique mythic wearables and two animated auras; stable keys do not overwrite old purchases.
+for(const [n,name,color,accent,slot] of [
+ [28,'Корона затмения','#7d5eff','#fff0a0',0],[29,'Шлем феникса','#ff694d','#ffdb65',0],
+ [30,'Диадема глубин','#20bdb2','#baefff',0],[31,'Рога грозы','#79a4ff','#f1faff',0],[32,'Венец звёзд','#db82ff','#fff1f6',0],
+ [28,'Крылья затмения','#7d5eff','#fff0a0',3],[29,'Плащ феникса','#ff694d','#ffdb65',3],
+ [30,'Панцирь глубин','#20bdb2','#baefff',3],[31,'Крылья грозы','#79a4ff','#f1faff',3],[32,'Мантия галактики','#db82ff','#fff1f6',3],
+ [28,'Мифическое сияние · Сверхновая','#ff9f55','#fff2c0',4],[29,'Мифическое сияние · Туманность','#9968ff','#94eaff',4]
+]){
+ closet.push({key:'wear'+slot+'_'+n,n,slot,name,color,accent,mythic:true,isNew:true,currency:'hearts',price:slot===4?180:150+5*(n-28)});
+}

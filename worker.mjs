@@ -50,7 +50,7 @@ export class GameLedger extends DurableObject {
     try {
       if(!this.sandbox&&input.type==='test36'){
         this.ledger.authorizeTest(identity);
-        if(['support47','issue471'].includes(input.action?.type)){
+        if(['support47','issue471','moderation4915'].includes(input.action?.type)){
           const response=this.ledger.act(identity,input);
           if(input.action.type==='support47'&&input.action.mode==='broadcast')await this.alarm();
           return Response.json(response);
@@ -82,7 +82,7 @@ export default {
       return Response.json(object, { status, headers });
     }
     const path = new URL(request.url).pathname;
-    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4911, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
+    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4915, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
     if (path !== '/api/game') return json({ error:'Страница не найдена.' }, 404);
     if (origin !== env.PAGES_ORIGIN) return json({ error:'Открой игру через кнопку бота Telegram.' }, 403);
     headers.set('Access-Control-Allow-Origin', origin);
@@ -117,7 +117,7 @@ export default {
       }
       let input;
       try { input = JSON.parse(text); } catch { throw new ApiError(400,'Некорректный запрос.'); }
-      requireThat(input?.economy===29 && input?.client===498,'Игра обновлена. Закрой и заново открой Gold Rush.',409);
+      requireThat(input?.economy===29 && input?.client===4915,'Игра обновлена. Закрой и заново открой Gold Rush.',409);
       if(input?.economy===29)delete input.economy;
       delete input.client;
       const response = await env.GAME_LEDGER.getByName('gold-rush-ledger-v1').fetch('https://ledger.internal/action', {

@@ -1,0 +1,25 @@
+name: Verify GOLD RUSH release
+on:
+  push:
+    branches: [release-4.9.15]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Full gameplay, preservation and compatibility tests
+        run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          for file in *.js *.mjs; do node --check "$file"; done
