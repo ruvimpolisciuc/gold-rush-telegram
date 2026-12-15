@@ -256,6 +256,7 @@ function drawSkins(){
   }
   if(have&&exchange(k))action+=`<button class="action" data-exchange>Продать за ${exchange(k)} рубинов</button>`;
   if(have&&tradable(k))action+='<button class="action" data-sell>На маркет</button>';
+  if(skinList.some(id=>state.ownedSkins[id]&&extras(id)>0&&exchange(id)))action+='<button class="action" data-sell-duplicates>Продать все дубликаты</button>';
   $('skinActions').innerHTML=part.length?action:'';
 }
 // Cards are recreated on selection, so track the skin key across clicks.
@@ -323,6 +324,7 @@ function initCollection(){
   };
   $('skinActions').onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-sell-duplicates')){if(confirm('Продать все свободные дубликаты за рубины, оставив по одной копии каждого скина?'))runAction('sellDuplicates4915',{});return;}
     if(b.hasAttribute('data-exchange')){
       const key=focusSkin,price=exchange(key),box=$('sell34');
       const owned=1+extras(key),range=$('sellRange35');
@@ -1330,7 +1332,7 @@ function runAction(type, details) {
     if (type === 'openCases') showReward(result);
     else if (type === 'buyCases') receipt($('case-buy-'+details.key),result.count);
     else if (type === 'skin') toast('Выбрана монета: ' + result.name);
-    else if(type==='exchange')toast('Получено '+result.gems+' рубинов');
+    else if(type==='exchange'||type==='sellDuplicates4915')toast('Получено '+result.gems+' рубинов');
     else if (type === 'upgrade') toast('Улучшение куплено!');
   }).catch(report);
 }
@@ -2599,6 +2601,7 @@ function life39(now,t,w,pet,room,reaction,d){
  }
  // Turn toward a new destination before pushing off.
  if(r.destination!==k){
+   r.route=null;r.nearPet=false;
    r.destination=k;r.pushAt=now+(running?100:230);r.speed=0;
  }
  r.dx=x-r.x;
