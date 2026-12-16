@@ -1,3 +1,4 @@
+import {mineCents4925} from './mine4925.js?v=4925-release1';
 const cases = {
   wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
@@ -221,14 +222,15 @@ export function roomBounds(key){
 }
 
 export const autoCents=10, offlineLimit48=86400;
-export const rate42=s=>s.levels.auto?(45+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
+export const rate42=s=>s.mine4925?mineCents4925(s.mine4925,perks498(s.activeSkin).auto)*5:s.levels.auto?(45+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
 export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
+ if(s.mine4925)return sec*mineCents4925(s.mine4925,perks498(s.activeSkin).auto)*25+(s.units43??0);
  const end=(s.meal42??s.lastSave)+(s.fed42??70)*360000;
  const hungry=Math.max(0,Math.min(sec,Math.floor((now-end)/1000)));
  return (sec*5-hungry)*rate42(s)+(s.units43??(s.fifth42||0)*5);
 }
 export const auto42=(s,sec,now)=>Math.floor(autoUnits43(s,sec,now)/25);
-export const incomeFactor43=(s,now)=>fullness42(s,now)>0?1:.8;
+export const incomeFactor43=(s,now)=>s.mine4925?1:fullness42(s,now)>0?1:.8;
 export const food42={apple:['Яблоко',300,20],soup:['Суп',720,55],pie:['Пирог',1200,100]};
 export const fullness42=(s,now)=>Math.max(0,(s.fed42??70)-Math.floor(Math.max(0,now-(s.meal42??s.lastSave??now))/360000));
 export const surface42=k=>['hearth','shelf38'].includes(furnishings[k]?.copyOf||k)||['table','desk','cabinet','radio','bench','pouf'].includes(furnishings[k]?.kind);
