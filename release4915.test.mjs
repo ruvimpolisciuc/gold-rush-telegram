@@ -30,7 +30,7 @@ test('Private names, ranking totals since release, allowed profile fields, no co
  const list=store.act('1',{type:'leaders4915',sort:'gold'},now+1000);
  assert.equal(list.state.economy,29);assert.equal(list.result[0].id,b);
  const read=store.act('2',{type:'profile4915',id:a});
- assert.equal(read.result.name,'Игрок 1111');assert.equal(read.result.home.decorOn.bed38,true);
+ assert.equal(read.result.name,'');assert.equal(read.result.home.decorOn.bed38,true);
  assert.equal(read.result.home.outfit[0],'wear0_28');
  assert.equal(read.result.heartCursor,undefined);assert.equal(read.result.telegram_id,undefined);
  assert.equal(read.result.coins,undefined);
@@ -130,4 +130,66 @@ test('Currency migration archives gold orders without changing player balances o
  assert.equal(state.coins,2000);assert.equal(state.hearts,15);assert.equal(state.gems,20);
  const history=migrated.act('3',{type:'market',view:'history'},now).result.rows;
  assert.equal(history[0].currency,'gold');assert.equal(history[0].price,1200);
+});
+
+test('Leaderboard can enumerate every public ID, beyond 1000 registered players',t=>{
+ const {store,seed,now}=setup(t);
+ for(let n=1;n<=1107;n++)seed(String(n),'GR-'+n.toString(16).toUpperCase().padStart(16,'0'),{clicks:1108-n});
+ const all=[];
+ for(let page=0;page<12;page++){
+   const output=store.act('1',{type:'leaders4915',sort:'clicks',page},now);
+   assert.equal(output.rankPage.total,1107);
+   assert.equal(output.rankPage.offset,page*100);
+   assert.equal(output.rankPage.more,page<11);
+   all.push(...output.result);
+ }
+ assert.equal(all.length,1107);
+ assert.equal(new Set(all.map(x=>x.id)).size,1107);
+ assert.equal(all[0].clicks,1107);assert.equal(all.at(-1).clicks,1);
+});
+test('Already owned furniture can be placed and rotated in one action without charging again',t=>{
+ const {store,seed,now}=setup(t);
+ seed('1','GR-1111111111111111',{coins:12300,decorOwned:{tree:true},decorOn:{}});
+ const result=store.act('1',op('decorate',{key:'tree',mode:'equip',price:furnishings.tree.cost,place:{x:160,y:175},turns:1}),now);
+ assert.equal(result.state.coins,12300);
+ assert.equal(result.state.decorOn.tree,true);
+ assert.deepEqual(result.state.placement.tree,{x:160,y:175});
+ assert.equal(result.state.turns39.tree,1);
+});
+test('Frame projection is monotonic with a constant wall slope and legal snapping',async()=>{
+ const {floor40,unproject40}=await import('./loft40.js');
+ const {nearestFrame4916}=await import('./rules.js');
+ const b=roomBounds('art:common');
+ for(let x=18;x<=238;x++){
+   const p=floor40('art:common',b,x,66);
+   assert.equal(p.x,x);
+   assert.equal(p.y,50+Math.abs(x-128)*.38);
+   assert.deepEqual(unproject40('art:common',b,p.x,p.y),{x,y:66});
+ }
+ assert.equal(nearestFrame4916(110,128,[25]),73);
+ assert.equal(nearestFrame4916(160,128,[231]),183);
+ assert.ok(Math.abs(nearestFrame4916(50,128,[48])-48)>=25);
+});
+
+test('Rank identity reveals own name, respects privacy, and always keeps the full public ID',t=>{
+ const {store,seed,now}=setup(t),a='GR-1111111111111111',b='GR-2222222222222222';
+ seed('1',a,{nickname:'Ruvim',clicks:80,public4915:false});
+ seed('2',b,{nickname:'Hidden',clicks:10,public4915:false});
+ const ranking=store.act('1',{type:'leaders4915',sort:'clicks'},now).result;
+ assert.equal(ranking[0].name,'Ruvim');assert.equal(ranking[0].id,a);
+ assert.equal(ranking[1].name,'');assert.equal(ranking[1].id,b);
+ assert.equal(store.act('2',{type:'profile4915',id:a},now).result.name,'');
+ store.act('2',op('public4915',{on:true}),now+100);
+ assert.equal(store.act('1',{type:'leaders4915',sort:'clicks'},now+200).result[1].name,'Hidden');
+});
+test('Moving and returning existing furniture is atomic and never charges again',t=>{
+ const {store,seed,now}=setup(t);
+ seed('1','GR-1111111111111111',{coins:12345,decorOwned:{tree:true},decorOn:{tree:true},placement:{tree:{x:62,y:153}}});
+ const moved=store.act('1',op('placeExisting4917',{key:'tree',place:{x:190,y:202},turns:1}),now).state;
+ assert.deepEqual(moved.placement.tree,{x:190,y:202});assert.equal(moved.turns39.tree,1);assert.equal(moved.coins,12345);
+ assert.throws(()=>store.act('1',op('placeExisting4917',{key:'tree',place:{x:-1,y:200},turns:1}),now));
+ const stored=store.act('1',op('decorate',{key:'tree',mode:'remove'}),now).state;
+ assert.equal(stored.decorOn.tree,false);assert.equal(stored.decorOwned.tree,true);assert.equal(stored.coins,12345);
+ const restored=store.act('1',op('decorate',{key:'tree',mode:'equip',place:{x:145,y:188},turns:0}),now).state;
+ assert.equal(restored.decorOn.tree,true);assert.equal(restored.coins,12345);
 });

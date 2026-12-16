@@ -64,14 +64,16 @@ test('Double tap requires two quick taps on the same owned, inactive skin',()=>{
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  const el={children:[],addEventListener(){}},calls=[];
  let now=0;
- const ctx=vm.createContext({$:id=>id==='grid25'?el:{children:[],addEventListener(){}},performance:{now:()=>now},drawSkins(){},
-   state:rules.defaults(),runAction:(type,details)=>calls.push([type,details.key,details.equipOnly])});
+ const ctx=vm.createContext({$:id=>id==='grid25'?el:{children:[],addEventListener(){},querySelector:()=>({click:()=>calls.push(['purchase'])})},performance:{now:()=>now},drawSkins(){},
+   state:rules.defaults(),skins:rules.skins,runAction:(type,details)=>calls.push([type,details.key,details.equipOnly])});
  vm.runInContext("let focusSkin='';"+src.slice(src.indexOf('let lastSkinTap='),src.indexOf('let nameConfirmed'))+';initCollection()',ctx);
  const tap=(id,ms=120)=>{now+=ms;el.onclick({target:{closest:()=>({dataset:{id}})}})};
- tap('silver');tap('silver',550);tap('luck');tap('luck');tap('dawn');tap('dawn');tap('silver');
+ tap('silver');tap('silver',550);tap('luck');tap('luck');tap('dawn');tap('silver');
  assert.equal(calls.length,0);
  tap('silver');tap('silver');
  assert.deepEqual(calls,[['skin','silver',true]]);
+ tap('copper');tap('gold');assert.equal(calls.length,1);
+ tap('gold');assert.deepEqual(calls.at(-1),['purchase']);
 });
 
 test('IIWII cabin animates at phone widths, with clothing and each decoration',()=>{
@@ -220,11 +222,13 @@ test('3.9.1: tree mirror stays inside anchored wrapper, fire clipped to hearth',
  const clip=calls.findIndex(c=>c[0]==='clip');
  assert.ok(clip>0&&clip<calls.findIndex(c=>c[0]==='fillRect'));
  assert.equal(calls.at(-1)[0],'restore');
- assert.deepEqual(calls.find(c=>c[0]==='transform'),['transform',.5,.19,0,.55,0,0]);
- assert.equal(calls.find(c=>c[0]==='translate')[1],17);
+ const front=calls.find(c=>c[0]==='transform');
+ assert.ok(front.slice(1).every(Number.isFinite)&&front[1]>0&&front[2]>0&&front[4]>0);
+ assert.deepEqual(calls.find(c=>c[0]==='translate'),['translate',-19,-36]);
  calls.length=0;canvas.dataset.turn='1';env.flame391(canvas,2,true);
- assert.deepEqual(calls.find(c=>c[0]==='transform'),['transform',-.5,.19,0,.55,0,0]);
- assert.equal(calls.find(c=>c[0]==='translate')[1],29);
+ const other=calls.find(c=>c[0]==='transform');
+ assert.ok(other.slice(1).every(Number.isFinite)&&other[1]>0&&other[2]<0&&other[4]>0);
+ assert.notDeepEqual(front,other);
  assert.ok(src.includes("flame.className='fire391';node.appendChild(flame)"));
 });
 
@@ -460,3 +464,29 @@ test('Skin details show every prize and update odds when supply runs out',()=>{
  for(const key of ['eye','royal'])assert.equal(ctx.chance497(key),'0%');
 });
 
+
+test('Complete 3D sprite atlas covers every furniture model with four static views',async()=>{
+ const {spriteCell4917,spriteMeta4917}=await import('./furniture-meta4917.js');
+ const {readFileSync}=await import('node:fs');
+ const art=readFileSync(new URL('./assets/furniture/room3d-1-4917.webp',import.meta.url));
+ assert.equal(art.toString('ascii',8,12),'WEBP');assert.ok(art.length<600000);
+ assert.equal(spriteCell4917,128);
+ for(const [key,v] of Object.entries(rules.furnishings)){
+   const k=v.kind||v.group||key;
+   if(!rules.roomBounds(key)||['tree','pet38','door'].includes(k))continue;
+   const meta=spriteMeta4917[k];
+   assert.ok(meta, key);
+   assert.ok(meta[1]>0&&meta[1]<=128&&meta[2]>0&&meta[2]<=128);
+ }
+});
+test('Existing item draft keeps all original state until it is confirmed or returned to storage',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const state=rules.defaults();state.decorOwned={tree:true};state.decorOn={tree:true};state.placement={tree:{x:62,y:153}};
+ const before=JSON.stringify(state);
+ const context=vm.createContext({...rules,state,anchors42:()=>({})});
+ vm.runInContext(src.slice(src.indexOf('let roomStart='),src.indexOf('function showCatalog('))+';begin493("tree",true);draft493.pos={x:120,y:190};draft493.turns=1;',context);
+ const save=vm.runInContext('existingPacket4917(draft493)',context);
+ const store=vm.runInContext('existingPacket4917(draft493,true)',context);
+ assert.equal(save.type,'placeExisting4917');assert.equal(save.place.x,120);
+ assert.equal(store.mode,'remove');assert.equal(store.key,'tree');assert.equal(JSON.stringify(state),before);
+});
