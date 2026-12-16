@@ -2,15 +2,16 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4929-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4929-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4929-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4929-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4929-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4929-release1';
-import {createGameApi} from './online.js?v=4929-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4930-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4930-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4930-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4930-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4930-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4930-release1';
+import {createMineLife4930} from './mine-life4930.js?v=4930-release1';
+import {createGameApi} from './online.js?v=4930-release1';
 let state = defaults();
-let mineController4925=null,mainMineDepth4926=-1;
+let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
 const staffMode4920=()=>developerMode4920&&!!state.canTest;
 let toastTimer;
@@ -674,6 +675,8 @@ function updateCompanion(now){
     const pose=mineMotion4929(now,reduceMotion.matches),robot=$('walker');
     walker.x=walker.tx=walker.w*pose.x;walker.y=walker.ty=0;
     robot.style.transform='translateX('+walker.x.toFixed(2)+'px)';
+    mainMineLife4930??=createMineLife4930($('mineMainLife4930'),.70);
+    mainMineLife4930.paint(now,state.mine4925,(walker.x+43)/(walker.w+92),pose,reduceMotion.matches,mineSpec4925('depth',state.mine4925.depth).hue);
     // Preserve the original prop routines only during the dedicated rest period;
     // otherwise a single controller owns the body and arms.
     if(pose.mode==='play'&&!reduceMotion.matches&&(scene27||(pose.elapsed<250&&now>=again27))){

@@ -107,7 +107,7 @@ test('Progression outfits have a single coherent theme; old purchases stay archi
  const f=fixture(t);const s=f.sync();assert.throws(()=>f.act({type:'dress',mode:'appearance',key:'classic',requestId:randomUUID()}),{status:409});
  assert.equal(f.sync().mine4925.robot,s.mine4925.robot);
 });
-test('Restored original mine hierarchy; no external cart assets or live cart overlays',()=>{
+test('Restored original mine hierarchy; no imported cart assets or retired cart overlays',()=>{
  assert.equal(mineSpec4925('depth',1).nameEn,'Timber Vein I');
  assert.equal(mineSpec4925('depth',5).nameEn,'Timber Vein V');
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');

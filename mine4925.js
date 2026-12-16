@@ -1,3 +1,4 @@
+import {drawMineDetails4930} from './mine-life4930.js?v=4930-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
 export const MINE_MAX4925=100, MAX_DYNAMITE4925=50, COMBO_TAPS4925=100;
@@ -73,7 +74,7 @@ export function loadMineArt4926(){
  return artLoad4926;
 }
 export function drawTexturedMine4926(c,level,floor=140){
- const {tier,variant,hue}=mineSpec4925('depth',level),{base,atlas}=mineAssets4926;
+ const {tier,hue}=mineSpec4925('depth',level),{base,atlas}=mineAssets4926;
  const img=tier>0&&atlas?atlas:base;
  if(!img)return false;
  let sx=0,sy=0,sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height,ground=.5;
@@ -83,40 +84,13 @@ export function drawTexturedMine4926(c,level,floor=140){
    const y1=Math.round(row*h/3)+1,y2=Math.round((row+1)*h/3)-1;
    sx=x1;sy=y1;sw=x2-x1;sh=y2-y1;ground=.56;
  }
- const gy=Math.round(sh*ground),r=rng(44126+level*991),stage=level?(level-1)%10+1:0;
+ const gy=Math.round(sh*ground);
  c.clearRect(0,0,320,180);c.imageSmoothingEnabled=true;
  // Align every tile to one consistent walkable surface; retain the abyss below.
  c.drawImage(img,sx,sy,sw,gy,0,0,320,floor);
  c.drawImage(img,sx,sy+gy,sw,sh-gy,0,floor,320,180-floor);
- if(!stage)return true;
- const rockHue=tier===9?352:hue;
- // Crystals sit on the walkable ledge; natural textured base remains intact.
- for(let i=0;i<Math.min(7,1+Math.floor(stage/2));i++){
-  const x=i%2===0?18+i*7+r()*16:290-i*5+r()*12;
-  const size=5+tier*.55+r()*7+stage*.4,y=floor-1;
-  const glow=c.createRadialGradient(x,y-4,1,x,y-4,12+size*.45);
-  glow.addColorStop(0,hs(rockHue+10,90,62));glow.addColorStop(1,'#0000');c.globalAlpha=.15+stage*.014;
-  c.fillStyle=glow;c.fillRect(x-26,y-30,52,38);c.globalAlpha=1;
-  crystal(c,x,y,size,rockHue+i*5,variant);
- }
- // Level-specific illuminated mineral seams and distant glimmers.
- for(let i=0;i<3+level;i++){
-  const x=10+r()*300,y=Math.max(6,floor*(.15+r()*.68));
-  const lum=45+r()*30;c.globalAlpha=.35+r()*.25;
-  rect(c,x,y,1+(i%4===0),1,hs(rockHue+20,86,lum));
- }
- c.globalAlpha=1;
- if(stage>=4){
-  const x=80+stage*12,y=floor-34-tier;
-  c.strokeStyle='#5d3b3c';c.lineWidth=.7;c.beginPath();c.moveTo(x,0);c.lineTo(x,y-5);c.stroke();
-  const glow=c.createRadialGradient(x,y,1,x,y,23);glow.addColorStop(0,'#ffbd69bb');glow.addColorStop(1,'#0000');c.fillStyle=glow;c.fillRect(x-23,y-23,46,46);
-  rect(c,x-3,y-5,6,10,'#643b35');rect(c,x-2,y-4,4,8,'#f5a74e');rect(c,x-1,y-3,2,5,'#fff0a7');rect(c,x-4,y-6,8,1,'#c48b57');
- }
- if(stage>=7){
-  // Small rail-side treasure marker, growing brighter near the next region.
-  const x=58+stage*4,y=floor-5;rect(c,x,y,15,5,'#392332');rect(c,x+1,y,13,1,'#9a6844');rect(c,x+3,y-2,9,3,'#6a4240');
-  for(let i=0;i<stage-4;i++)crystal(c,x+2+i*2,y-2,3+r()*3,rockHue,variant);
- }
+ // Upgrades add permanent, increasingly elaborate props to the original cave.
+ drawMineDetails4930(c,level,floor,hue);
  return true;
 }
 export function drawMine4925(c,level){
@@ -226,6 +200,7 @@ export function drawMine4925(c,level){
  for(let row=0;row<3;row++)for(let i=0;i<9+variant;i++){
    const x=Math.floor(r()*320),y=169+row*4;rect(c,x,y,3+variant%4,1,hs(h+row*15,s,23+variant*2));
  }
+ drawMineDetails4930(c,level,floor,hue);
 }
 function pickHead(c,v,h,t){
  const edge=hs(h,55,20),metal=hs(h,Math.min(98,36+t*7),47+t*3),shine=hs(h+12,80,78);
