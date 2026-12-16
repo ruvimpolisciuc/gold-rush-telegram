@@ -2,7 +2,7 @@ import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, levelInfo, upgradePrice, comboWindow,
+  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, clickPower, levelInfo, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -178,12 +178,9 @@ function applyAction(player, input, now) {
       state.meals44=(state.meals44||0)+1;state.meal42=now;state.fed42=Math.min(100,before+gain);
       return {fullness:state.fed42};
     }
-    case 'gold411': {
-      requireThat(Number.isSafeInteger(count)&&count>0&&Number.isSafeInteger(count*50000),'Проверь количество коинов.');
-      requireThat(free||state.hearts>=count,'Недостаточно коинов.');
-      if(!free){state.hearts-=count;addCoins(state,count*50000);earned4915(state,'gold',count*50000);}
-      return {gold:count*500};
-    }
+    case 'gold411':
+      requireThat(false,'Обмен коинов на клики отключён.',409);
+      break;
     case 'rubies411': {
       requireThat(Number.isSafeInteger(count)&&count>0,'Введи целое количество коинов больше нуля.');
       requireThat(free||state.hearts>=count,'Недостаточно коинов.');
@@ -671,7 +668,7 @@ export function createLedger(db, transaction, sandbox=false) {
           profile.skins=Object.keys(s.ownedSkins||{}).filter(k=>s.ownedSkins[k]&&Object.hasOwn(skins,k));
           if(input.type==='mineProfile4925'||s.mine4925){
             const m=s.mine4925||newMine4925(s);
-            profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:mineCents4925(m,perks498(s.activeSkin).auto)};
+            profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:mineCents4925(m,perks498(s.activeSkin).auto,clickPower(s))};
             profile.mining.appearance='progress';
             profile.mining.shellColor=Object.hasOwn(furnishings,s.shellColor)&&furnishings[s.shellColor].paint?s.shellColor:'lilac';
             profile.mining.outfit=Object.fromEntries(closet.filter(item=>s.outfit?.[item.slot]===item.key&&s.clothes?.[item.key]).map(item=>[item.slot,item.key]));

@@ -1,6 +1,6 @@
 // Original mine props, shared by the mining screen and IIWII's workshop.
 // Cosmetic only: no account fields, timers on the server or reward mutations.
-import {animal38} from './studio38.js?v=4930-release1';
+import {animal38} from './studio38.js?v=4933-release1';
 
 const limit=n=>Math.max(0,Math.min(100,Math.floor(Number(n)||0)));
 const hue=(h,s,l)=>'hsl('+h+' '+s+'% '+l+'%)';
@@ -15,7 +15,7 @@ function gem(c,x,y,s,color,bright){
 const stations=[
  ['lantern',110,.32],['ore',20,1],['crate',280,1],['support',45,.58],
  ['winch',243,.39],['lamp',193,.26],['pipes',307,.48],['cabinet',72,.96],
- ['crystal',158,.91],['beacon',145,.38]
+ ['crystal',158,1],['beacon',145,.38]
 ];
 // One additional visible fitting/ornament at each depth. Ten installations, each
 // developed further on successive floors. Previously earned fittings never vanish.
@@ -25,52 +25,96 @@ export function mineDetailPlan4930(depth){
 }
 export const hasMineDog4930=robot=>limit(robot)>=1;
 export const dogTarget4930=(robotX,direction=1)=>Math.max(.07,Math.min(.93,robotX-(direction<0?-.125:.125)));
+// Half-unit strokes produce crisp one-pixel details on the 640px scenery.
+const fine=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,Math.max(.5,Math.round(w*2)/2),Math.max(.5,Math.round(h*2)/2))};
+const dot=(c,x,y,col)=>fine(c,x,y,.5,.5,col);
 export function drawMineDetails4930(c,depth,floor=140,accent=38){
  c.save();
- // A slim track on the ledge, behind the characters.
- for(let x=0;x<320;x+=12){px(c,x,floor-4,8,3,'#553543');px(c,x+1,floor-4,7,1,'#a06c51')}
- px(c,0,floor-5,320,1,'#aa8c85');px(c,0,floor-2,320,1,'#392b39');
+ const edge='#291b2c',grain='#b1805d',wood='#633c36',shadow='#412739',brass='#d5a66b';
+ const box=(x,y,w,h,color,hi,lo)=>{fine(c,x,y,w,h,edge);fine(c,x+.5,y+.5,w-1,h-1,color);fine(c,x+.5,y+.5,w-1,.5,hi);fine(c,x+w-1,y+1,.5,h-1,lo);fine(c,x+1,y+h-1,w-2,.5,lo)};
+ const bolt=(x,y)=>{fine(c,x,y,1.5,1.5,shadow);dot(c,x,y,'#f5d8a4');dot(c,x+.5,y+.5,brass)};
+ const timber=(x,y,w,h)=>{
+   box(x,y,w,h,wood,'#c38c60','#372235');
+   for(let k=1;k<w-1;k+=1.5){const off=(k*5+y)%7;fine(c,x+k,y+1+off,.5,Math.max(.5,h-3-off),k%3===1?'#995b48':'#52353a')}
+   for(let k=3;k<h-3;k+=9){fine(c,x+.5,y+k,w-1,.5,'#a77757');fine(c,x+2,y+k+1,2,1,'#774939')}
+ };
+ const band=(x,y,w,h,metal,light)=>{box(x,y,w,h,metal,light,'#573743');bolt(x+1,y+1);bolt(x+w-2.5,y+h-2.5)};
+ for(let x=0;x<320;x+=12){
+  fine(c,x,floor-4,8,3,'#47303d');fine(c,x+1,floor-4,7,.5,'#9b725c');dot(c,x+2,floor-3,'#e8c0a1');dot(c,x+6,floor-3,'#b38a79');
+ }
+ fine(c,0,floor-5,320,.5,'#c3a6a0');fine(c,0,floor-4.5,320,.5,'#735b68');fine(c,0,floor-2,320,.5,'#392b39');
  for(const d of mineDetailPlan4930(depth)){
   const x=d.x,y=Math.round(floor*d.y),g=d.grade;
-  const metal=hue(accent+10,35+g*4,32+g*3),light=hue(accent+12,65+g*2,59+g*2),dark='#3a2436',wood='#76503c';
-  const glow=(r,col)=>{const a=c.createRadialGradient(x,y-8,1,x,y-8,r);a.addColorStop(0,col);a.addColorStop(1,'#0000');c.fillStyle=a;c.fillRect(x-r,y-8-r,r*2,r*2)};
+  const metal=hue(accent+10,Math.min(72,32+g*4),34+g*2),light=hue(accent+12,Math.min(94,58+g*3),59+g*2);
+  const glow=(r,col,dy=-8)=>{const a=c.createRadialGradient(x,y+dy,1,x,y+dy,r);a.addColorStop(0,col);a.addColorStop(1,'#0000');c.fillStyle=a;c.fillRect(x-r,y+dy-r,r*2,r*2)};
   if(d.kind==='lantern'||d.kind==='lamp'){
-   px(c,x-1,0,2,y-15,dark);px(c,x-2,y-16,4,3,metal);
-   glow(18+g*2,'#ffae5f55');px(c,x-6,y-15,12,15,dark);px(c,x-4,y-13,8,10,'#d88b45');px(c,x-2,y-12,4,8,'#fff0a4');
-   px(c,x-7,y-16,14,2,light);px(c,x-7,y-1,14,2,metal);
+   const w=d.kind==='lamp'?11:13;
+   for(let q=0;q<y-17;q+=3){fine(c,x-1,q,2,2.5,edge);fine(c,x-.5,q+.5,1,1,brass);dot(c,x+.5,q+2,'#8f655b')}
+   glow(22+g*1.3,'#ffb66b66');
+   box(x-w/2-1,y-17,w+2,2.5,metal,light,shadow);box(x-w/2,y-14.5,w,13,'#63403c',brass,edge);
+   fine(c,x-w/2+1.5,y-13,w-3,10,'#cc7549');fine(c,x-w/2+2,y-12.5,w-4,9,'#ffb766');
+   fine(c,x-2,y-12,4,8,'#ffe6a1');fine(c,x-1,y-10,2,5,'#fff7d0');fine(c,x-w/2+1,y-14,1,12,'#805446');fine(c,x+w/2-2,y-14,1,12,'#ffe0a3');
+   band(x-w/2-1,y-1.5,w+2,2.5,metal,light);bolt(x-w/2,y-16);bolt(x+w/2-1.5,y-16);
   }else if(d.kind==='ore'||d.kind==='crystal'){
-   const height=12+g*1.8;
-   for(let i=0;i<3;i++)gem(c,x+(i-1)*7,y-5,height-(i===1?0:4),metal,light);
-  }else if(d.kind==='crate'||d.kind==='cabinet'){
-   px(c,x-11,y-17,22,13,dark);px(c,x-10,y-16,20,11,wood);px(c,x-10,y-16,20,2,light);px(c,x-8,y-13,16,3,metal);
-   for(const a of [-9,7])px(c,x+a,y-15,2,10,dark);
-   if(d.kind==='crate')for(let i=0;i<3;i++)gem(c,x+(i-1)*6,y-17,7+i%2*3,metal,light);
-   else{px(c,x-2,y-12,4,3,light);px(c,x-11,y-19,22,3,metal)}
-  }else if(d.kind==='support'){
-   px(c,x-5,y-14,10,floor-y+11,dark);px(c,x-3,y-14,6,floor-y+10,wood);
-   px(c,x-12,y-15,24,5,wood);px(c,x-12,y-15,24,1,light);
-   for(let i=0;i<3;i++){px(c,x-3,y+i*9,6,2,metal)}
-   shape(c,[[x-3,y-9],[x-3,y-3],[x-12,y-13],[x-8,y-13]],wood);
-  }else if(d.kind==='winch'){
-   px(c,x-12,y-15,24,5,wood);px(c,x-8,y-10,16,18,dark);
-   for(let i=0;i<4;i++)px(c,x-6,y-9+i*4,12,3,metal);
-   px(c,x+5,y-1,2,floor-y-8,dark);px(c,x+3,floor-12,6,5,light);
-   px(c,x-10,y+4,20,3,metal);
-  }else if(d.kind==='pipes'){
-   for(const dx of [-8,0]){px(c,x+dx,y-12,5,floor-y+8,dark);px(c,x+dx+1,y-12,3,floor-y+8,metal);for(let i=0;i<3;i++)px(c,x+dx-1,y+i*8,7,2,light)}
-   px(c,x-10,y-14,19,4,metal);
-  }else{ // A glowing survey beacon in the wall.
-   glow(16+g*2,hue(accent,80,53)+'');px(c,x-9,y-14,18,16,dark);px(c,x-7,y-12,14,12,metal);
-   gem(c,x,y-2,11,metal,light);px(c,x-10,y-15,20,2,light);
-  }
-  // One persistent, high-contrast mineral inlay per refinement. A new one
-  // is visible on every level, including after changing the mine biome.
-  if(g>1){
-   for(let i=0;i<g-1;i++){
-    const col=i%5,row=Math.floor(i/5),dx=Math.max(3,Math.min(315,x-11+col*5)),dy=Math.max(4,y-29)+row*6;
-    px(c,dx-1,dy-1,5,5,dark);px(c,dx,dy,3,3,light);px(c,dx,dy,1,1,'#fff1d0');
+   const h=12+g*1.25;
+   for(let i=0;i<5;i++){
+    const xx=x+(i-2)*5,yy=y-4-(i%2),sz=h*(.46+(i===2?.54:i%2*.25));
+    gem(c,xx,yy,sz,metal,light);fine(c,xx-.5,yy-sz*.66,.5,sz*.48,'#ffe6bc');dot(c,xx+1,yy-sz*.35,'#fff5d6');
    }
+   for(let i=0;i<6;i++){const xx=x-13+i*5;fine(c,xx,y-5+(i%2),3,1.5,shadow);dot(c,xx+1,y-5+(i%2),light)}
+  }else if(d.kind==='crate'||d.kind==='cabinet'){
+   const w=d.kind==='crate'?24:20,hh=d.kind==='crate'?14:26,top=y-hh-5;
+   box(x-w/2,top,w,hh,wood,grain,edge);
+   for(let j=0;j<hh-3;j+=3){fine(c,x-w/2+1,top+j+1,w-2,.5,grain);fine(c,x-w/2+1,top+j+2.5,w-2,.5,'#4c2e37');fine(c,x-w/2+3+(j%6),top+j+2,5,.5,'#895341')}
+   for(const a of [-w/2+2,w/2-5])band(x+a,top+.5,3,hh-1,metal,light);
+   band(x-w/2-1,top-1,w+2,3,metal,light);
+   if(d.kind==='crate'){for(let i=0;i<4;i++)gem(c,x-8+i*5.5,top-1,5+(i%3)*2,metal,light)}
+   else{box(x-5,top+5,10,8,'#35273a',metal,edge);fine(c,x-4,top+6,8,2,'#b88459');band(x-3,top+16,6,3,metal,light);for(let k=0;k<3;k++)bolt(x-4+k*3,top+22)}
+  }else if(d.kind==='support'){
+   timber(x-4.5,y-13,9,floor-y+8);timber(x-15,y-16,30,5);
+   shape(c,[[x-4,y-9],[x-4,y+5],[x-15,y-9],[x-12,y-11]],edge);shape(c,[[x-4.5,y-7],[x-4.5,y+2],[x-12,y-8],[x-10,y-9]],wood);
+   shape(c,[[x+4,y-9],[x+4,y+5],[x+15,y-9],[x+12,y-11]],edge);shape(c,[[x+4.5,y-7],[x+4.5,y+2],[x+12,y-8],[x+10,y-9]],grain);
+   for(let j=0;j<3;j++)band(x-5.5,y+4+j*13,11,3,metal,light);
+   for(const dx of [-12,-6,6,12])bolt(x+dx,y-15);
+  }else if(d.kind==='winch'){
+   timber(x-15,y-18,30,5);band(x-12,y-13,24,3,metal,light);
+   for(const ax of [-9,9]){box(x+ax-2,y-10,4,25,wood,grain,shadow);bolt(x+ax-.5,y-7);bolt(x+ax-.5,y+10)}
+   const cy=y+1;
+   for(let k=0;k<12;k++){const a=k*Math.PI/6;fine(c,x+Math.cos(a)*9-1,cy+Math.sin(a)*9-1,2,2,edge)}
+   c.fillStyle=edge;c.beginPath();c.arc(x,cy,9.5,0,Math.PI*2);c.fill();c.fillStyle=metal;c.beginPath();c.arc(x,cy,8,0,Math.PI*2);c.fill();
+   c.fillStyle=shadow;c.beginPath();c.arc(x,cy,5.7,0,Math.PI*2);c.fill();
+   for(let k=0;k<8;k++){const a=k*Math.PI/4;fine(c,x+Math.cos(a)*6-1,cy+Math.sin(a)*6-1,2,2,light)}
+   band(x-2,cy-2,4,4,metal,light);fine(c,x+8,cy+3,1.5,floor-cy-13,edge);fine(c,x+8.5,cy+3,.5,floor-cy-13,grain);
+   band(x+5,floor-12,8,5,metal,light);
+  }else if(d.kind==='pipes'){
+   for(const dx of [-8,0]){
+    box(x+dx,y-13,5,floor-y+8,metal,light,shadow);fine(c,x+dx+1,y-12,1,floor-y+6,light);
+    for(let j=0;j<3;j++)band(x+dx-1,y+j*13,7,3,metal,light);
+   }
+   band(x-10,y-15,19,4,metal,light);box(x-1,y+12,9,7,shadow,metal,edge);bolt(x+2,y+14);
+  }else{
+   glow(21+g*1.3,hue(accent,80,53)+'',-8);box(x-9,y-15,18,17,metal,light,edge);box(x-6,y-12,12,12,shadow,metal,edge);
+   gem(c,x,y-1,11,metal,light);for(const dx of [-7,6]){bolt(x+dx,y-13);bolt(x+dx,y-1)}
   }
+  // Every grade adds a fitted, riveted plate to the installation.
+  if(g>1){
+   const count=g-1,w=Math.min(12,count*2.4),sx=Math.max(2,Math.min(318-w,x-w/2)),sy=Math.max(3,y-(d.kind==='cabinet'?35:23));
+   for(let k=0;k<count;k++){const xx=sx+(k%5)*2.4,yy=sy+Math.floor(k/5)*2.8;fine(c,xx,yy,2.2,2.4,edge);fine(c,xx+.4,yy+.4,1.4,1.6,metal);dot(c,xx+.5,yy+.5,light)}
+  }
+ }
+ c.restore();
+}
+
+export const pickHasParticles4933=level=>limit(level)>=61||(limit(level)>=21&&limit(level)%10>=6);
+export function drawPickParticles4933(c,level,x,y,time,accent,scale=1,opacity=1){
+ if(!pickHasParticles4933(level))return;
+ c.save();const n=level>=81?8:level>=61?6:4;
+ for(let i=0;i<n;i++){
+  const p=((time*.001*(.55+i*.035)+i/n)%1+1)%1,a=i*2.39996+time*.00045,r=(10+18*p)*scale;
+  const xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r*.7-6*scale;
+  c.globalAlpha=Math.max(.15,Math.sin(p*Math.PI))*.85*opacity;
+  const l=(i%3===0?2:1)*scale;
+  fine(c,xx-l,yy,2*l+.5,.6*scale,hue(accent+25,92,80));fine(c,xx,yy-l,.6*scale,2*l+.5,'#fff2c4');
  }
  c.restore();
 }
@@ -118,7 +162,7 @@ export function createMineLife4930(canvas,floorRatio){
   size={w,h,logicalH};
  }
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
- function paint(now,m,robotX,pose,still=false,accent=38){
+ function paint(now,m,robotX,pose,still=false,accent=38,pickHue=accent){
   if(!size)resize();if(!size)return;
   const floor=Math.round(size.logicalH*floorRatio);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;
@@ -132,6 +176,7 @@ export function createMineLife4930(canvas,floorRatio){
    }
    ctx.globalAlpha=1;
   }
+  if(!still&&pose.mode!=='rest')drawPickParticles4933(ctx,m.pick,robotX*320+pose.dir*12,floor-25,now,pickHue,.65,.85);
   const target=dogTarget4930(robotX,pose.dir);
   if(follower===null||now-last>1000||still)follower=target;
   else follower+=(target-follower)*Math.min(1,Math.max(0,now-last)/150);

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=4932-release1">
-  <script type="module" src="locale44.js?v=4930-release1"></script>
-  <script type="module" src="game.js?v=4931-release1"></script>
+  <link rel="stylesheet" href="style.css?v=4933-release1">
+  <script type="module" src="locale44.js?v=4933-release1"></script>
+  <script type="module" src="game.js?v=4933-release1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -26,7 +26,7 @@
     </header>
     <div id="profiles36" hidden><button id="personal36">Личный</button><button id="developer4920">Разработчик</button></div>
     <section class="stats" aria-label="Баланс и доход">
-      <button id="clickSwap4922" class="stat stat-gold" type="button" aria-label="Обмен коинов на клики"><span class="stat-icon"><img id="balanceSkin" src="assets/currency.webp" alt=""></span><span><small id="coinLabel">Клики</small><strong id="coins">0</strong></span></button>
+      <div id="clickSwap4922" class="stat stat-gold" aria-label="Клики"><span class="stat-icon"><img id="balanceSkin" src="assets/currency.webp" alt=""></span><span><small id="coinLabel">Клики</small><strong id="coins">0</strong></span></div>
       <button id="ruby411" class="stat stat-ruby" aria-label="Обмен коинов"><span class="stat-icon"><img src="assets/ruby.webp" alt=""></span><span><small>Рубины</small><strong id="gems">0</strong></span></button>
       <button id="koin411" class="stat stat-power" aria-label="Обмен коинов"><img width="22" src="assets/koin495.svg" alt=""><span><small>Коины</small><strong id="hearts">0</strong></span></button></section>
     <nav class="dock" id="dock28" aria-label="Разделы игры">
@@ -82,10 +82,10 @@
     </div>
     <section id="cabin" class="page" aria-label="Шахта IIWII">
       <div id="mine4925">
-        <header class="mineTitle4925"><h2>Шахта IIWII</h2><button id="mineInfo4925" class="mineInfo4925" aria-label="Информация о шахте">i</button></header>
+        <header class="mineTitle4925"><h2>Шахта IIWII</h2><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineInfo4925" class="mineInfo4925" aria-label="Информация о шахте">i</button></header>
         <p id="mineLoading4925">Загрузка шахты…</p>
         <div id="mineContent4925" hidden>
-          <div class="mineScene4925"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><canvas id="mineLife4930" class="mineLife4930" width="320" height="140" aria-hidden="true"></canvas><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span id="mineAvatar4926"></span></button></div>
+          <div class="mineScene4925"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><canvas id="mineLife4930" class="mineLife4930" width="320" height="140" aria-hidden="true"></canvas><button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span id="mineAvatar4926"></span></button></div>
           <nav class="mineStats4925 mineNav4930" aria-label="Быстрые улучшения">
             <button type="button" data-mine-jump="depth" aria-controls="mine-card-depth" aria-label="Улучшение шахты"><small>Шахта</small><b id="mineStatDepth4930"></b><span aria-hidden="true">›</span></button>
             <button type="button" data-mine-jump="robot" aria-controls="mine-card-robot" aria-label="Улучшение Иви" aria-describedby="mineRobot4925 mineIncome4925"><small>Иви</small><b id="mineRobot4925"></b><small class="mineRate4931" id="mineIncome4925"></small><span aria-hidden="true">›</span></button>
@@ -112,7 +112,7 @@
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
 </template>
-    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Майнинг растёт за подтверждённые нажатия: 50 × уровень² XP. Глубина шахты не может превышать уровень майнинга. Каждая ступень добавляет 0,10 клика в секунду к базовой добыче.</p><p>IIWII улучшается за клики без ограничения уровнем майнинга: +0,02 клика/сек за ступень. Соответствующий уровню комплект одежды и сияние открываются автоматически. Кирки добавляют 1% добычи за ступень. Всего по 100 улучшений.</p><p>С первого улучшения Иви с ним всегда будет собака. Каждое улучшение шахты добавляет новую деталь. Вагонетка приезжает и уезжает автоматически.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
+    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Майнинг растёт за подтверждённые нажатия: 50 × уровень² XP. Глубина шахты не может превышать уровень майнинга.</p><p>Улучшения шахты, Иви и кирки увеличивают добычу. Чтобы ручная игра оставалась выгоднее, Иви добывает не более половины базового ручного клика в секунду и не более 0,25 клика/с.</p><p>С первого улучшения Иви с ним всегда будет собака. Каждое улучшение шахты добавляет новую деталь. Вагонетка приезжает и уезжает автоматически.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
     <section id="leaders4915" class="page">
       <header class="section-head"><h2>Рейтинг игроков</h2></header>
       <div id="rankSort4915" role="group" aria-label="Рейтинг по" data-value="clicks"><button data-sort="clicks" aria-pressed="true"><img src="assets/nav/game-29.webp" alt="">Нажатия</button><button data-sort="gold" aria-pressed="false"><img src="assets/currency.webp" alt="">Клики</button><button data-sort="rubies" aria-pressed="false"><img src="assets/ruby.webp" alt="">Рубины</button><button data-sort="koins" aria-pressed="false"><img src="assets/koin495.svg" alt="">Коины</button></div>
@@ -181,7 +181,7 @@
       
     </section>
 
-      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.32 <span id="online498" hidden></span></small>
+      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.33 <span id="online498" hidden></span></small>
   </main>
   <dialog id="dawn28"><h2>First Ray</h2><p>Купить и надеть за 150 коинов и 250 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
@@ -220,7 +220,7 @@
     <div><button id="duplicates35">Только дубликаты</button><button id="all35">Продать всё</button></div>
   </div>
   <p aria-live="polite"></p><form method="dialog"><button class="action" value="no">Отмена</button><button class="action" value="yes">Продать</button></form></dialog><dialog id="about497" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><div id="facts497"></div></dialog><dialog id="options42"  class="sheet42">
-<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.32</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
+<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.33</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
 <div id="prefs44">
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Звук <input type="checkbox" id="sound44"></label>
@@ -231,15 +231,12 @@
 <button data-close42>Закрыть</button></dialog>
 <dialog class="sheet42" id="food42"><h2>Обед для IIWII</h2><p>Сытость снижается на 1% за 6 минут. При нулевой сытости нажатия и автодобыча дают на 20% меньше кликов. Любая еда вернёт полный доход.</p><div id="dishes42"></div><button data-close42>Назад</button></dialog>
 <aside id="hint44" hidden><b class="botIcon"></b><span id="tip44"></span><button id="show44">Показать</button><button id="stop44">Пропустить</button></aside>
-<dialog class="sheet42" id="tour42"><div id="guide42"><span class="botIcon"></span><b>IIWII</b><button id="skip42" aria-label="Пропустить обучение">Пропустить ✕</button></div><p id="lesson42"></p><button id="next42"></button></dialog>
+<dialog class="sheet42" id="tour42" aria-labelledby="lessonTitle4933"><div id="guide42"><span class="botIcon"></span><b>IIWII</b><span id="tourProgress4933"></span><button id="skip42" aria-label="Пропустить обучение">Пропустить ✕</button></div><progress id="tourProgressBar4933" max="13" value="1" aria-label="Обучение"></progress><h3 id="lessonTitle4933"></h3><p id="lesson42"></p><div class="tourControls4933"><button id="prev42">Назад</button><button id="next42">Далее</button></div></dialog>
 <dialog id="swap411" class="sheet42">
 <button class="close48" data-close42 aria-label="Закрыть">×</button>
 <h2>Обмен коинов</h2>
 <form id="exchange411">
-<fieldset id="currency411"><legend>Получить</legend>
-  <label class="swapChoice4922"><input type="radio" name="swapCurrency4922" value="rubies" checked><span class="swapCard4922"><img src="assets/ruby.webp" alt=""><strong>Рубины</strong><span>3 за 1 коин</span><i aria-hidden="true"></i></span></label>
-  <label class="swapChoice4922"><input type="radio" name="swapCurrency4922" value="gold"><span class="swapCard4922"><img id="swapSkin4922" src="assets/currency.webp" alt=""><strong>Клики</strong><span>500 за 1 коин</span><i aria-hidden="true"></i></span></label>
-</fieldset>
+<div id="currency411" class="rubyExchange4933"><img src="assets/ruby.webp" alt=""><div><strong>Рубины</strong><small>3 за 1 коин</small></div></div>
 <label for="qty411">Количество коинов</label>
 <div class="swapRow411"><button type="button" id="minus411">−</button><input type="number" inputmode="numeric" min="1" step="1" required id="qty411" value="1"><button type="button" id="plus411">+</button></div>
 <div id="quote411" aria-live="polite"></div>

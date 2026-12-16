@@ -618,11 +618,11 @@ test('4.9.21: aura profiles vary by skin and rapid taps bound and expire all tra
  assert.equal(a.particles.length,0);assert.equal(a.waves.length,0);
 });
 
-test('4.9.22: Clicks are a display name; exchange directions, amounts and lost-response retries remain compatible',async()=>{
+test('4.9.33: only ruby exchange is offered; amounts and lost-response retries remain compatible',async()=>{
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
  const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
- assert.match(html,/<fieldset id="currency411">[\s\S]*?value="rubies" checked[\s\S]*?3 за 1 коин[\s\S]*?value="gold"[\s\S]*?500 за 1 коин/);
+ assert.match(html,/<div id="currency411"[^>]*>[\s\S]*?3 за 1 коин/); assert.match(html,/<div id="clickSwap4922"/);
  assert.match(html,/data-sort="clicks"[^>]*><img[^>]*>Нажатия<\/button><button data-sort="gold"[^>]*><img[^>]*>Клики/);
  assert.match(html,/<div id="mineScene4922">\s*<div id="companion"[\s\S]*?<section id="click"/);
  assert.match(css,/#mineScene4922 #click \.arena\{background:transparent\}/);
@@ -640,20 +640,20 @@ test('4.9.22: Clicks are a display name; exchange directions, amounts and lost-r
    crypto:{randomUUID:()=>String(++seq)},enqueue:f=>f(),flushTaps:async()=>{},toast(){},
    send:async p=>{packets.push(p);if(fail)throw Error('offline');if(gate)await gate;return p.type==='gold411'?{gold:p.count*500}:{gems:p.count*3}}});
  vm.runInContext(src.slice(src.indexOf('function setupSwap4922()'),src.indexOf('function setup() {'))+';setupSwap4922()',context);
- get('clickSwap4922').onclick();assert.equal(choices[1].checked,true);
- get('qty411').value='2';get('qty411').oninput();assert.match(get('quote411').innerHTML,/\+1000 C/);
+ assert.equal(get('clickSwap4922').onclick,undefined);get('koin411').onclick();
+ get('qty411').value='2';get('qty411').oninput();assert.match(get('quote411').innerHTML,/\+6 R/);
  const e={preventDefault(){}};
  let finish;gate=new Promise(r=>finish=r);
  const first=get('exchange411').onsubmit(e);await Promise.resolve();await Promise.resolve();
- assert.equal(get('currency411').disabled,true);
+ assert.equal(get('qty411').disabled,true);
  await get('exchange411').onsubmit(e);assert.equal(packets.length,1);
  finish();await first;gate=null;
- assert.equal(packets[0].type,'gold411');assert.equal(packets[0].count,2);
- get('ruby411').onclick();assert.equal(choices[0].checked,true);
+ assert.equal(packets[0].type,'rubies411');assert.equal(packets[0].count,2);
+ get('ruby411').onclick();
  get('plus411').onclick();assert.match(get('quote411').innerHTML,/\+6 R/);
  fail=true;await get('exchange411').onsubmit(e);
- assert.equal(get('currency411').disabled,true);
- get('swap411').close();get('clickSwap4922').onclick();assert.equal(choices[0].checked,true);
+ assert.equal(get('qty411').disabled,true);
+ get('swap411').close();get('ruby411').onclick();
  fail=false;await get('exchange411').onsubmit(e);
  assert.equal(packets[1].type,'rubies411');assert.deepEqual(packets[1],packets[2]);assert.equal(packets[2].count,2);
 });
@@ -701,3 +701,27 @@ test('4.9.24: a fast click pair and another chest cannot start a second purchase
  now+=700;await c.purchaseChest4924({type:'buyRoyalChest',count:1});
  assert.equal(packets.length,3);
 });
+
+test('4.9.33: tutorial visits thirteen current destinations, supports back and replay without spending',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8'),html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ const code=src.slice(src.indexOf(' const lessons=[',src.indexOf('function setup42')),src.indexOf('\n}\nconst spoken42'));
+ const elements=new Map(),visited=[],highlighted=[],stored=new Map();
+ const el=id=>{if(!elements.has(id))elements.set(id,{open:false,hidden:true,click(){visited.push(id)},classList:{add(c){if(c==='focus44')highlighted.push(id)},remove(){}},scrollIntoView(){},showModal(){this.open=true},close(){this.open=false;this.onclose?.()}});return elements.get(id)};
+ const document={querySelector(sel){
+   if(sel==='dialog[open]')return null;
+   const parts=sel.split(' ');
+   for(const p of parts){if(p.startsWith('#'))assert.ok(html.includes('id="'+p.slice(1)+'"'),sel);else if(p.startsWith('.'))assert.ok(new RegExp('class="[^"]*'+p.slice(1)).test(html),sel);else if(p.startsWith('[data-tab='))assert.ok(html.includes(p.slice(1,-1)),sel)}
+   return el(sel)
+ },querySelectorAll(){return []},hidden:false};
+ let timer;
+ const env=vm.createContext({$:el,document,settings:el('settings'),tour:el('tour42'),staffMode4920:()=>false,localPlayerKey:()=> 'test',read44:(k,d)=>stored.get(k)||d,write44:(k,v)=>stored.set(k,v),setInterval:f=>{timer=f},setTimeout(){},performance:{now:()=>0},signedIn:true,state:{mine4925:{},clicks:0},drag33:false,busy31:false,confirm31:false});
+ vm.runInContext(code,env);timer();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 13');
+ for(let i=1;i<13;i++)el('next42').onclick();
+ assert.equal(el('tourProgress4933').textContent,'13 / 13');
+ el('prev42').onclick();assert.equal(el('tourProgress4933').textContent,'12 / 13');
+ el('next42').onclick();el('next42').onclick();assert.equal(el('tour42').open,false);
+ assert.ok(visited.includes('#chestNav [data-tab="owned"]'));assert.ok(visited.includes('#dock28 [data-tab="leaders4915"]'));
+ assert.ok(highlighted.includes('.mineNav4930'));assert.ok(stored.get('guidance4933:test').includes(-1));
+ el('learn42').onclick();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 13');
+});
+

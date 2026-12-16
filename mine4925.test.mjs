@@ -20,12 +20,12 @@ function fixture(t,extra={}){
 test('300 unique catalog entries; escalating price, mine rank and rates',()=>{
  for(const kind of ['depth','robot','pick']){const list=mineCatalog4925(kind);assert.equal(list.length,100);assert.equal(new Set(list.map(v=>v.name)).size,100);assert.ok(list.every((v,i)=>!i||v.cost>list[i-1].cost))}
  assert.equal(miningLevel4925({xp:0}),0);assert.equal(miningLevel4925({xp:miningXP4925(5)}),5);
- const m=newMine4925();assert.equal(mineCents4925(m),10);assert.equal(mineCents4925({...m,depth:5}),60);
- assert.equal(mineCents4925({...m,depth:5,robot:20,pick:50}),150);
+ const m=newMine4925();assert.equal(mineCents4925(m),1);assert.ok(mineCents4925({...m,depth:5})>1);
+ assert.ok(mineCents4925({...m,depth:5,robot:20,pick:50})>mineCents4925({...m,depth:5}));
 });
 test('Migration preserves currencies, identity, skins and old mining contribution',t=>{
  const f=fixture(t,{levels:{...defaults().levels,auto:500},coins:1234,gems:88,hearts:77,ownedSkins:{luck:true,silver:true}});
- const s=f.sync();assert.equal(s.coins,1234);assert.equal(s.gems,88);assert.equal(s.hearts,77);assert.equal(s.ownedSkins.silver,true);assert.ok(mineCents4925(s.mine4925)>=509);
+ const s=f.sync();assert.equal(s.coins,1234);assert.equal(s.gems,88);assert.equal(s.hearts,77);assert.equal(s.ownedSkins.silver,true);assert.ok(s.mine4925.legacy>0&&s.mine4925.robot===100);assert.ok(mineCents4925(s.mine4925)<=2.5);
  assert.deepEqual(f.sync().mine4925,s.mine4925);
  assert.throws(()=>f.act({type:'upgrade',key:'auto',count:1,requestId:randomUUID()}),{status:409});
  assert.throws(()=>f.act({type:'decorate',key:'books',mode:'buy',requestId:randomUUID()}),{status:409});
@@ -50,7 +50,7 @@ test('Retired dynamite is refunded exactly once; no new charges or blasts',t=>{
 });
 test('Offline earning is capped at one day, not three days',t=>{
  const f=fixture(t,{coins:0});let s=f.sync();
- s=f.sync(f.now+3*86400000);assert.equal(s.coins,8640);assert.equal(f.sync(f.now+3*86400000).coins,8640);
+ s=f.sync(f.now+3*86400000);assert.equal(s.coins,864);assert.equal(f.sync(f.now+3*86400000).coins,864);
 });
 
 import {closet,miningLook4926} from './closet2.js';
@@ -130,4 +130,22 @@ test('Articulated IIWII walks continuously, stays above the floor, and strikes o
  assert.equal(el.dataset.mining,'on');assert.ok(el.style['--armR4929'].endsWith('deg'));
  applyMinePose4929(el,mineMotion4929(10000,true));assert.equal(el.dataset.mining,'off');assert.equal(el.dataset.rest,'on');
  assert.match(avatarMarkup4926(50,{},25),/class="hand4929"><i class="pick"/);
+});
+
+
+test('4.9.33: passive income stays below manual tapping and increases with upgrades',()=>{
+ for(const power of [5,10,25,50,100,1000]){
+  let last=0;
+  for(let n=0;n<=100;n++){
+   const rate=mineCents4925({...newMine4925(),depth:n,robot:n,pick:n,legacy:500},10,power);
+   assert.ok(rate>=last);assert.ok(rate<=Math.min(25,power/2));last=rate;
+  }
+ }
+});
+test('4.9.33: old click-exchange requests fail without changing balances; rubies still work',t=>{
+ const f=fixture(t,{coins:20,hearts:100,gems:2});const before=f.sync();
+ assert.throws(()=>f.act({type:'gold411',count:10,requestId:randomUUID()}),{status:409});
+ const after=f.sync();assert.equal(after.coins,before.coins);assert.equal(after.hearts,before.hearts);
+ const packet={type:'rubies411',count:10,requestId:randomUUID()},r=f.act(packet);
+ assert.equal(r.state.hearts,90);assert.equal(r.state.gems,32);assert.equal(f.act(packet).state.gems,32);
 });

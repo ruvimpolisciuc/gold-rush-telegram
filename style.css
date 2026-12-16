@@ -1477,3 +1477,24 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .mineNav4930>button:active{background:#503654;box-shadow:inset 0 -2px #e0b56b;transform:scale(.97)}
 .mineNav4930>button:focus-visible,.upgrade4928:focus{outline:2px solid #ffd58b;outline-offset:2px}
 .upgrade4928{scroll-margin-block:20px 108px}
+
+/* 4.9.33 — header outside the scenery; ruby-only exchange; navigation guide. */
+.mineTitle4925{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px}
+.mineTitle4925 h2{font-size:clamp(14px,4.1vw,19px);line-height:1.2;white-space:nowrap}
+.mineTitle4925 .mineRegion4925{position:static;max-width:none;min-width:0;padding:0;background:none;border-radius:0;text-align:right;gap:2px;line-height:1.2;font-size:clamp(10px,3vw,13px);overflow-wrap:anywhere}
+.mineTitle4925 .mineRegion4925 small{font-size:clamp(9px,2.7vw,11px)}
+.mineTitle4925 .mineInfo4925{width:34px;height:34px;min-width:34px;padding:0;font-size:20px}
+#clickSwap4922{cursor:default}
+#swap411 #currency411.rubyExchange4933{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #a77c6c77;border-radius:12px;background:#35283d}
+.rubyExchange4933 img{width:34px;height:34px;object-fit:contain}
+.rubyExchange4933 div{display:grid;gap:3px}
+.rubyExchange4933 small{color:#e8b9bd}
+#tour42{max-height:min(58dvh,420px);overflow:auto}
+#tour42 #guide42{display:flex;align-items:center;gap:9px}
+#tourProgress4933{margin-left:auto;font-size:12px;color:#e7ca90}
+#tourProgressBar4933{width:100%;height:5px;accent-color:#e5bf72;margin:8px 0}
+#lessonTitle4933{margin:6px 0;color:#ffe0a1;font-size:18px}
+#tour42 #lesson42{margin:8px 0 14px;line-height:1.45}
+.tourControls4933{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+#tour42 #next42,#tour42 #prev42{width:100%;margin:0}
+#tour42 #prev42:disabled{opacity:.42}

@@ -1,4 +1,4 @@
-import {drawMineDetails4930} from './mine-life4930.js?v=4930-release1';
+import {drawMineDetails4930,drawPickParticles4933} from './mine-life4930.js?v=4933-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
 export const MINE_MAX4925=100, MAX_DYNAMITE4925=50, COMBO_TAPS4925=100;
@@ -27,7 +27,7 @@ export function mineSpec4925(kind,level){
  // Accessible start; a progressively steeper curve prevents all 100 upgrades becoming instant.
  const cost=level===0?0:Math.ceil((18+12*level+2.7*level*level+.075*level**3)*(1+tier*.10)*({depth:1,robot:.74,pick:.87}[kind]));
  return {kind,level,tier,variant,name,nameEn,hue,saturation:region[2],cost,
-  bonus:kind==='depth'?10:kind==='robot'?2:level,accent:'hsl('+hue+' '+region[2]+'% 67%)'};
+  bonus:kind==='depth'?4:kind==='robot'?2:level,accent:'hsl('+hue+' '+region[2]+'% 67%)'};
 }
 export const miningLevel4925=s=>Math.min(MINE_MAX4925,Math.floor(Math.sqrt(Math.max(0,Number(s?.xp)||0)/50)));
 export const miningXP4925=level=>50*cap(level)**2;
@@ -37,16 +37,31 @@ export function newMine4925(s={}){
  const robot=Math.min(100,old);
  return {robot,depth:0,pick:0,dynamite:0,charge:0,legacy:Math.max(0,(old?9+old:0)-10-robot*2),revision:0};
 }
+// Historical rate is retained only for compensation of retired dynamite.
 export function mineBase4925(m){
  return 10+cap(m?.depth)*10+cap(m?.robot)*2+cap(m?.legacy,500);
 }
-export function mineCents4925(m,skinAuto=0){
+function legacyMineCents4925(m,skinAuto=0){
  return Math.max(10,Math.floor(mineBase4925(m)*(100+cap(m?.pick)+Math.max(0,Math.min(10,Number(skinAuto)||0)))/100));
 }
-export const dynamitePrice4925=m=>Math.ceil(mineCents4925(m,10)*60/100)+10;
+// Fixed point: one unit = 1/25 cent = 0.0004 clicks. All accrual is integer.
+export const MINE_UNITS_PER_CENT4933=25;
+export function mineIncomeUnits4933(m,skinAuto=0,manualCents=5){
+ const tap=Math.max(5,Math.min(1000005,Number(manualCents)||5));
+ // At most half of a single unboosted manual tap per second, never over 0.25 clicks/s.
+ const ceiling=Math.min(625,Math.floor(tap*25/2)),base=25;
+ const raw=(base+cap(m?.depth)*4+cap(m?.robot)*2+Math.floor(cap(m?.legacy,500)/2))*
+   (100+cap(m?.pick)*.5+Math.max(0,Math.min(10,Number(skinAuto)||0)))/100;
+ const extra=Math.max(0,raw-base),headroom=ceiling-base;
+ return Math.min(ceiling,base+Math.floor(headroom*extra/(headroom+extra)));
+}
+export function mineCents4925(m,skinAuto=0,manualCents=5){
+ return mineIncomeUnits4933(m,skinAuto,manualCents)/MINE_UNITS_PER_CENT4933;
+}
+export const dynamitePrice4925=m=>Math.ceil(legacyMineCents4925(m,10)*60/100)+10;
 export function blastReward4925(m,skinAuto=0){
  const superCombo=cap(m?.charge,COMBO_TAPS4925)===COMBO_TAPS4925;
- return {superCombo,cents:mineCents4925(m,skinAuto)*(superCombo?120:30)};
+ return {superCombo,cents:legacyMineCents4925(m,skinAuto)*(superCombo?120:30)};
 }
 export const mineCatalog4925=kind=>Array.from({length:100},(_,i)=>mineSpec4925(kind,i+1));
 function rng(seed){let a=(seed+1)>>>0;return()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296}}
@@ -203,26 +218,39 @@ export function drawMine4925(c,level){
  drawMineDetails4930(c,level,floor,hue);
 }
 function pickHead(c,v,h,t){
- const edge=hs(h,55,20),metal=hs(h,Math.min(98,36+t*7),47+t*3),shine=hs(h+12,80,78);
- const w=21+v%5*2,rise=4+Math.floor(v/2)*2;
- poly(c,[[-w,-8],[-w+3,-8-rise],[-5,-12-rise],[0,-10-rise],[6,-12-rise],[w-3,-8-rise],[w,-8],[w-4,-5],[5,-10],[-4,-10],[-w+4,-5]],edge);
- poly(c,[[-w+2,-9],[-w+5,-9-rise],[-4,-11-rise],[0,-10-rise],[5,-11-rise],[w-5,-9-rise],[w-2,-9],[w-5,-7],[4,-10],[-4,-10]],metal);
- rect(c,-w+5,-9-rise,Math.max(4,w-10),2,shine);rect(c,0,-13-rise,Math.max(2,v%4+2),rise+3,shine);
- if(v%2===1)poly(c,[[w-7,-10],[w+2,-7],[w-9,2]],metal);
- if(v>=4){rect(c,-5,-16-rise,10,3,edge);rect(c,-3,-16-rise,6,2,shine)}
- if(v===1||v===6){poly(c,[[-w,-10],[-w-8,-3],[-w-2,8],[-w+6,-4]],metal);rect(c,-w-5,-3,2,5,shine)}
- if(v===2||v===7){poly(c,[[w-8,-9],[w+7,-11],[w+3,-1],[w-8,9]],metal);rect(c,w+2,-7,2,6,shine)}
- if(v===3||v===8){poly(c,[[-w,-8],[-w-7,-17],[-w+5,-15],[-w+8,-8]],metal);poly(c,[[w,-8],[w+7,-17],[w-5,-15],[w-8,-8]],metal)}
- if(v===4||v===9){poly(c,[[-w,-8],[-w+1,-24],[-w+12,-16],[-w+8,-7]],metal);poly(c,[[w,-8],[w-1,-24],[w-12,-16],[w-8,-7]],metal)}
- if(t>=6){rect(c,-6,-4,12,4,edge);rect(c,-5,-4,10,2,shine);for(let j=0;j<3;j++)rect(c,-16+j*14,-15-rise,3,3,hs(h+30,95,86))}
- if(t>=5){crystal(c,0,-11,11+t, h+25,v);rect(c,-13,-11-rise,3,3,shine);rect(c,10,-11-rise,3,3,shine)}
+ const edge=hs(h,42,14),metal=hs(h,Math.min(92,34+t*6),44+t*2),mid=hs(h+4,Math.min(95,42+t*5),57+t*2),shine=hs(h+12,80,82),dark=hs(h-9,48,28+t);
+ const w=22+v%5*1.6,rise=3+Math.floor(v/2)*1.1,tip=3+(v%3)*3,spike=v%5===4?7:0;
+ const left=[[-w-3,-6+tip],[-w-4,-10-rise],[-w+3,-17-rise-spike],[-9,-15-rise],[-4,-13-rise]];
+ const right=[[4,-13-rise],[9,-15-rise],[w-3,-17-rise-spike],[w+4,-10-rise],[w+3,-6+tip]];
+ poly(c,[...left,...right,[w-4,-5],[8,-9],[-8,-9],[-w+4,-5]],edge);
+ poly(c,[[-w-1,-6+tip],[-w-2,-10-rise],[-w+4,-16-rise-spike],[-9,-14-rise],[-4,-12-rise],[4,-12-rise],[9,-14-rise],[w-4,-16-rise-spike],[w+2,-10-rise],[w+1,-6+tip],[w-5,-6],[7,-10],[-7,-10],[-w+5,-6]],metal);
+ poly(c,[[-w-2,-10-rise],[-w+4,-16-rise-spike],[-9,-14-rise],[-4,-12-rise],[4,-12-rise],[9,-14-rise],[w-4,-16-rise-spike],[w+2,-10-rise],[w-5,-12-rise],[9,-11-rise],[0,-10-rise],[-9,-11-rise],[-w+5,-12-rise]],mid);
+ poly(c,[[-w-1,-7+tip],[-w+5,-11-rise],[-9,-11-rise],[-5,-9],[-w+5,-6]],dark);
+ poly(c,[[w+1,-7+tip],[w-5,-11-rise],[9,-11-rise],[5,-9],[w-5,-6]],dark);
+ for(const d of [-1,1]){
+  const x=d*(w-5);rect(c,x-1,-15-rise-spike,2,2,shine);rect(c,x-3,-12-rise,5,1,shine);
+  for(let j=0;j<4;j++){const a=d*(9+j*3);rect(c,a,-12-rise+(j%2),1,1,hs(h+8,68,70));rect(c,a,-10-rise+(j%2),1,1,dark)}
+  if(v%2===1)poly(c,[[d*w,-10-rise],[d*(w+5),-7],[d*(w-3),7+tip],[d*(w-4),-5]],mid);
+  if(t>=2){poly(c,[[d*14,-13-rise],[d*18,-16-rise],[d*22,-13-rise],[d*18,-10-rise]],dark);poly(c,[[d*15,-13-rise],[d*18,-15-rise],[d*21,-13-rise],[d*18,-11-rise]],shine)}
+  if(t>=5){rect(c,d*11-1,-9,3,2,edge);rect(c,d*11-1,-9,2,1,shine)}
+ }
+ rect(c,-5,-16-rise,10,10+rise,edge);rect(c,-4,-15-rise,8,8+rise,mid);rect(c,-3,-14-rise,2,6+rise,shine);rect(c,2,-13-rise,2,5+rise,dark);
+ for(const dx of [-3,2]){rect(c,dx,-10,2,2,edge);rect(c,dx,-10,1,1,shine)}
+ if(t>=4){crystal(c,0,-15,8+t*.8,h+25,v);rect(c,-1,-18-rise,2,2,'#fff2ce')}
+ if(t>=7){poly(c,[[-7,-19-rise],[-3,-24-rise],[0,-21-rise],[3,-24-rise],[7,-19-rise],[5,-16-rise],[-5,-16-rise]],edge);rect(c,-4,-19-rise,8,2,shine)}
 }
 export function drawPick4925(c,level,x=32,y=32,scale=1,angle=-.65){
  const {tier,variant,hue}=mineSpec4925('pick',level);
  c.save();c.translate(x,y);c.scale(scale,scale);c.rotate(angle);
- rect(c,-3,-8,7,37,'#241728');rect(c,-2,-8,4,35,hs(hue+20,35,36+tier*3));rect(c,0,-3,2,26,hs(hue+10,50,57+tier*2));
- for(let i=0;i<3+tier;i++)rect(c,-3,9+i*2,6,1,hs(hue,65,36+i*3));
- rect(c,-3,26,7,4,hs(hue,60,48));pickHead(c,variant,hue,tier);
+ const wood=hs(27+variant*2,45,37+tier*2),hi=hs(36+variant*2,55,64+tier),shade='#412936';
+ poly(c,[[-4,-9],[4,-9],[4,24],[3,30],[-3,30],[-4,24]],'#211827');
+ rect(c,-3,-8,6,34,wood);rect(c,-2,-7,1,32,hi);rect(c,2,-7,1,32,shade);
+ for(let j=0;j<8;j++){rect(c,-1+(j%2),-4+j*4,1,2,j%2?hi:shade)}
+ const grip=hs(hue+12,40+Math.min(45,tier*4),31+tier*2),gripHi=hs(hue+15,65,55+tier*2);
+ rect(c,-4,10,8,15,'#2b1f29');rect(c,-3,11,6,13,grip);
+ for(let j=0;j<6;j++){rect(c,-3,11+j*2,6,1,gripHi);rect(c,-2,12+j*2,4,1,'#312333')}
+ for(const yy of [7,25]){rect(c,-4,yy,8,3,'#2a2030');rect(c,-3,yy,6,2,hs(hue+10,78,65));rect(c,-3,yy,1,1,'#ffe6b1')}
+ rect(c,-3,28,6,2,hs(hue,65,44));pickHead(c,variant,hue,tier);
  c.restore();
 }
 export function drawRobot4925(c,level,pick=0,x=190,y=140,scale=1,t=0,work=true){
@@ -281,11 +309,11 @@ export function drawMiningFX4925(c,t,level,blastAge=-1,superCombo=false){
    c.globalAlpha=1;
  }
 }
-export function drawMiningIcon4925(c,kind,level){
+export function drawMiningIcon4925(c,kind,level,time=0){
  c.clearRect(0,0,c.canvas.width,c.canvas.height);c.imageSmoothingEnabled=false;
  if(kind==='depth'){
    c.save();c.scale(c.canvas.width/320,c.canvas.height/180);drawMine4925(c,level);c.restore();
- }else if(kind==='pick')drawPick4925(c,level,c.canvas.width/2,c.canvas.height/2,Math.min(c.canvas.width,c.canvas.height)/74,-.72);
+ }else if(kind==='pick'){const x=c.canvas.width/2,y=c.canvas.height/2,z=Math.min(c.canvas.width,c.canvas.height)/88;drawPick4925(c,level,x,y,z,-.72);drawPickParticles4933(c,level,x-z*12,y-z*15,time,mineSpec4925('pick',level).hue,z);}
  else drawRobot4925(c,level,level,c.canvas.width*.44,c.canvas.height*.80,Math.min(c.canvas.width,c.canvas.height)/68,0,false);
 }
 

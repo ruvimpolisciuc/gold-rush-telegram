@@ -2,14 +2,14 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4930-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4930-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4930-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4930-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4930-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4931-release1';
-import {createMineLife4930} from './mine-life4930.js?v=4930-release1';
-import {createGameApi} from './online.js?v=4930-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4933-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4933-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4933-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4933-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4933-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4933-release1';
+import {createMineLife4930} from './mine-life4930.js?v=4933-release1';
+import {createGameApi} from './online.js?v=4933-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -676,7 +676,7 @@ function updateCompanion(now){
     walker.x=walker.tx=walker.w*pose.x;walker.y=walker.ty=0;
     robot.style.transform='translateX('+walker.x.toFixed(2)+'px)';
     mainMineLife4930??=createMineLife4930($('mineMainLife4930'),.70);
-    mainMineLife4930.paint(now,state.mine4925,(walker.x+43)/(walker.w+92),pose,reduceMotion.matches,mineSpec4925('depth',state.mine4925.depth).hue);
+    mainMineLife4930.paint(now,state.mine4925,(walker.x+43)/(walker.w+92),pose,reduceMotion.matches,mineSpec4925('depth',state.mine4925.depth).hue,mineSpec4925('pick',state.mine4925.pick).hue);
     // Preserve the original prop routines only during the dedicated rest period;
     // otherwise a single controller owns the body and arms.
     if(pose.mode==='play'&&!reduceMotion.matches&&(scene27||(pose.elapsed<250&&now>=again27))){
@@ -1205,49 +1205,39 @@ function moderationSetup4915(){
  $('rankPublic4915').onchange=async()=>{await runAction('public4915',{on:$('rankPublic4915').checked});$('rankPublic4915').checked=!!state.public4915;rank4915()};
 }
 function setupSwap4922(){
- const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411'),currency=$('currency411');
+ const swap=$('swap411'),qty=$('qty411'),submit=$('submit411'),quote=$('quote411');
  let swapping=false,pendingSwap=null;
- const choices=[...currency.querySelectorAll('input[type=radio]')];
- const selected=()=>choices.find(b=>b.checked)?.value==='gold'?'gold':'rubies';
- const select=value=>{for(const b of choices)b.checked=b.value===value};
  const funds=()=>state.unlimited?Infinity:(heartPreview?.hearts??state.hearts);
  function updateQuote(){
-   const n=qty.valueAsNumber,wantsClicks=selected()==='gold';
-   const valid=Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n*50000);
-   const retry=!!pendingSwap&&!swapping;
-   const locked=swapping||retry;
-   currency.disabled=qty.disabled=locked;
+   const n=qty.valueAsNumber,valid=Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n*30);
+   const retry=!!pendingSwap&&!swapping,locked=swapping||retry;
+   qty.disabled=locked;
    submit.disabled=swapping||(!retry&&(!valid||n>funds()));
    submit.textContent=swapping?'Обмен…':retry?'Повторить обмен':'Обменять';
    quote.innerHTML=!valid?'Введи целое количество коинов больше нуля.':!retry&&n>funds()?'Недостаточно коинов.':
-     '<span class="swapValue4922">−'+format(n)+' '+koinIcon+'</span><span class="swapArrow4922" aria-hidden="true">→</span><span class="swapValue4922 '+(wantsClicks?'clicks4922':'rubies4922')+'">+'+format((wantsClicks?500:3)*n)+' '+(wantsClicks?gold498():rubyIcon)+'</span>';
+     '<span class="swapValue4922">−'+format(n)+' '+koinIcon+'</span><span class="swapArrow4922" aria-hidden="true">→</span><span class="swapValue4922 rubies4922">+'+format(3*n)+' '+rubyIcon+'</span>';
    $('minus411').disabled=locked||!(n>1);
    $('plus411').disabled=locked||n>=funds();
  }
- function open(value){
+ function open(){
    if(!signedIn||swapping||swap.open)return;
-   $('swapSkin4922').src=$('balanceSkin').src;
-   if(pendingSwap){select(pendingSwap.type==='gold411'?'gold':'rubies');qty.value=String(pendingSwap.count)}
-   else{select(value);qty.value='1'}
+   qty.value=pendingSwap?String(pendingSwap.count):'1';
    updateQuote();swap.showModal();
  }
- $('skinSwap411').onclick=$('koin411').onclick=$('ruby411').onclick=()=>open('rubies');
- $('clickSwap4922').onclick=()=>open('gold');
- currency.onchange=qty.oninput=updateQuote;
+ $('skinSwap411').onclick=$('koin411').onclick=$('ruby411').onclick=open;
+ qty.oninput=updateQuote;
  for(const [id,step] of [['minus411',-1],['plus411',1]])$(id).onclick=()=>{
    if(swapping||pendingSwap)return;
    qty.value=Math.max(1,Math.min(funds(),Math.floor(qty.valueAsNumber||0)+step));updateQuote();
  };
  $('exchange411').onsubmit=async e=>{
    e.preventDefault();updateQuote();if(submit.disabled)return;
-   const count=qty.valueAsNumber,type=selected()==='gold'?'gold411':'rubies411';
-   if(!pendingSwap)pendingSwap={type,count,requestId:crypto.randomUUID()};
-   const packet=pendingSwap;
-   swapping=true;updateQuote();
+   if(!pendingSwap)pendingSwap={type:'rubies411',count:qty.valueAsNumber,requestId:crypto.randomUUID()};
+   const packet=pendingSwap;swapping=true;updateQuote();
    let errorMessage='';
    try{
      const result=await enqueue(async()=>{await flushTaps();return send(packet)});
-     pendingSwap=null;swap.close();toast(result.gold?'Получено '+result.gold+' кликов':'Получено '+result.gems+' рубинов');
+     pendingSwap=null;swap.close();toast('Получено '+result.gems+' рубинов');
    }catch(error){if(error.status)pendingSwap=null;errorMessage=error.message}
    finally{swapping=false;updateQuote();if(errorMessage)quote.textContent=errorMessage}
  };
@@ -3330,52 +3320,109 @@ function setup42(){
  $('create471').onsubmit=e=>{e.preventDefault();promoAction(true)};
  issued.onclick=()=>issued.select();
  const lessons=[
- ['cabin','Я IIWII! Теперь моя работа — шахта. Нажми на меня, чтобы открыть улучшения.','mineRobotHot4925'],
- ['cabin','Улучшай шахту за клики: глубина доступна до текущего уровня майнинга. Каждая ступень добавляет 0,10 клика в секунду.','mineRank4925'],
- ['click','Здесь мы работаем. Нажимай на монету в ритме. С шестого нажатия в серии можно получить коин.','coinButton'],
- ['cases','За клики покупай сундуки с рубинами. За коины можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
- ['shop','Трать рубины на улучшения нажатий. IIWII самостоятельно добывает клики до 24 часов без игры.','upgrades'],
- ['shop','Удерживай кнопку улучшения, чтобы быстрее прокачать нажатия.','upgrades'],
- ['skins','Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','dock28'],
- ['market','На маркете продаются легендарные и мифические скины из сундуков. Комиссия 20%.','dock28'],
- ['cabin','Кирки повышают доход шахты на 1% за ступень, всего 100 кирок.','mineCards4928'],
- ['cabin','У IIWII 100 улучшений: каждое прибавляет 0,02 клика в секунду и открывает облик уровня. Комплект и сияние открываются автоматически.','mineCards4928'],
- ['cabin','В конверте мои письма и подарки. Забери подарок за 48 часов после отправки.','inbox47'],
- ['cabin','Вторая вкладка почты — поддержка. Нажми i для правил.','inbox47'],
- ['cases','В сундуках сокровищ и королевских выпадает либо скин с шансом 45%, либо от 1 до 25 коинов с шансом 55%.','chestNav'],
- ['skins','Кнопка i покажет бонусы скина.','dock28'],
- ['cabin','Следующее улучшение видно в каждой карточке.','mineCards4928'],
- ['cabin','Чем глубже шахта, тем больше кристаллов, деталей и света.','mineInfo4925'],
- ['cabin','За 1 коин ты получишь 3 рубина или 500 кликов. Обратного обмена нет.','koin411'],
- ['leaders4915','В рейтинге можно посмотреть прогресс шахты, баланс и коллекцию игрока.','rankSort4915'],
- ['cabin','Улучшения IIWII не требуют уровня майнинга, только клики.','mineCards4928'],
- ['cases','Дважды коснись карточки покупки или используй кнопку.','chestNav'],
- ['shop','Удерживай кнопку улучшения для ускоренной покупки.','upgrades'],
- ['cases','За одну операцию можно купить или открыть не больше ста сундуков.','chestNav'],
- ['cabin','В настройках можно отправить жалобу на читера или ошибку.','settings42'],
- ['cabin','В настройках можно сменить язык, имя и громкость. Вернись сюда, чтобы повторить обучение.','settings42']
- ];
- let i=0,single=false;
- function lesson(){
-   if(i>=lessons.length){tour.close();return}
-   const [page,text,id]=lessons[i];mark(i);
-   document.querySelector('#dock28 [data-tab="'+page+'"]').click();
-   if(i===8)document.querySelector('[data-mine-tab=pick]').click();else if(i===1)document.querySelector('[data-mine-tab=depth]').click();else if(i===9||i===19)document.querySelector('[data-mine-tab=robot]').click();
-   document.querySelector('.focus44')?.classList.remove('focus44');
-   $(id).classList.add('focus44');
-   $(id).scrollIntoView({block:'center'});
-   chirp44('go');
-   $('lesson42').textContent=text;
-   $('next42').textContent=single?'Готово':(i+1)+' / '+lessons.length+(i===lessons.length-1?' · Готово':' · Дальше');
- }
- $('learn42').onclick=()=>{if(staffMode4920())setDeveloper4920(false);settings.close();$('hint44').hidden=true;single=false;i=0;lesson();tour.showModal()};
- const advance=()=>{if(single){tour.close();return}i++;lesson()};
- $('next42').onclick=advance;
- tour.onclick=e=>{if(e.target===tour)advance()};
- const key='guidance4925:'+localPlayerKey();
- const seen=new Set(read44(key,[]));
- let offer=-1;
+ [
+  "click",
+  "#coinButton",
+  "Майнить",
+  "Нажимай на монету, чтобы получать клики и XP. Серия из 6 нажатий даёт шанс на коин, а длинные серии увеличивают заработок."
+ ],
+ [
+  "cabin",
+  ".mineScene4925",
+  "Шахта IIWII",
+  "Во вкладке IIWII живёт Иви. Он добывает клики даже офлайн до 24 часов, но ручная игра приносит больше."
+ ],
+ [
+  "cabin",
+  ".mineNav4930",
+  "Три улучшения шахты",
+  "Нажми «Шахта», «Иви» или «Кирка»: каждая кнопка ведёт к своему улучшению. Прокачка шахты меняет её вид, Иви получает одежду и собаку, кирки повышают добычу."
+ ],
+ [
+  "cabin",
+  ".mineProgress4925",
+  "Уровень майнинга",
+  "Опыт зарабатывается ручными нажатиями. Глубина шахты ограничена уровнем майнинга; Иви и кирку можно улучшать за клики."
+ ],
+ [
+  "skins",
+  "#skins .section-head",
+  "Скины",
+  "Дважды коснись своего скина, чтобы надеть его. Кнопка i показывает свойства и бонусы."
+ ],
+ [
+  "market",
+  "#market .marketHead",
+  "Маркет",
+  "Здесь можно покупать и продавать доступные для торговли скины. При продаже удерживается комиссия 20%."
+ ],
+ [
+  "cases",
+  "#chestNav",
+  "Купить сундуки",
+  "Во вкладке «Купить» выбирай сундуки. За клики покупаются сундуки с рубинами, за коины — сундуки со скинами."
+ ],
+ [
+  "owned",
+  "#chestNav",
+  "Открыть сундуки",
+  "Во вкладке «Открыть» находятся твои покупки. Выбери сундук, чтобы открыть его и получить награду."
+ ],
+ [
+  "shop",
+  "#upgrades",
+  "Улучшения нажатий",
+  "Здесь рубины повышают силу ручного нажатия. Удерживай кнопку улучшения для быстрой прокачки."
+ ],
+ [
+  "leaders4915",
+  "#rankSort4915",
+  "Рейтинг",
+  "Сравнивай результаты игроков. Открой публичный профиль, чтобы увидеть коллекцию и шахту игрока."
+ ],
+ [
+  "click",
+  "#koin411",
+  "Обмен коинов",
+  "Нажми на баланс коинов или рубинов. За 1 коин получишь 3 рубина. Клики нельзя купить за коины."
+ ],
+ [
+  "click",
+  "#inbox47",
+  "Почта",
+  "Нажми конверт, чтобы читать письма, получать подарки и обращаться в поддержку."
+ ],
+ [
+  "click",
+  "#settings42",
+  "Настройки",
+  "Здесь можно изменить язык, настроить звук и повторить обучение. Теперь возвращайся к добыче!"
+ ]
+];
+ let i=0,single=false,autoStarted=false;
+ const key='guidance4933:'+localPlayerKey(),seen=new Set(read44(key,[]));
  function mark(n){seen.add(n);write44(key,[...seen])}
+ function clearFocus(){document.querySelectorAll('.focus44').forEach(el=>el.classList.remove('focus44'))}
+ function lesson(){
+   const [page,sel,title,copy]=lessons[i];clearFocus();
+   const dock=document.querySelector('#dock28 [data-tab="'+(page==='owned'?'cases':page)+'"]');
+   dock?.click();
+   if(page==='owned')document.querySelector('#chestNav [data-tab="owned"]')?.click();
+   const target=document.querySelector(sel)||dock;
+   target?.classList.add('focus44');
+   target?.scrollIntoView({block:'center',behavior:'instant'});
+   $('lessonTitle4933').textContent=title;
+   $('lesson42').textContent=copy;
+   $('tourProgress4933').textContent=(i+1)+' / '+lessons.length;
+   $('tourProgressBar4933').value=i+1;
+   $('prev42').disabled=i===0||single;
+   $('next42').textContent=single||i===lessons.length-1?'Готово':'Далее';
+   mark(i);
+ }
+ function start(){if(staffMode4920())setDeveloper4920(false);$('hint44').hidden=true;single=false;i=0;lesson();if(!tour.open)tour.showModal()}
+ $('learn42').onclick=()=>{settings.close();start()};
+ $('prev42').onclick=()=>{if(i>0&&!single){i--;lesson()}};
+ $('next42').onclick=()=>{if(single||i===lessons.length-1){if(!single)mark(-1);tour.close()}else{i++;lesson()}};
  function skip(){
    mark(-1);$('hint44').hidden=true;
    if(tour.open)tour.close();
@@ -3383,25 +3430,18 @@ function setup42(){
  }
  $('skip42').onclick=$('stop44').onclick=skip;
  tour.oncancel=e=>{e.preventDefault();skip()};
- tour.onclose=()=>{document.querySelector('.focus44')?.classList.remove('focus44');if(!single)document.querySelector('#dock28 [data-tab="click"]').click()};
- $('show44').onclick=()=>{single=true;i=offer;$('hint44').hidden=true;lesson();tour.showModal()};
+ tour.onclose=()=>{clearFocus();if(!single)document.querySelector('#dock28 [data-tab="click"]')?.click()};
+ let offer=-1;
+ $('show44').onclick=()=>{if(offer<0)return;single=true;i=offer;$('hint44').hidden=true;lesson();tour.showModal()};
  let next=performance.now()+18000;
  setInterval(()=>{
-   if(!signedIn||document.hidden||tour.open||document.querySelector('dialog[open]')||drag33||busy31||confirm31)return;
+   if(!signedIn||document.hidden||tour.open||document.querySelector('dialog[open]')||drag33||busy31||confirm31||staffMode4920())return;
+   if(state.mine4925&&state.clicks<=20&&!state.noTips44&&!seen.has(-1)&&!autoStarted){autoStarted=true;start();return}
+   if(!state.mine4925||seen.has(-1))return;
    const n=hintIndex44(state,seen,serverTime());
-   if(offer>=0&&!$('hint44').hidden&&hintIndex44(state,new Set([...seen].filter(j=>j!==offer)),serverTime())!==offer)$('hint44').hidden=true;
    if(n<0||performance.now()<next||!$('hint44').hidden)return;
    offer=n;mark(n);next=performance.now()+180000;
-   $('tip44').textContent=state.mine4925?({0:'Покажу новую шахту.',1:'Следующая глубина уже доступна.',2:'Майни монету и развивай шахту.',3:'Давай добудем рубины из сундука!',4:'У нас есть рубины для первого улучшения.',6:'Покажу, что делать с повторными скинами.',8:'Пора выбрать кирку.',9:'Улучши IIWII!'})[n]:({
-    1:'Я проголодался. Покажу, как вернуть полный доход.',
-    2:'Покажу, как заработать клики на обед.',
-    3:'Давай добудем рубины из сундука!',
-    4:'У нас есть рубины для первого улучшения.',
-    6:'Покажу, что делать с повторными скинами.',
-    8:'Хочешь примерить новый наряд?',
-    9:'Давай выберем первую мебель!',
-    10:'Покажу, как расставить и сохранить вещи.'
-   })[n];
+   $('tip44').textContent=lessons[n][2];
    $('hint44').hidden=false;setTimeout(()=>$('hint44').hidden=true,14000);
  },4000);
 }
@@ -3456,7 +3496,7 @@ function hintIndex44(s,seen,now){
  if(s.noTips44||seen.has(-1))return -1;
  const worked=s.clicks>=60,stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests;
  if(s.mine4925){
-  const m=s.mine4925,options=[[0,true],[1,miningLevel4925(s)>m.depth],[2,!s.clicks],[3,worked&&stock],[4,s.gems>=1],[6,Object.values(s.extras||{}).some(Boolean)],[8,worked&&m.pick===0],[9,worked&&m.robot===0]];
+  const m=s.mine4925,options=[[1,true],[3,miningLevel4925(s)>m.depth],[0,!s.clicks],[7,worked&&stock],[8,s.gems>=1],[4,Object.values(s.extras||{}).some(Boolean)],[2,worked&&(m.pick===0||m.robot===0)]];
   return options.find(([id,ok])=>ok&&!seen.has(id))?.[0]??-1;
  }
  const options=[
