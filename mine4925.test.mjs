@@ -92,13 +92,13 @@ test('Classic appearance never forces generated armor onto an existing mining ac
  assert.equal(equippedLook4927(100,manual,'level')[0],hat.key);
  assert.ok(Object.keys(equippedLook4927(100,{},'level')).length===5);
  const bare=avatarMarkup4926(100,manual,0,{appearance:'base'});
- assert.match(bare,/data-hat="no"/);assert.doesNotMatch(bare,/<svg/);assert.match(bare,/class="pick"><\/i>/);
+ assert.match(bare,/data-hat="no"/);assert.doesNotMatch(bare,/<svg/);assert.match(bare,/class="hand4929"><i class="pick"/);
  assert.match(avatarMarkup4926(100,manual,0,{appearance:'classic'}),/data-hat="yes"/);
  assert.equal(shellPaint4927(undefined,'base').paint,'#8059ac');
 });
 import {progressLook4928} from './closet2.js';
-import {MINE_ART4928,mineArt4928,cartCycle4928} from './mine4925.js';
-import {existsSync} from 'node:fs';
+import {MINE_CYCLE4929,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js';
+import {readFileSync} from 'node:fs';
 test('Progression outfits have a single coherent theme; old purchases stay archived',t=>{
  for(let i=1;i<=100;i++){
   const look=progressLook4928(i),items=Object.values(look).map(k=>closet.find(item=>item.key===k));
@@ -107,10 +107,27 @@ test('Progression outfits have a single coherent theme; old purchases stay archi
  const f=fixture(t);const s=f.sync();assert.throws(()=>f.act({type:'dress',mode:'appearance',key:'classic',requestId:randomUUID()}),{status:409});
  assert.equal(f.sync().mine4925.robot,s.mine4925.robot);
 });
-test('Five supplied mine and cart pairs, synchronized full loading cycle',()=>{
- assert.deepEqual(MINE_ART4928.map(a=>a.key),['stone','coal','iron','gold','ruby']);
- for(let n=1;n<=5;n++){const a=mineArt4928(n);assert.equal(a,MINE_ART4928[n-1]);for(const kind of ['mine','cart'])assert.ok(existsSync(new URL('./assets/mine4928/'+kind+'_'+a.key+'.webp',import.meta.url)))}
- assert.equal(cartCycle4928(0).mode,'arrive');assert.equal(cartCycle4928(2500).fill,0);
- assert.equal(cartCycle4928(7300).fill,.8);assert.equal(cartCycle4928(8500).fill,1);assert.equal(cartCycle4928(8500).mode,'depart');
- assert.equal(cartCycle4928(12000).mode,'away');assert.deepEqual(cartCycle4928(14000),cartCycle4928(0));
+test('Restored original mine hierarchy; no external cart assets or live cart overlays',()=>{
+ assert.equal(mineSpec4925('depth',1).nameEn,'Timber Vein I');
+ assert.equal(mineSpec4925('depth',5).nameEn,'Timber Vein V');
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ const source=readFileSync(new URL('./mine4925.js',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/mineMainFx4928|mineCartStatus4928/);
+ assert.doesNotMatch(source,/assets\/mine4928|cartCycle4928|drawCart4928/);
+});
+test('Articulated IIWII walks continuously, stays above the floor, and strikes only in mining mode',()=>{
+ const modes=new Set();
+ for(let t=0;t<MINE_CYCLE4929;t+=16){
+  const p=mineMotion4929(t),q=mineMotion4929(t+16);
+  modes.add(p.mode);assert.ok(p.x>=.36&&p.x<=.70);assert.ok(Math.abs(p.x-q.x)<.006);
+  assert.ok(p.lift<=0);assert.ok(p.footL<=0&&p.footR<=0);assert.ok(p.dust>=0&&p.dust<=1);
+  if(p.mode!=='mine')assert.equal(p.dust,0);
+ }
+ assert.deepEqual([...modes],['walk','mine','scan','rest','cheer','play']);
+ assert.deepEqual(mineMotion4929(MINE_CYCLE4929),mineMotion4929(0));
+ const p=mineMotion4929(3800+750);assert.equal(p.mode,'mine');assert.ok(p.dust>0);
+ const el={dataset:{},style:{setProperty(k,v){this[k]=v}}};applyMinePose4929(el,p);
+ assert.equal(el.dataset.mining,'on');assert.ok(el.style['--armR4929'].endsWith('deg'));
+ applyMinePose4929(el,mineMotion4929(10000,true));assert.equal(el.dataset.mining,'off');assert.equal(el.dataset.rest,'on');
+ assert.match(avatarMarkup4926(50,{},25),/class="hand4929"><i class="pick"/);
 });

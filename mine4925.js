@@ -15,22 +15,13 @@ const regionsRu=['Деревянная жила','Медная пещера','А
 const suitsRu=['Старатель','Медный страж','Кристальный рыцарь','Северный следопыт','Страж магмы','Нефритовый хранитель','Золотой маршал','Хранитель бездны','Звёздный архитектор','Владыка вечности'];
 const alloysRu=['Ясень','Бронза','Железо','Кобальт','Рубин','Нефрит','Золото','Обсидиан','Звёздный сплав','Вечный сплав'];
 const toolsRu=['Разведчик','Гребень','Клык','Двойник','Якорь','Полумесяц','Дробитель','Вихрь','Комета','Корона'];
-export const MINE_ART4928=[
- {key:'stone',name:'Каменная шахта',en:'Stone mine',ground:.80,rim:.28,ore:'#a99a8e'},
- {key:'coal',name:'Угольная шахта',en:'Coal mine',ground:.72,rim:0,ore:'#393338'},
- {key:'iron',name:'Железная шахта',en:'Iron mine',ground:.71,rim:.30,ore:'#b6ac9d'},
- {key:'gold',name:'Золотая шахта',en:'Gold mine',ground:.76,rim:.34,ore:'#ffd163'},
- {key:'ruby',name:'Рубиновая шахта',en:'Ruby mine',ground:.74,rim:.42,ore:'#ff527f'}
-];
-export const mineArt4928=level=>MINE_ART4928[Math.min(4,Math.max(0,cap(level)-1))];
 export function mineSpec4925(kind,level){
  level=cap(level);
  const tier=Math.max(0,Math.floor((level-1)/10)),variant=level?(level-1)%10:0;
  const region=regions[tier], hue=(region[1]+(variant-4)*2.4+360)%360;
- const early=kind==='depth'&&level>=1&&level<=5?mineArt4928(level):null;
- const nameEn=level===0?({depth:'First Shaft',robot:'IIWII Scout',pick:'Starter Pick'}[kind]):early?early.en:
+ const nameEn=level===0?({depth:'First Shaft',robot:'IIWII Scout',pick:'Starter Pick'}[kind]):
  kind==='depth'?region[0]+' '+marks[variant]:kind==='robot'?suits[tier]+' '+marks[variant]:alloys[tier]+' '+tools[variant];
- const name=level===0?({depth:'Начальная шахта',robot:'Иви — разведчик',pick:'Простая кирка'}[kind]):early?early.name:
+ const name=level===0?({depth:'Начальная шахта',robot:'Иви — разведчик',pick:'Простая кирка'}[kind]):
  kind==='depth'?regionsRu[tier]+' '+marks[variant]:kind==='robot'?suitsRu[tier]+' '+marks[variant]:alloysRu[tier]+' · '+toolsRu[variant];
  // Accessible start; a progressively steeper curve prevents all 100 upgrades becoming instant.
  const cost=level===0?0:Math.ceil((18+12*level+2.7*level*level+.075*level**3)*(1+tier*.10)*({depth:1,robot:.74,pick:.87}[kind]));
@@ -72,22 +63,20 @@ function crystal(c,x,y,size,hue,variant=0){
 export const MINE_W4925=320,MINE_H4925=180;
 // Raster cave atlas, loaded once in the client. Every level uses a full detailed
 // environment plus its own ore, light and infrastructure overlays.
-let mineAssets4926={base:null,atlas:null,mines:{},carts:{}},artLoad4926=null;
+let mineAssets4926={base:null,atlas:null},artLoad4926=null;
 export function setMineAssets4926(assets){mineAssets4926={...mineAssets4926,...assets};}
 export function loadMineArt4926(){
  if(artLoad4926)return artLoad4926;
  if(typeof Image==='undefined')return Promise.resolve(false);
  const load=src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src});
- const paths=MINE_ART4928.flatMap(({key})=>['mine_'+key,'cart_'+key]);
- artLoad4926=Promise.all([load(new URL('./assets/mine.png',import.meta.url).href),load(new URL('./assets/mine-atlas-4926.webp',import.meta.url).href),...paths.map(path=>load(new URL('./assets/mine4928/'+path+'.webp',import.meta.url).href))]).then(([base,atlas,...images])=>{const mines={},carts={};MINE_ART4928.forEach(({key},i)=>{mines[key]=images[i*2];carts[key]=images[i*2+1]});setMineAssets4926({base,atlas,mines,carts});return !!base||!!mines.stone});
+ artLoad4926=Promise.all([load(new URL('./assets/mine.png',import.meta.url).href),load(new URL('./assets/mine-atlas-4926.webp',import.meta.url).href)]).then(([base,atlas])=>{setMineAssets4926({base,atlas});return !!base});
  return artLoad4926;
 }
 export function drawTexturedMine4926(c,level,floor=140){
  const {tier,variant,hue}=mineSpec4925('depth',level),{base,atlas}=mineAssets4926;
- const art=mineArt4928(level),custom=level<=5&&mineAssets4926.mines[art.key];
- const img=custom||(tier>0&&atlas?atlas:base);
+ const img=tier>0&&atlas?atlas:base;
  if(!img)return false;
- let sx=0,sy=0,sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height,ground=custom?art.ground:.5;
+ let sx=0,sy=0,sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height,ground=.5;
  if(img===atlas){
    const index=tier-1,col=index%3,row=Math.floor(index/3),w=sw,h=sh;
    const x1=Math.round(col*w/3)+1,x2=Math.round((col+1)*w/3)-1;
@@ -99,11 +88,6 @@ export function drawTexturedMine4926(c,level,floor=140){
  // Align every tile to one consistent walkable surface; retain the abyss below.
  c.drawImage(img,sx,sy,sw,gy,0,0,320,floor);
  c.drawImage(img,sx,sy+gy,sw,sh-gy,0,floor,320,180-floor);
- if(custom){
-   // Preserve the supplied landscapes. Each depth adds a little more ambient mineral light.
-   for(let i=0;i<level*3;i++){const x=14+r()*292,y=10+r()*(floor-20);c.globalAlpha=.22+r()*.28;rect(c,x,y,1+(i%5===0),1,art.ore)}
-   c.globalAlpha=1;return true;
- }
  if(!stage)return true;
  const rockHue=tier===9?352:hue;
  // Crystals sit on the walkable ledge; natural textured base remains intact.
@@ -181,7 +165,6 @@ export function drawMine4925(c,level){
  }
  for(let x=0;x<320;x+=18){rect(c,x,151,10,3,beam);rect(c,x+3,160,10,3,beam)}
  rect(c,0,150,320,2,hs(h,20,52));rect(c,0,159,320,2,hs(h,20,42));
- const cart=100+variant*5;rect(c,cart,127,29,11,beam);rect(c,cart+2,129,25,2,gold);rect(c,cart+4,138,5,5,'#110d19');rect(c,cart+21,138,5,5,'#110d19');
  // A new biome changes the actual architecture, not just the palette.
  const rx=224,ry=91;
  if(tier===0){ // timber scaffold and hand winch
@@ -331,38 +314,3 @@ export function drawMiningIcon4925(c,kind,level){
  else drawRobot4925(c,level,level,c.canvas.width*.44,c.canvas.height*.80,Math.min(c.canvas.width,c.canvas.height)/68,0,false);
 }
 
-// One local visual cycle shared by both pages. No API calls or currency changes.
-export function cartCycle4928(now){
- const t=((now%14000)+14000)%14000,clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x);
- if(t<2500)return {mode:'arrive',x:355-165*ease(t/2500),fill:0,throw:0,robotX:112};
- if(t<8500){const p=(t-2500)/1200;return {mode:'load',x:190,fill:Math.floor(p)/5,throw:p%1,robotX:112};}
- if(t<11200)return {mode:'depart',x:190+165*ease((t-8500)/2700),fill:1,throw:0,robotX:112};
- return {mode:'away',x:355,fill:0,throw:0,robotX:112};
-}
-export function drawCart4928(c,level,cycle,floor=140){
- const art=mineArt4928(level),img=mineAssets4926.carts[art.key],x=cycle.x;
- // Little rail line anchors the moving cart to the actual floor.
- c.globalAlpha=.72;for(let n=0;n<320;n+=15)rect(c,n,floor+2,8,2,'#4a3235');
- rect(c,0,floor,320,1,'#a78c77');c.globalAlpha=1;
- if(cycle.mode==='away')return;
- if(img){
-  const w=62,h=w*(img.naturalHeight||img.height)/(img.naturalWidth||img.width),y=floor-h;
-  const cut=art.rim*h*(1-cycle.fill);
-  c.save();c.beginPath();c.rect(x-w/2,y+cut,w,h-cut+1);c.clip();c.imageSmoothingEnabled=true;c.drawImage(img,x-w/2,y,w,h);c.restore();
-  // The supplied coal cart starts empty; build the ore pile above the rim.
-  if(art.key==='coal')for(let i=0;i<Math.round(cycle.fill*10);i++){
-    const px=x-22+i%5*10,py=y+1-Math.floor(i/5)*6;
-    poly(c,[[px-4,py],[px-2,py-6],[px+3,py-8],[px+6,py-3],[px+4,py+2]],art.ore);
-    rect(c,px-1,py-5,2,1,'#817479');
-  }
- }else{
-  rect(c,x-25,floor-24,50,17,'#5c4748');rect(c,x-26,floor-25,52,3,'#b79a79');
-  for(let i=0;i<Math.round(cycle.fill*8);i++)rect(c,x-22+i*5,floor-29-(i%2)*3,7,6,art.ore);
-  for(const a of [-15,15]){rect(c,x+a-4,floor-8,8,8,'#27212d');rect(c,x+a-2,floor-6,4,4,'#a38972')}
- }
- if(cycle.mode==='load'&&cycle.throw<.84){
-  const t=cycle.throw/.84,px=cycle.robotX+15+(x-cycle.robotX-15)*t,py=floor-18-22*Math.sin(Math.PI*t);
-  rect(c,px-3,py-3,6,6,art.ore);rect(c,px-2,py-3,2,2,'#e4d4be');
-  for(let i=0;i<3;i++){c.globalAlpha=.45-i*.1;rect(c,px-i*5-5,py+3+i,2,2,art.ore)}c.globalAlpha=1;
- }
-}
