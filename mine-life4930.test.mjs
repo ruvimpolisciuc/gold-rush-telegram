@@ -31,10 +31,16 @@ test('Cart enters continuously, stops, picks up ore, leaves and remains absent b
 test('Every quick upgrade is a native button referring to an existing upgrade target',()=>{
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),ui=readFileSync(new URL('./mine-ui4925.js',import.meta.url),'utf8');
  const matches=[...html.matchAll(/<button type="button" data-mine-jump="(\w+)" aria-controls="([^"]+)"/g)];
- assert.equal(matches.length,4);
- assert.deepEqual(matches.map(m=>m[1]),['depth','robot','robot','pick']);
+ assert.equal(matches.length,3);
+ assert.deepEqual(matches.map(m=>m[1]),['depth','robot','pick']);
  for(const m of matches)assert.equal(m[2],mineJumpTargets4930[m[1]]);
  assert.match(ui,/target\.scrollIntoView/);assert.match(ui,/target\.focus/);
+ assert.equal(new Set(matches.map(m=>m[2])).size,3);
+ const robotButton=html.match(/<button type="button" data-mine-jump="robot"[^>]*>[\s\S]*?<\/button>/)?.[0];
+ assert.match(robotButton,/id="mineRobot4925"/);assert.match(robotButton,/id="mineIncome4925"/);
+ assert.match(ui,/set\('mineIncome4925','\+'\+fmt\(rate\/100\)\+tr\(' клика\/с',' clicks\/s'\)\)/);
+ const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+ assert.match(css,/\.mineNav4930\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(html,/id="mineStatDepth4930"/);assert.match(ui,/set\('mineStatDepth4930',m\.depth/);
 });
 test('Props and cart paint at every depth on both the main and workshop floors',()=>{

@@ -7,7 +7,7 @@ import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4930-release1';
 import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4930-release1';
 import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4930-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4930-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4931-release1';
 import {createMineLife4930} from './mine-life4930.js?v=4930-release1';
 import {createGameApi} from './online.js?v=4930-release1';
 let state = defaults();
