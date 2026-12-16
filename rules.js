@@ -1,9 +1,9 @@
-import {mineCents4925} from './mine4925.js?v=4927-release1';
+import {mineCents4925} from './mine4925.js?v=4928-release1';
 const cases = {
-  wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
-  gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
-  myth: { name: 'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 490, coinChance:25, coinPrize:4, bonusBase: 50, min: 18, max: 30 },
-  obsidian: { name: 'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1550, coinChance:35, coinPrize:10, bonusBase: 150, min: 72, max: 96 }
+  wood: { name: 'Деревянный сундук',nameEn:'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
+  gold: { name: 'Золотой сундук',nameEn:'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
+  myth: { name: 'Мифический сундук',nameEn:'Mythic Chest', image: 'pixel_mythic_chest.webp', cost: 490, coinChance:25, coinPrize:4, bonusBase: 50, min: 18, max: 30 },
+  obsidian: { name: 'Обсидиановый сундук',nameEn:'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1550, coinChance:35, coinPrize:10, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
   duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить клики и коины за касание.', base:120, scale:1, icon:'icon_1_fist' },
@@ -14,18 +14,18 @@ const upgrades = {
   epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 кликов за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
 };
 const skins = {
-  luck: { name: 'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
-  silver: { name: 'Silver', image: 'coin_02_silver', level: 1, cost: 0 },
-  copper: { name: 'Copper', image: 'coin_03_copper', level: 4, cost: 1 },
-  gold: { name: 'Gold', image: 'coin_01_gold', level: 5, cost: 1 },
-  emerald: { name: 'Emerald', image: 'coin_04_emerald', level: 6, cost: 1 },
-  ice: { name: 'Ice', image: 'coin_05_ice', level: 7, cost: 1 },
-  rose: { name: 'Rose', image: 'coin_08_rose', level: 8, cost: 1 },
-  iron: { name: 'Steel', image: 'coin_09_iron', level: 9, cost: 1 },
-  lava: { name: 'Lava', image: 'coin_07_lava', level: 10, cost: 1 },
-  mythic: { name: 'Mythic', image: 'coin_06_mythic', level: 11, cost: 1 },
-  holo: { name: 'Holographic', image: 'coin_10_holo', level: 12, cost: 1 },
-  newyear: { name: 'New Year 2027', image: 'coin_11_newyear', event: true }
+  luck: { name: 'Удача',nameEn:'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
+  silver: { name: 'Серебро',nameEn:'Silver', image: 'coin_02_silver', level: 1, cost: 0 },
+  copper: { name: 'Медь',nameEn:'Copper', image: 'coin_03_copper', level: 4, cost: 1 },
+  gold: { name: 'Золото',nameEn:'Gold', image: 'coin_01_gold', level: 5, cost: 1 },
+  emerald: { name: 'Изумруд',nameEn:'Emerald', image: 'coin_04_emerald', level: 6, cost: 1 },
+  ice: { name: 'Лёд',nameEn:'Ice', image: 'coin_05_ice', level: 7, cost: 1 },
+  rose: { name: 'Роза',nameEn:'Rose', image: 'coin_08_rose', level: 8, cost: 1 },
+  iron: { name: 'Сталь',nameEn:'Steel', image: 'coin_09_iron', level: 9, cost: 1 },
+  lava: { name: 'Лава',nameEn:'Lava', image: 'coin_07_lava', level: 10, cost: 1 },
+  mythic: { name: 'Мифический',nameEn:'Mythic', image: 'coin_06_mythic', level: 11, cost: 1 },
+  holo: { name: 'Голограмма',nameEn:'Holographic', image: 'coin_10_holo', level: 12, cost: 1 },
+  newyear: { name: 'Новый год 2027',nameEn:'New Year 2027', image: 'coin_11_newyear', event: true }
 };
 const defaults = () => ({
   economy:29, cents:0, coins: 0, gems: 0, clicks: 0, xp: 0, levels: { duo:0, tap: 0, auto: 0, epic: 0, rhythm: 0, magnet: 0 },
@@ -95,16 +95,16 @@ export function chestCoins497(box,roll){
 }
 export const renamePrice={hearts:20,gems:35};
 export const tiers = [
-  {label:'Обычный', weight:500, color:'#d7cedb', items:{common:'Sunset'}},
-  {label:'Необычный',weight:250,color:'#7ae3a4',items:{uncommon:'Saber'}},
-  {label:'Редкий',weight:150,color:'#83c7ff',items:{rare:'Dragonfly'}},
-  {label:'Эпический',weight:70,color:'#dc9cff',items:{epic:'Phoenix'}},
-  {label:'Легендарный',weight:25,color:'#ffd069',items:{legendary:'Fiery Sun'}},
-  {label:'Мифический',weight:5,color:'#ff838a',items:{eye:'Eye'}}
+  {label:'Обычный', weight:500, color:'#d7cedb', items:{common :'Закат'}},
+  {label:'Необычный',weight:250,color:'#7ae3a4',items:{uncommon :'Сабля'}},
+  {label:'Редкий',weight:150,color:'#83c7ff',items:{rare :'Стрекоза'}},
+  {label:'Эпический',weight:70,color:'#dc9cff',items:{epic :'Феникс'}},
+  {label:'Легендарный',weight:25,color:'#ffd069',items:{legendary :'Огненное солнце'}},
+  {label:'Мифический',weight:5,color:'#ff838a',items:{eye :'Око'}}
 ];
 for (const tier of tiers) for (const [id,name] of Object.entries(tier.items)) {
   if (Object.hasOwn(skins,id)) throw Error('Повтор ключа '+id);
-  skins[id]={name,image:'skins/'+id,tier};
+  skins[id]={name,nameEn:({common:'Sunset',uncommon:'Saber',rare:'Dragonfly',epic:'Phoenix',legendary:'Fiery Sun',eye:'Eye'})[id],image:'skins/'+id,tier};
 }
 // Per thousand. Split the middle two Treasure tiers equally and merge the next two.
 export const royalWeights = {venom:500, frost:200, ember:200, eclipse:95, royal:5};
@@ -118,11 +118,11 @@ for(const [key,tint,rays] of [
   ['eclipse','#ca86ff',8],['royal','#ffd359',16]
 ]){
   const image='royal/'+key;
-  skins[key]={name:key[0].toUpperCase()+key.slice(1),image,tier:tiers[3],card:true,tint,rays,glow:image+'.gif',glint:image+'.gif'};
+  skins[key]={name:({ember:'Уголёк',frost:'Мороз',venom:'Яд',eclipse:'Затмение',royal:'Корона'})[key],nameEn:key[0].toUpperCase()+key.slice(1),image,tier:tiers[3],card:true,tint,rays,glow:image+'.gif',glint:image+'.gif'};
 }
 skins.royal.tier=tiers[5];
 for(const skin of Object.values(skins))if(skin.tier===tiers[5])skin.limit=450;
-skins.dawn={name:'First Ray',image:'skins/dawn',tier:tiers[4],personal:true,cost:150,gems:250};
+skins.dawn={name:'Первый луч',nameEn:'First Ray',image:'skins/dawn',tier:tiers[4],personal:true,cost:150,gems:250};
 export function tierForRoll(roll) {
   for (const tier of tiers) if ((roll-=tier.weight)<0) return tier;
   throw Error('Проверь сумму весов');
@@ -143,7 +143,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=4927-release1';
+export {closet,slots} from './closet2.js?v=4928-release1';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {

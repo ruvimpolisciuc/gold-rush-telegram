@@ -1418,3 +1418,35 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .appearance4927 button{font-size:clamp(10px,2.9vw,13px);min-height:40px;padding:6px 3px;line-height:1.2;border-radius:9px}
 .appearance4927 button[aria-pressed=true]{background:#50365a;border-color:#ffdb90;color:#ffdf9b;box-shadow:inset 0 -2px #d9a45a}
 .appearanceHint4927{display:block;font-size:11px;color:#d1bed9;line-height:1.3;margin:0 0 8px;text-align:center}
+
+/* 4.9.28 — unified mine workshop. */
+#mineCards4928{display:grid;gap:9px}
+.mineUpgradeTitle4928{margin:8px 0 0;color:#ffe2ab;font-size:18px}
+.upgrade4928 header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.upgrade4928 header h3{font-size:16px;color:#ffe0a0}
+.upgrade4928 header small{color:#d8c1e4;font-size:12px;white-space:nowrap}
+.upgrade4928 .minePreviewRow4925{grid-template-columns:37% 1fr}
+.upgrade4928 .minePreviewRow4925 b{font-size:15px;display:block;margin-bottom:6px;line-height:1.25}
+.upgrade4928 .minePreviewVisual4926{min-height:78px}
+.upgrade4928 .mineGold4925{width:100%}
+.mineReq4928{color:#e5ba9a;font-size:12px;line-height:1.4}
+.mineReq4928:empty{display:none}
+.mineScene4925{aspect-ratio:2.25}
+#mineRobotHot4925{left:35%;width:28%;bottom:22.22%}
+.mineProfileScene4926 .mineAvatarWrap4926{left:35%}
+.cartStatus4928{position:absolute;right:7px;bottom:6px;font-size:10px;color:#ffe5b2;background:#21152cdd;border-radius:6px;padding:4px 7px;pointer-events:none}
+#mineMainFx4928{position:absolute;inset:0 0 auto;width:100%;height:calc(var(--mine-height) * 1.4);pointer-events:none;z-index:0;image-rendering:auto}
+#mineMainFx4928[hidden]{display:none}
+.mineDroid4926 .robotBody,#companion .robotBody{filter:drop-shadow(0 0 var(--suit-strength,0px) var(--suit-glow,transparent))}
+.arm4928{position:absolute;top:15px;width:7px;height:15px;border:1px solid var(--edge31,#c19ae9);background:var(--body31,#8059ac);box-shadow:inset -2px 0 #39214d;transform-origin:50% 12%;z-index:2}
+.arm4928::after{content:"";position:absolute;bottom:-4px;left:-2px;width:8px;height:6px;background:var(--edge31,#c19ae9);box-shadow:0 2px #3f2851}
+.arm4928.left{left:-6px;rotate:15deg}
+.arm4928.right{right:-6px;rotate:-15deg}
+[data-motion=load] .arm4928.right{animation:loadOre4928 1.2s steps(8) infinite}
+[data-motion=load] .arm4928.left{animation:loadOre4928 1.2s steps(8) infinite reverse}
+[data-motion=mine] .arm4928.right{animation:mineArm4928 1s steps(7) infinite}
+[data-motion=load] .robotBody{animation:loadBody4928 1.2s ease-in-out infinite}
+@keyframes loadOre4928{0%,100%{rotate:10deg}45%{rotate:-95deg}75%{rotate:-52deg}}
+@keyframes mineArm4928{0%,100%{rotate:-20deg}50%{rotate:-95deg}}
+@keyframes loadBody4928{40%{rotate:5deg;translate:0 -2px}80%{rotate:-4deg}}
+@media(prefers-reduced-motion:reduce){.arm4928,[data-motion=load] .robotBody{animation:none!important}}

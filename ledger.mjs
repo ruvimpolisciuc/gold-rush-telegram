@@ -124,7 +124,6 @@ function applyAction(player, input, now) {
       delete state.charges42;
       state.clicks += accepted;
       state.xp += accepted;
-      if(state.mine4925)state.mine4925.charge=Math.min(COMBO_TAPS4925,state.mine4925.charge+accepted);
       state.hearts += hearts;
       return { accepted, hearts, coins, combo: player.tap.combo };
     }
@@ -143,19 +142,6 @@ function applyAction(player, input, now) {
         requireThat(free||state.coins>=cost,'Недостаточно золота.');
         if(!free)state.coins-=cost;
         m[kind]=next;result={kind,level:next,spent:free?0:cost};
-      }else if(kind==='dynamite'){
-        const n=input.count,unit=dynamitePrice4925(m);
-        requireThat(Number.isSafeInteger(n)&&n>=1&&n<=10&&m.dynamite+n<=MAX_DYNAMITE4925,'Не больше 50 зарядов динамита.');
-        requireThat(input.price===unit,'Цена изменилась. Обнови игру.',409);
-        requireThat(free||state.coins>=unit*n,'Недостаточно золота.');
-        if(!free)state.coins-=unit*n;
-        m.dynamite+=n;result={kind,count:n,spent:free?0:unit*n};
-      }else if(kind==='blast'){
-        requireThat(m.dynamite>0,'Сначала купи динамит.');
-        const reward=blastReward4925(m,perks498(state.activeSkin).auto);
-        m.dynamite--;if(reward.superCombo)m.charge=0;
-        addCoins(state,reward.cents);earned4915(state,'gold',reward.cents);
-        result={kind,...reward};
       }else requireThat(false,'Выбери улучшение шахты.');
       m.revision++;return result;
     }
@@ -421,6 +407,7 @@ function applyAction(player, input, now) {
       return {};
     }
     case 'dress': {
+      requireThat(!state.mine4925,'Одежда открывается за прокачку IIWII.',409);
       if(input.mode==='appearance'){
         requireThat(!!state.mine4925&&['classic','level','base'].includes(key),'Неизвестный облик IIWII.');
         state.appearance4927=key;
@@ -685,7 +672,7 @@ export function createLedger(db, transaction, sandbox=false) {
           if(input.type==='mineProfile4925'||s.mine4925){
             const m=s.mine4925||newMine4925(s);
             profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:mineCents4925(m,perks498(s.activeSkin).auto)};
-            profile.mining.appearance=['classic','level','base'].includes(s.appearance4927)?s.appearance4927:'classic';
+            profile.mining.appearance='progress';
             profile.mining.shellColor=Object.hasOwn(furnishings,s.shellColor)&&furnishings[s.shellColor].paint?s.shellColor:'lilac';
             profile.mining.outfit=Object.fromEntries(closet.filter(item=>s.outfit?.[item.slot]===item.key&&s.clothes?.[item.key]).map(item=>[item.slot,item.key]));
             profile.balance={clicks:(s.coins||0)+(s.cents||0)/100,rubies:s.gems||0,koins:s.hearts||0};
@@ -814,7 +801,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (!(state.frame?.length>4) && state.economy===29 && state.resetVersion===490 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
+        if (!(state.frame?.length>4) && state.economy===29 && state.resetVersion===490 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
           return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }
@@ -844,6 +831,12 @@ export function createLedger(db, transaction, sandbox=false) {
         player.state.lastSave=now;
       }
       const mined = player.state.coins*100+player.state.cents-before;
+      const retiring=player.state.mine4925;
+      if(retiring&&(retiring.dynamite||retiring.charge)){
+        // One-time compensation for the retired inventory at its former current price.
+        if(retiring.dynamite>0)addCoins(player.state,dynamitePrice4925(retiring)*retiring.dynamite*100);
+        retiring.dynamite=0;retiring.charge=0;retiring.revision++;
+      }
       const payload = JSON.stringify(input);
       const prior = mutation && previous.get(telegramId, input.requestId);
       let result;

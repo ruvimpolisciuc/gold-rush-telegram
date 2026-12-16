@@ -120,7 +120,7 @@ test('Luck is free on first login and does not replace a returning player’s se
  assert.equal(state.activeSkin,'luck');
  assert.ok(state.ownedSkins.luck && state.ownedSkins.silver);
  for(const file of [skins.luck.glow,skins.luck.glint])assert.ok(existsSync(new URL('./assets/'+file,import.meta.url)));
- assert.ok(Object.values(skins).every(s=>!/[а-яё]/i.test(s.name)));
+ assert.ok(Object.values(skins).every(s=>/[а-яё]/i.test(s.name)));
  assert.ok(!tiers.some(t=>'luck' in t.items));
  state.activeSkin='silver';
  delete state.ownedSkins.luck;

@@ -40,16 +40,13 @@ test('Depth gated by mining XP; robot and pick need only clicks; retry and stale
  assert.equal(s.mine4925.robot,2);assert.equal(s.mine4925.pick,1);
  const p=f.act({type:'mineProfile4925',id:ID}).result;assert.equal(p.mining.depth,1);assert.equal(p.balance.clicks,s.coins+s.cents/100);assert.equal(p.home,undefined);
 });
-test('Dynamite: inventory, price, tap charge and exactly-once payout',t=>{
- const f=fixture(t);let s=f.sync(),m=s.mine4925;
- assert.throws(()=>f.act(f.make('blast',m)));
- const unit=dynamitePrice4925(m);s=f.act(f.make('dynamite',m,{count:2,price:unit})).state;
- assert.equal(s.coins,1000000-2*unit);assert.equal(s.mine4925.dynamite,2);
- const blast=f.make('blast',s.mine4925),a=f.act(blast);assert.equal(a.result.superCombo,false);assert.equal(a.result.cents,300);assert.equal(f.act(blast).state.mine4925.dynamite,1);
- s=f.act({type:'tapMinute',requestId:randomUUID(),gaps:Array(100).fill(600),tail:0},f.now+60000).state;
- assert.equal(s.mine4925.charge,100);
- const big=f.make('blast',s.mine4925),b=f.act(big,f.now+60000);assert.equal(b.result.superCombo,true);assert.equal(b.result.cents,1200);assert.equal(b.state.mine4925.charge,0);assert.equal(b.state.mine4925.dynamite,0);
- assert.deepEqual(f.act(big,f.now+60000).result,b.result);
+test('Retired dynamite is refunded exactly once; no new charges or blasts',t=>{
+ const m={...newMine4925(),dynamite:2,charge:70};
+ const f=fixture(t,{mine4925:m});let s=f.sync();
+ assert.equal(s.coins,1000000+2*dynamitePrice4925(m));assert.equal(s.mine4925.dynamite,0);assert.equal(s.mine4925.charge,0);
+ assert.equal(f.sync().coins,s.coins);
+ assert.throws(()=>f.act(f.make('blast',s.mine4925)));assert.throws(()=>f.act(f.make('dynamite',s.mine4925,{count:2,price:1})));
+ s=f.act({type:'tapMinute',requestId:randomUUID(),gaps:Array(100).fill(600),tail:0},f.now+60000).state;assert.equal(s.mine4925.charge,0);
 });
 test('Offline earning is capped at one day, not three days',t=>{
  const f=fixture(t,{coins:0});let s=f.sync();
@@ -74,21 +71,14 @@ test('Restored IIWII wardrobe: 202 items, 50 new, all 100 distinct progression l
  assert.equal(new Set(Array.from({length:8},(_,i)=>mineMotion4926(i*6500).mode)).size,5);
  assert.equal(mineMotion4926(100,0,200).mode,'blast');
 });
-test('Migrated mining accounts can buy, wear and remove legacy and new wardrobe items safely',t=>{
- const old=closet.find(i=>i.slot===1&&i.miningTheme===undefined),item=closet.find(i=>i.slot===2&&i.miningTheme!==undefined);
- const f=fixture(t,{gems:10000,hearts:10000,clothes:{[old.key]:true},outfit:{1:old.key}});
- let s=f.sync();assert.equal(s.outfit[1],old.key);assert.equal(s.clothes[old.key],true);
- const payload={type:'dress',key:item.key,mode:'buy',currency:item.currency,price:item.price,requestId:randomUUID()};
- assert.throws(()=>f.act({...payload,price:1}));
- assert.throws(()=>f.act({type:'dress',key:item.key,mode:'equip',requestId:randomUUID()}));
- s=f.act(payload).state;assert.equal(s.outfit[2],item.key);assert.equal(s.clothes[item.key],true);
- assert.equal(f.act(payload).state.gems,s.gems);
- const p=f.act({type:'mineProfile4925',id:ID}).result;
- assert.equal(p.mining.outfit[1],old.key);assert.equal(p.mining.outfit[2],item.key);
- s=f.act({type:'dress',key:item.key,mode:'remove',requestId:randomUUID()}).state;
- assert.equal(s.outfit[2],undefined);assert.equal(s.clothes[item.key],true);
+test('Legacy outfits remain archived while purchases are disabled',t=>{
+ const old=closet[0],item=closet.find(i=>i.miningTheme!==undefined);
+ const f=fixture(t,{gems:10000,hearts:10000,clothes:{[old.key]:true},outfit:{[old.slot]:old.key}});
+ let s=f.sync();assert.equal(s.clothes[old.key],true);
+ assert.throws(()=>f.act({type:'dress',key:item.key,mode:'buy',currency:item.currency,price:item.price,requestId:randomUUID()}),{status:409});
+ assert.equal(f.sync().gems,s.gems);
+ assert.equal(f.act({type:'mineProfile4925',id:ID}).result.mining.appearance,'progress');
 });
-
 import {equippedLook4927,shellPaint4927,appearanceMode4927} from './mine-avatar4926.js';
 test('Classic appearance never forces generated armor onto an existing mining account',()=>{
  const hat=closet.find(i=>i.slot===0&&i.miningTheme===undefined);
@@ -106,21 +96,21 @@ test('Classic appearance never forces generated armor onto an existing mining ac
  assert.match(avatarMarkup4926(100,manual,0,{appearance:'classic'}),/data-hat="yes"/);
  assert.equal(shellPaint4927(undefined,'base').paint,'#8059ac');
 });
-test('Appearance choice persists, costs nothing, and preserves old clothes and mining progress',t=>{
- const old=closet.find(i=>i.slot===0&&i.miningTheme===undefined);
- const f=fixture(t,{levels:{...defaults().levels,auto:500},gems:3000,hearts:3000,clothes:{[old.key]:true},outfit:{0:old.key}});
- let s=f.sync();assert.equal(s.mine4925.robot,100);assert.equal(s.appearance4927,undefined);
- const before={coins:s.coins,gems:s.gems,hearts:s.hearts,mine:s.mine4925};
- assert.equal(f.act({type:'mineProfile4925',id:ID}).result.mining.appearance,'classic');
- assert.throws(()=>f.act({type:'dress',mode:'appearance',key:'fake',requestId:randomUUID()}));
- for(const key of ['base','level','classic']){
-  const packet={type:'dress',mode:'appearance',key,requestId:randomUUID()};
-  s=f.act(packet).state;assert.equal(s.appearance4927,key);assert.equal(f.act(packet).state.appearance4927,key);
-  assert.deepEqual({coins:s.coins,gems:s.gems,hearts:s.hearts,mine:s.mine4925},before);
-  assert.equal(s.clothes[old.key],true);assert.equal(s.outfit[0],old.key);
-  assert.equal(f.act({type:'mineProfile4925',id:ID}).result.mining.appearance,key);
+import {progressLook4928} from './closet2.js';
+import {MINE_ART4928,mineArt4928,cartCycle4928} from './mine4925.js';
+import {existsSync} from 'node:fs';
+test('Progression outfits have a single coherent theme; old purchases stay archived',t=>{
+ for(let i=1;i<=100;i++){
+  const look=progressLook4928(i),items=Object.values(look).map(k=>closet.find(item=>item.key===k));
+  assert.ok(items.length);assert.equal(new Set(items.map(item=>item.miningTheme)).size,1);
  }
- f.act({type:'dress',mode:'appearance',key:'base',requestId:randomUUID()});
- s=f.act({type:'dress',mode:'equip',key:old.key,requestId:randomUUID()}).state;
- assert.equal(s.appearance4927,'classic');assert.equal(s.outfit[0],old.key);
+ const f=fixture(t);const s=f.sync();assert.throws(()=>f.act({type:'dress',mode:'appearance',key:'classic',requestId:randomUUID()}),{status:409});
+ assert.equal(f.sync().mine4925.robot,s.mine4925.robot);
+});
+test('Five supplied mine and cart pairs, synchronized full loading cycle',()=>{
+ assert.deepEqual(MINE_ART4928.map(a=>a.key),['stone','coal','iron','gold','ruby']);
+ for(let n=1;n<=5;n++){const a=mineArt4928(n);assert.equal(a,MINE_ART4928[n-1]);for(const kind of ['mine','cart'])assert.ok(existsSync(new URL('./assets/mine4928/'+kind+'_'+a.key+'.webp',import.meta.url)))}
+ assert.equal(cartCycle4928(0).mode,'arrive');assert.equal(cartCycle4928(2500).fill,0);
+ assert.equal(cartCycle4928(7300).fill,.8);assert.equal(cartCycle4928(8500).fill,1);assert.equal(cartCycle4928(8500).mode,'depart');
+ assert.equal(cartCycle4928(12000).mode,'away');assert.deepEqual(cartCycle4928(14000),cartCycle4928(0));
 });

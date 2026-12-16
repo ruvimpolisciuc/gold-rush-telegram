@@ -2,13 +2,13 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4927-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4927-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4927-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4927-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927} from './mine-avatar4926.js?v=4927-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4927-release1';
-import {createGameApi} from './online.js?v=4927-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4928-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4928-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4928-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926,cartCycle4928,drawCart4928} from './mine4925.js?v=4928-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927} from './mine-avatar4926.js?v=4928-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4928-release1';
+import {createGameApi} from './online.js?v=4928-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -195,7 +195,7 @@ function drawSkins(){
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
-  const source=s.card?'Royal Chest · 25 коинов':s.personal?'150 коинов + 250 рубинов · только для себя':t?'Treasure Chest · 25 коинов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' коинов':'Стартовый скин';
+  const source=s.card?'Королевский сундук · 25 коинов':s.personal?'150 коинов + 250 рубинов · только для себя':t?'Сундук сокровищ · 25 коинов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' коинов':'Стартовый скин';
   $('featured').innerHTML=`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source.replace('коинов',koinIcon).replace('рубинов',rubyIcon)}</p>${s.limit?'<p>'+supply496(k)+'</p>':''}</div>`;
   let action='';
   if(k!==active){
@@ -504,7 +504,7 @@ function heartReaction(now){
   const total=heartPreview.hearts;
   companion.dataset.pulse=String(1+Number(companion.dataset.pulse||0)%2);
   if(state.unlimited)return;
-  if(total%chestPrice===0) say('ready',['Treasure Chest уже по карману!'],'excited',4);
+  if(total%chestPrice===0) say('ready',['Сундук сокровищ уже по карману!'],'excited',4);
   else if(now-lastHeart>15000){
     lastHeart=now;
     say('heart',['Поймал коин!','Вот и золотая искра.'],'happy',1,
@@ -668,6 +668,16 @@ function updateCompanion(now){
     companionLine.textContent=''; companion.dataset.mood=sleeping?'sleep':'idle';
   }
   if(page!=='click')return;
+  if(state.mine4925&&$('mineMainFx4928')?.getContext){
+    const fx=$('mineMainFx4928'),m=state.mine4925,move=cartCycle4928(reduceMotion.matches?5400:now);
+    if(now-(fx.lastFrame4928||-1000)>=(reduceMotion.matches?1000:50)){
+      fx.lastFrame4928=now;fx.hidden=false;const ctx=fx.getContext('2d');ctx.clearRect(0,0,320,180);drawCart4928(ctx,m.depth,move,90);
+      if(scene27)stopScene4918();
+      const robot=$('walker'),x=companion.clientWidth*move.robotX/320-43;walker.x=walker.tx=x;walker.y=walker.ty=0;
+      robot.style.transform='translateX('+Math.round(x)+'px)';companion.dataset.motion=move.mode==='load'?'load':move.mode==='away'?'rest':'mine';companion.dataset.mining=move.mode==='load'?'off':'on';companion.dataset.moving='no';companion.dataset.dir='right';
+    }
+    return;
+  }
   if(now>=nextTalk27&&now-lastTap>3500)say('idle',['Как тихо в шахте.','Интересно, что в следующем сундуке?','Проверяю рельсы.'],'calm');
   if(scene27&&play27(now))return;
   if(now>=again27&&now-lastActivity>1800&&((now-lastActivity)%30000)>19500&&play27(now))return;
@@ -1018,7 +1028,7 @@ function chance497(k){
 }
 function about497(k){
  const p=perks498(k),s=skins[k],box=s.tier&&!s.personal;
- const source=box?(s.card?'Royal Chest':'Treasure Chest')+' · '+chance497(k):s.event?'31.12.2026':s.personal?'150 '+koinIcon+' + 250 '+rubyIcon:s.cost?'Уровень '+s.level+' · '+s.cost+' '+koinIcon:'Стартовый скин';
+ const source=box?(s.card?'Королевский сундук':'Сундук сокровищ')+' · '+chance497(k):s.event?'31.12.2026':s.personal?'150 '+koinIcon+' + 250 '+rubyIcon:s.cost?'Уровень '+s.level+' · '+s.cost+' '+koinIcon:'Стартовый скин';
  const row=(label,value)=>'<div><span>'+label+'</span><b>'+value+'</b></div>';
  $('facts497').innerHTML='<img class="art497" src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><strong style="color:'+(s.tier?.color||'#ffd581')+'">'+(s.tier?.label||(s.event?'Событие':'Базовый'))+'</strong>'+
  row('Получение',source)+(s.limit?row('Тираж',supply496(k)):'')+
@@ -1246,8 +1256,7 @@ function setup() {
   mineController4925=createMineUI4925({getState:()=>state,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
   $('chatButton').onclick=()=>document.querySelector('#dock28 [data-tab="cabin"]').click();
   $('walker').onclick=()=>openLog();
-  $('mineWardrobe4926').onclick=()=>openLog();
-  initDress();
+  // The old paid wardrobe is retired; outfits unlock with IIWII levels.
   loadMineArt4926().then(()=>{mainMineDepth4926=-1;paintMainMine4926()});
   initMarket();
   initCollection();
@@ -1299,7 +1308,7 @@ function setup() {
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;delayChest4920();render()});
   $('retryChest4920').onclick=()=>openChest4920(null,true);
   $('retryPurchase4924').onclick=()=>purchaseChest4924(null,true);
-  for(const [suffix,kind,name] of [['Chest','Skin','Treasure Chest'],['Royal','Royal','Royal Chest']]){
+  for(const [suffix,kind,name] of [['Chest','Skin','Сундук сокровищ'],['Royal','Royal','Королевский сундук']]){
     for(const mode of ['buy','open']){
       const button=$(mode+suffix);
       button.insertAdjacentHTML('beforebegin',range32(mode,suffix,name));
@@ -1707,16 +1716,17 @@ const costDress=i=>format(i.price)+' '+(i.currency==='hearts'?koinIcon:rubyIcon)
 const itemDress=()=>closet.find(i=>i.key===dressKey);
 function paintMainMine4926(){
  const level=state.mine4925?.depth||0,canvas=$('mineMainBg4926');
- if(!canvas||mainMineDepth4926===level)return;
+ if(!canvas||!state.mine4925||mainMineDepth4926===level)return;
  mainMineDepth4926=level;canvas.hidden=true;
- if(level>0){const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);canvas.hidden=!drawTexturedMine4926(ctx,level,90)}
+ if(state.mine4925){const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);canvas.hidden=!drawTexturedMine4926(ctx,level,90)}
 }
 function paintOutfit(){
  delete companion.dataset.newmine;$("mineWalker4925").hidden=true;
- const appearance=appearanceMode4927(state.appearance4927);
+ const appearance=state.mine4925?'progress':appearanceMode4927(state.appearance4927);
  const look=equippedLook4927(state.mine4925?.robot||0,state.outfit,appearance);
  const stamp=JSON.stringify(look),el=$('costume');
- const paint=shellPaint4927(state.shellColor,appearance);
+ if(state.mine4925){const level=state.mine4925.robot;companion.style.setProperty('--suit-glow',mineSpec4925('robot',level).accent);companion.style.setProperty('--suit-strength',Math.min(8,level/12)+'px');}
+ const paint=shellPaint4927(state.shellColor,appearance,state.mine4925?.robot||0);
  if(paint){document.documentElement?.style?.setProperty('--body31',paint.paint);document.documentElement?.style?.setProperty('--edge31',paint.edge)}
  if(el.dataset.stamp!==stamp){
     el.dataset.stamp=stamp;el.innerHTML=clothesMarkup(look,true);
@@ -1800,7 +1810,7 @@ function initDress(){
  };
 }
 
-function openLog(){$('chat26').showModal();setDressTab(true)}
+function openLog(){document.querySelector('#dock28 [data-tab="cabin"]').click();$('mine-card-robot')?.scrollIntoView({block:'nearest'})}
 const sections26={all:'Рынок',stock:'Продать',mine:'Мои сделки'};
 const labels26={list:'Выставить',cancel:'Снять с продажи',buy:'Купить',bid:'Предложить цену',accept:'Принять',reject:'Отклонить',withdraw:'Отозвать',trail:'Владельцы'};
 let view26='all',sheet26=0,piece26=0,back26=null,rows26=[],busy26=false,last26=-Infinity,next26=0,operation26=null,request26=0;
@@ -3317,19 +3327,18 @@ function setup42(){
  ['shop','Удерживай кнопку улучшения, чтобы быстрее прокачать нажатия.','upgrades'],
  ['skins','Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','dock28'],
  ['market','На маркете продаются легендарные и мифические скины из сундуков. Комиссия 20%.','dock28'],
- ['cabin','Кирки повышают доход шахты на 1% за ступень, всего 100 кирок.','mineUpgrade4925'],
- ['cabin','У IIWII 100 улучшений: каждое прибавляет 0,02 клика в секунду и открывает облик уровня. Облик выбирается в гардеробе.','mineUpgrade4925'],
- ['cabin','Покупай динамит. После 100 нажатий следующий взрыв вызывает суперкомбо!','mineExplosives4925'],
+ ['cabin','Кирки повышают доход шахты на 1% за ступень, всего 100 кирок.','mineCards4928'],
+ ['cabin','У IIWII 100 улучшений: каждое прибавляет 0,02 клика в секунду и открывает облик уровня. Комплект и сияние открываются автоматически.','mineCards4928'],
  ['cabin','В конверте мои письма и подарки. Забери подарок за 48 часов после отправки.','inbox47'],
  ['cabin','Вторая вкладка почты — поддержка. Нажми i для правил.','inbox47'],
- ['cases','В Treasure и Royal выпадает либо скин с шансом 45%, либо от 1 до 25 коинов с шансом 55%.','chestNav'],
+ ['cases','В сундуках сокровищ и королевских выпадает либо скин с шансом 45%, либо от 1 до 25 коинов с шансом 55%.','chestNav'],
  ['skins','Кнопка i покажет бонусы скина.','dock28'],
- ['cabin','Открой все 100 ступеней, чтобы посмотреть будущие улучшения.','mineCatalogToggle4925'],
+ ['cabin','Следующее улучшение видно в каждой карточке.','mineCards4928'],
  ['cabin','Чем глубже шахта, тем больше кристаллов, деталей и света.','mineInfo4925'],
  ['cabin','За 1 коин ты получишь 3 рубина или 500 кликов. Обратного обмена нет.','koin411'],
  ['leaders4915','В рейтинге можно посмотреть прогресс шахты, баланс и коллекцию игрока.','rankSort4915'],
- ['cabin','Улучшения IIWII не требуют уровня майнинга, только клики.','mineUpgrade4925'],
- ['cabin','Суперкомбо приносит добычу за 120 секунд, обычный взрыв — за 30 секунд.','mineExplosives4925'],
+ ['cabin','Улучшения IIWII не требуют уровня майнинга, только клики.','mineCards4928'],
+ ['cabin','Иви загружает вагонетку, затем она уезжает и возвращается.','mineInfo4925'],
  ['cases','Дважды коснись карточки покупки или используй кнопку.','chestNav'],
  ['shop','Удерживай кнопку улучшения для ускоренной покупки.','upgrades'],
  ['cases','За одну операцию можно купить или открыть не больше ста сундуков.','chestNav'],
@@ -3373,7 +3382,7 @@ function setup42(){
    if(offer>=0&&!$('hint44').hidden&&hintIndex44(state,new Set([...seen].filter(j=>j!==offer)),serverTime())!==offer)$('hint44').hidden=true;
    if(n<0||performance.now()<next||!$('hint44').hidden)return;
    offer=n;mark(n);next=performance.now()+180000;
-   $('tip44').textContent=state.mine4925?({0:'Покажу новую шахту.',1:'Следующая глубина уже доступна.',2:'Майни монету и развивай шахту.',3:'Давай добудем рубины из сундука!',4:'У нас есть рубины для первого улучшения.',6:'Покажу, что делать с повторными скинами.',8:'Пора выбрать кирку.',9:'Улучши IIWII!',10:'Суперкомбо заряжено!'})[n]:({
+   $('tip44').textContent=state.mine4925?({0:'Покажу новую шахту.',1:'Следующая глубина уже доступна.',2:'Майни монету и развивай шахту.',3:'Давай добудем рубины из сундука!',4:'У нас есть рубины для первого улучшения.',6:'Покажу, что делать с повторными скинами.',8:'Пора выбрать кирку.',9:'Улучши IIWII!'})[n]:({
     1:'Я проголодался. Покажу, как вернуть полный доход.',
     2:'Покажу, как заработать клики на обед.',
     3:'Давай добудем рубины из сундука!',
@@ -3437,7 +3446,7 @@ function hintIndex44(s,seen,now){
  if(s.noTips44||seen.has(-1))return -1;
  const worked=s.clicks>=60,stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests;
  if(s.mine4925){
-  const m=s.mine4925,options=[[0,true],[1,miningLevel4925(s)>m.depth],[2,!s.clicks],[3,worked&&stock],[4,s.gems>=1],[6,Object.values(s.extras||{}).some(Boolean)],[8,worked&&m.pick===0],[9,worked&&m.robot===0],[10,m.charge>=100]];
+  const m=s.mine4925,options=[[0,true],[1,miningLevel4925(s)>m.depth],[2,!s.clicks],[3,worked&&stock],[4,s.gems>=1],[6,Object.values(s.extras||{}).some(Boolean)],[8,worked&&m.pick===0],[9,worked&&m.robot===0]];
   return options.find(([id,ok])=>ok&&!seen.has(id))?.[0]??-1;
  }
  const options=[
