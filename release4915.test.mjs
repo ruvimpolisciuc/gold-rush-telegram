@@ -215,3 +215,43 @@ test('4.9.18: isolated test reset preserves unlimited developer mode and is idem
  assert.equal(store.act('3',request,now+1000).state.resetEpoch4918,1);
  assert.equal(db.prepare('SELECT count(*) n FROM reset4915_backup').get().n,1);
 });
+
+test('4.9.20: all three chest types debit the selected amount exactly once and reject a second stale operation',t=>{
+ const {store,seed,now}=setup(t);const id='GR-1111111111111111';
+ seed('1',id,{inventory:{...defaults().inventory,wood:12},skinChests:12,royalChests:12});
+ const specs=[['openCases',{counts:{wood:1}},s=>s.inventory.wood],['openSkinChest',{count:1},s=>s.skinChests],['openRoyalChest',{count:1},s=>s.royalChests]];
+ let rev=0;
+ for(const [type,data,stock] of specs){
+   const before=store.act('1',{type:'sync'},now).state;
+   const p=op(type,{...data,openRevision4920:rev});
+   const first=store.act('1',p,now),replay=store.act('1',p,now+50);
+   assert.equal(stock(first.state),stock(before)-1);
+   assert.equal(stock(replay.state),stock(first.state));assert.deepEqual(replay.result,first.result);
+   assert.equal(first.state.chestOpenRev4920,++rev);
+   assert.throws(()=>store.act('1',op(type,{...data,openRevision4920:rev-1}),now+60),{status:409});
+   assert.equal(stock(store.act('1',{type:'sync'},now+70).state),stock(first.state));
+ }
+ const batch=store.act('1',op('openCases',{counts:{wood:5},openRevision4920:rev}),now+110);
+ assert.equal(batch.result.total,5);assert.equal(batch.state.inventory.wood,6);
+});
+
+test('4.9.20: developer panel authenticates saved owner, pages accounts and audits idempotent balance changes',t=>{
+ const {store,db,seed,now}=setup(t);const target='GR-1111111111111111';
+ seed('1',target,{coins:50,gems:25,hearts:10});seed('3',DEV,{coins:100,resetEpoch4918:1});
+ const admin=(mode,fields={})=>({type:'developer4920',action:op('moderation4915',{mode,...fields})});
+ assert.throws(()=>store.act('1',admin('players'),now),{status:403});
+ assert.throws(()=>store.act('1',admin('inspect',{target}),now),{status:403});
+ assert.throws(()=>store.act('3',{type:'developer4920',action:op('openCases',{counts:{wood:1}})},now),{status:403});
+ const results=store.act('3',admin('players'),now).result;
+ assert.equal(results.rows.length,2);assert.equal(results.rows.find(x=>x.id===target).gold,50);
+ assert.equal(results.rows[0].telegram_id,undefined);
+ const p=admin('adjust',{target,currency:'koins',amount:7,reason:'Manual grant',confirm:true});
+ store.act('3',p,now);store.act('3',p,now);
+ assert.equal(store.act('1',{type:'sync'},now).state.hearts,17);
+ assert.equal(store.act('3',admin('inspect',{target}),now).result.koins,17);
+ assert.equal(db.prepare("SELECT count(*) n FROM moderation4915 WHERE action='adjust'").get().n,1);
+ assert.throws(()=>store.act('3',admin('adjust',{target,currency:'koins',amount:-18,reason:'Manual correction',confirm:true}),now),{status:400});
+ assert.equal(store.act('1',{type:'sync'},now).state.hearts,17);
+ assert.equal(store.act('3',{type:'sync'},now).state.unlimited,false);
+ assert.equal(store.act('3',{type:'sync'},now).state.coins,100);
+});

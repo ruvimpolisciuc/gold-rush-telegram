@@ -48,16 +48,14 @@ export class GameLedger extends DurableObject {
   async fetch(request) {
     const { identity, input } = await request.json();
     try {
-      if(!this.sandbox&&input.type==='test36'){
+      if(!this.sandbox&&['test36','developer4920'].includes(input.type)){
         this.ledger.authorizeTest(identity);
         if(['support47','issue471','moderation4915'].includes(input.action?.type)){
           const response=this.ledger.act(identity,input);
           if(input.action.type==='support47'&&input.action.mode==='broadcast')await this.alarm();
           return Response.json(response);
         }
-        return await this.testRoom().fetch('https://ledger.internal/test',{
-          method:'POST',body:JSON.stringify({identity,input:input.action})
-        });
+        requireThat(false,'Тестовый режим закрыт. Открой новую версию игры.',409);
       }
       requireThat(this.sandbox===(new URL(request.url).pathname==='/test'),'Неверный профиль.',403);
       const data = this.ledger.act(identity, input);
@@ -82,7 +80,7 @@ export default {
       return Response.json(object, { status, headers });
     }
     const path = new URL(request.url).pathname;
-    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4919, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
+    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4920, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
     if (path !== '/api/game') return json({ error:'Страница не найдена.' }, 404);
     if (origin !== env.PAGES_ORIGIN) return json({ error:'Открой игру через кнопку бота Telegram.' }, 403);
     headers.set('Access-Control-Allow-Origin', origin);
@@ -117,7 +115,8 @@ export default {
       }
       let input;
       try { input = JSON.parse(text); } catch { throw new ApiError(400,'Некорректный запрос.'); }
-      requireThat(input?.economy===29 && [4915,4916,4917,4918,4919].includes(input?.client),'Игра обновлена. Закрой и заново открой Gold Rush.',409);
+      requireThat(input?.economy===29 && [4915,4916,4917,4918,4919,4920].includes(input?.client),'Игра обновлена. Закрой и заново открой Gold Rush.',409);
+      if(['openCases','openSkinChest','openRoyalChest'].includes(input.type))requireThat(Number.isSafeInteger(input.openRevision4920),'Игра обновлена. Закрой и заново открой Gold Rush.',409);
       if(input?.economy===29)delete input.economy;
       delete input.client;
       const response = await env.GAME_LEDGER.getByName('gold-rush-ledger-v1').fetch('https://ledger.internal/action', {

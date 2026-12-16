@@ -543,7 +543,8 @@ export function createLedger(db, transaction, sandbox=false) {
   }
   function act(telegramId, input, now = Date.now()) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Некорректный запрос.');
-    const admin=!sandbox&&input.type==='test36';
+    const admin=!sandbox&&['test36','developer4920'].includes(input.type);
+    if(input.client===4920&&['openCases','openSkinChest','openRoyalChest'].includes(input.type))requireThat(Number.isSafeInteger(input.openRevision4920),'Обнови список сундуков.',409);
     if(admin){
       requireThat(byTelegram.get(telegramId)?.public_id===developerId,'Нет доступа.',403);
       input=input.action;
@@ -563,20 +564,35 @@ export function createLedger(db, transaction, sandbox=false) {
       return {state:snapshot(existing,fresh),playerId:testId,serverTime:now,result:{ok:true}};
     });
     if(input.type==='moderation4915')return transaction(()=>{
-      invalidateRank4917();
       requireThat(admin&&!sandbox&&existing?.public_id===developerId,'Нет доступа.',403);
       const mode=input.mode, reason=typeof input.reason==='string'?input.reason.trim():'';
       if(mode==='reports')return {state:{economy:29,testMode:true},result:db.prepare('SELECT id,reporter,target,kind,reason,at,resolved FROM reports4915 ORDER BY id DESC LIMIT 100').all()};
+      const accountView=row=>{
+        const s=JSON.parse(row.state);
+        return {id:row.public_id,name:s.nickname||'',level:levelInfo(s).level,gold:(s.coins||0)+(s.cents||0)/100,rubies:s.gems||0,koins:s.hearts||0,banned:!!db.prepare('SELECT 1 FROM bans4915 WHERE player=?').get(row.public_id)};
+      };
+      if(mode==='inspect'){
+        requireThat(typeof input.target==='string'&&publicIdPattern.test(input.target),'Укажи корректный ID.');
+        const row=byPublic.get(input.target);requireThat(row,'Игрок не найден.',404);
+        return {state:{economy:29,testMode:true},result:accountView(row)};
+      }
+      if(mode==='players'){
+        const cursor=input.cursor||'';requireThat(cursor===''||typeof cursor==='string'&&publicIdPattern.test(cursor),'Неверная страница списка.');
+        const rows=db.prepare('SELECT public_id,state FROM players WHERE public_id>? ORDER BY public_id LIMIT 31').all(cursor);
+        return {state:{economy:29,testMode:true},result:{rows:rows.slice(0,30).map(accountView),cursor:rows.length>30?rows[29].public_id:''}};
+      }
+
       if(mode==='resolve'){
         requireThat(Number.isSafeInteger(input.id),'Нет жалобы.');
         db.prepare('UPDATE reports4915 SET resolved=1 WHERE id=?').run(input.id);
         return {state:{economy:29,testMode:true},result:{}};
       }
-      requireThat(['ban','unban','reset'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&(input.target!==developerId||mode==='reset')&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
+      requireThat(['ban','unban','reset','adjust'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&(input.target!==developerId||['reset','adjust'].includes(mode))&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
       requireThat(typeof input.requestId==='string'&&requestIdPattern.test(input.requestId),'Нет номера операции.');
       const target=byPublic.get(input.target);requireThat(target,'Игрок не найден.',404);
       const prior=db.prepare('SELECT id FROM moderation4915 WHERE actor=? AND target=? AND action=? AND prior=?').get(developerId,input.target,mode,input.requestId);
       if(prior)return {state:{economy:29,testMode:true},result:{ok:true}};
+      invalidateRank4917();
       if(mode==='ban'){
         db.prepare('INSERT OR REPLACE INTO bans4915 VALUES(?,?,?)').run(input.target,reason,now);
         for(const [table,field] of [['bids','buyer'],['stars','account']])db.prepare('DELETE FROM '+table+' WHERE '+field+'=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(input.target,input.target);
@@ -586,7 +602,17 @@ export function createLedger(db, transaction, sandbox=false) {
       if(mode==='reset'){
         resetProgress4918(target,reason,now);
       }
-      db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(developerId,input.target,mode,reason,now,input.requestId);
+
+      if(mode==='adjust'){
+        requireThat(['gold','rubies','koins'].includes(input.currency)&&Number.isSafeInteger(input.amount)&&input.amount!==0&&Math.abs(input.amount)<=1000000000,'Допустимое изменение: до 1 млрд целых единиц за операцию.');
+        const player=decode(target),s=player.state,amount=input.amount;
+        if(input.currency==='gold'){const next=s.coins+amount;requireThat(Number.isSafeInteger(next)&&next>=0,'Недопустимый итоговый баланс.');s.coins=next;}
+        if(input.currency==='rubies'){const next=Math.round((s.gems||0)*10)+amount*10;requireThat(Number.isSafeInteger(next)&&next>=0,'Недопустимый итоговый баланс.');s.gems=next/10;}
+        if(input.currency==='koins'){const next=(s.hearts||0)+amount;requireThat(Number.isSafeInteger(next)&&next>=0,'Недопустимый итоговый баланс.');s.hearts=next;}
+        write(player);
+      }
+      const auditReason=mode==='adjust'?reason+' · '+input.currency+' '+input.amount:reason;
+      db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(developerId,input.target,mode,auditReason,now,input.requestId);
       return {state:{economy:29,testMode:true},result:{ok:true}};
     });
     if(input.type==='report4915')return transaction(()=>{
@@ -750,7 +776,7 @@ export function createLedger(db, transaction, sandbox=false) {
         row = byTelegram.get(telegramId);
       }
       const player = decode(row);
-      if(mutation&&player.state.resetEpoch4918)requireThat(input.resetEpoch4918===player.state.resetEpoch4918,'Прогресс изменился. Синхронизируй игру и повтори действие.',409);
+      if(mutation&&!admin&&player.state.resetEpoch4918)requireThat(input.resetEpoch4918===player.state.resetEpoch4918,'Прогресс изменился. Синхронизируй игру и повтори действие.',409);
 
       player.state.ownedSkins.luck = true;
       player.state.meal42??=player.state.lastSave||now;
@@ -763,6 +789,9 @@ export function createLedger(db, transaction, sandbox=false) {
       const payload = JSON.stringify(input);
       const prior = mutation && previous.get(telegramId, input.requestId);
       let result;
+      const opening4920=['openCases','openSkinChest','openRoyalChest'].includes(input.type);
+      if(opening4920&&!prior&&input.openRevision4920!==undefined)
+        requireThat(Number.isSafeInteger(input.openRevision4920)&&input.openRevision4920===(player.state.chestOpenRev4920||0),'Сундуки уже изменились. Обнови список и повтори выбор.',409);
       if (prior) {
         requireThat(prior.payload === payload, 'Номер операции уже использован.', 409);
         result = JSON.parse(prior.result);
@@ -807,6 +836,7 @@ export function createLedger(db, transaction, sandbox=false) {
           requireThat(market.free(player.public_id,input.key),'Нет свободной копии. Проверь свои продажи.');
         result = applyAction(player, input, now);
       }
+      if(opening4920&&!prior)player.state.chestOpenRev4920=(player.state.chestOpenRev4920||0)+1;
       if (JSON.stringify(player.state) !== row.state || JSON.stringify(player.tap) !== row.tap)
         write(player);
       if (mutation && !prior) remember.run(telegramId, input.requestId, payload, JSON.stringify(result), now);
