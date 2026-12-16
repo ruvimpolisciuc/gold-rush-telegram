@@ -1325,7 +1325,7 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .mineRegion4925{position:absolute;left:8px;top:8px;background:#191323d9;padding:6px 9px;border-radius:8px;color:#f7d999;max-width:80%;display:grid;gap:2px;font-size:13px}
 .mineRegion4925 small{color:#e1c5a3}
 #mineRobotHot4925{position:absolute;left:43%;top:40%;width:33%;height:42%;padding:0;background:none;border:none;box-shadow:none;display:flex;align-items:flex-end;justify-content:center}
-#mineRobotHot4925 span{background:#22192bdc;color:#ffe3a3;border:1px solid #b58a55;padding:3px 9px;border-radius:7px;font-size:12px}
+#mineRobotHot4925 .mineRobotLabel4926{background:#22192bdc;color:#ffe3a3;border:1px solid #b58a55;padding:3px 9px;border-radius:7px;font-size:12px}
 .mineStats4925{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mineStats4925>div{background:#2c2036;border:1px solid #675171;border-radius:11px;padding:9px 3px;text-align:center;display:grid;gap:5px}
 .mineStats4925 small{color:#cfc0d4;font-size:11px}
@@ -1354,7 +1354,54 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .minePage4925 button{min-width:42px;min-height:42px;font-size:22px}
 .mineProfile4925>canvas{height:auto;border-radius:10px}
 #mineStatus4925{font-size:13px;color:#ffdb91;min-height:1em;margin:0}
-#companion[data-newmine=yes] #walker .robotBody>:not(#mineWalker4925):not(#yield){display:none!important}
+
 #mineWalker4925{position:absolute;width:78px;height:67px;bottom:0;left:50%;transform:translateX(-50%);image-rendering:pixelated;pointer-events:none}
 #chatButton{background:none;box-shadow:none;border:none;padding:0;color:inherit;min-height:0}
 #miningRank4925{color:#ffdb91;font-size:11px}
+
+/* 4.9.26 — the original IIWII, richly textured mines, restored animated wardrobe. */
+#mineScene4922:has(#mineMainBg4926:not([hidden]))::before{background:none}
+#mineMainBg4926{position:absolute;inset:0 0 auto;width:100%;height:calc(var(--mine-height) * 1.4);pointer-events:none;z-index:-1;mask-image:linear-gradient(#000 0 59%,#000c 72%,transparent 100%);-webkit-mask-image:linear-gradient(#000 0 59%,#000c 72%,transparent 100%)}
+#mineRobotHot4925{left:59%;bottom:22.22%;top:auto;width:30%;height:50%;transform:translateX(-50%);overflow:visible;display:block}
+#mineRobotHot4925 #mineAvatar4926{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:block;width:36px;height:36px;padding:0;border:0;background:none;color:inherit}
+#mineRobotHot4925 .mineRobotLabel4926{position:absolute;left:50%;bottom:-18px;translate:-50% 0;white-space:nowrap;z-index:2}
+.mineDroid4926{display:block;position:relative;width:36px;height:36px;isolation:isolate;transform-origin:50% 100%;pointer-events:none}
+.mineDroid4926 .robotBody{overflow:visible;transform-origin:50% 100%}
+.mineDroid4926 .companion-face{width:36px;height:28px;margin:0;border-width:2px;animation:none;box-shadow:inset 0 -4px #513675,-3px 0 #422e59,3px 0 #422e59,0 2px #100b18;background:#8059ac;border-color:#c19ae9}
+.mineDroid4926 .screen{width:27px;height:17px;padding-bottom:3px}
+.mineDroid4926 .eye{width:4px;height:6px}
+.mineDroid4926 .mouth{bottom:2px;width:7px}
+.mineDroid4926 .antenna{height:5px}
+.mineDroid4926[data-mood=happy] .companion-face{--eye:#ffa3c3}
+.mineDroid4926[data-mood=excited] .companion-face{--eye:#ffda80}
+.mineDroid4926[data-mood=sleep] .eye{height:2px;animation:none}
+.mineDroid4926[data-mood=alert] .eye{height:4px}
+.mineCostume4926{position:absolute;inset:0;pointer-events:none}
+.mineProfileScene4926 .mineAvatarWrap4926{position:absolute;left:59%;bottom:22.22%;translate:-50% 0;width:36px;height:36px;min-height:0;background:none}
+.minePreviewVisual4926{position:relative;aspect-ratio:8/5;min-height:94px;display:grid;place-items:center;background:#191421;border:1px solid #675171;border-radius:9px;overflow:hidden}
+.minePreviewVisual4926 canvas{width:100%;height:100%;border:0}
+#minePreviewAvatar4926{height:40px;width:36px;transform:scale(1.35);transform-origin:center center;margin-top:8px}
+.mineAvatarWrap4926{position:relative;display:grid;place-items:center;width:100%;height:76px;background:radial-gradient(ellipse at center,#4d3258 0%,transparent 65%);}
+.mineAvatarWrap4926>.mineDroid4926{margin-top:8px;transform:scale(1.12)}
+.mineProfileScene4926 .mineAvatarWrap4926>.mineDroid4926{margin:0;transform:none}
+.mineWardrobe4926{display:flex;gap:10px;align-items:center;justify-content:flex-start;min-height:46px;padding:8px 12px;color:#ffe1a0;background:#38283f;border:1px solid #9b795d;border-radius:11px}
+.mineWardrobe4926 span{flex:1;text-align:left;font-weight:700}
+.mineWardrobe4926 b{font-size:22px}
+#minePreviewAvatar4926[hidden],#minePreview4925[hidden]{display:none!important}
+#mineRobotHot4925 #mineAvatar4926 .layer{padding:0;border:0;background:none}
+@media(prefers-reduced-motion:no-preference){
+ .mineDroid4926[data-motion=mine] .robotBody{animation:mineWork4926 1s steps(7) infinite}
+ .mineDroid4926[data-motion=dance] .robotBody{animation:mineDance4926 .9s ease-in-out infinite}
+ .mineDroid4926[data-motion=scan] .robotBody{animation:mineScan4926 1.5s ease-in-out infinite}
+ .mineDroid4926[data-motion=rest] .robotBody{animation:mineRest4926 2s ease-in-out infinite}
+ .mineDroid4926[data-motion=blast] .robotBody{animation:mineBlast4926 .55s ease-out 2}
+}
+@keyframes mineWork4926{0%,100%{rotate:-3deg}55%{rotate:5deg}}
+@keyframes mineDance4926{0%,100%{rotate:-9deg;translate:0 0}50%{rotate:9deg;translate:0 -5px}}
+@keyframes mineScan4926{0%,100%{rotate:-6deg}50%{rotate:6deg}}
+@keyframes mineRest4926{50%{scale:1 .94}}
+@keyframes mineBlast4926{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -11px;rotate:-8deg}}
+@media(prefers-reduced-motion:reduce){.mineDroid4926 *,.mineDroid4926 *::before{animation:none!important}}
+
+[data-mining=on] .pick[data-texture=yes]{width:40px;height:40px;top:-7px;left:21px;background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;box-shadow:none;transform-origin:50% 72%;image-rendering:pixelated}
+.pick[data-texture=yes]::before{display:none}

@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=4925-release1">
-  <script type="module" src="locale44.js?v=4925-release1"></script>
-  <script type="module" src="game.js?v=4925-release1"></script>
+  <link rel="stylesheet" href="style.css?v=4926-release1">
+  <script type="module" src="locale44.js?v=4926-release1"></script>
+  <script type="module" src="game.js?v=4926-release1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -53,6 +53,7 @@
       <div class="companion-copy"><button type="button" id="chatButton">IIWII</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель кликов">×1</span></div>
       <div id="walker" aria-hidden="true"><div class="robotBody"><canvas id="mineWalker4925" width="96" height="82" hidden aria-hidden="true"></canvas><span id="costume"></span><canvas id="act27" width="80" height="44"></canvas><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="pick"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div></div>
     </div>
+    <canvas id="mineMainBg4926" width="640" height="360" hidden aria-hidden="true"></canvas>
     <section id="click" class="page active" aria-label="Майнить">
       <div class="play-layout">
         <article class="arena">
@@ -84,11 +85,11 @@
         <header class="mineTitle4925"><h2>Шахта IIWII</h2><button id="mineInfo4925" class="mineInfo4925" aria-label="Информация о шахте">i</button></header>
         <p id="mineLoading4925">Загрузка шахты…</p>
         <div id="mineContent4925" hidden>
-          <div class="mineScene4925"><canvas id="mineBg4925" width="320" height="180" aria-hidden="true"></canvas><canvas id="mineFx4925" width="320" height="180" aria-hidden="true"></canvas><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span>IIWII ↑</span></button></div>
+          <div class="mineScene4925"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><canvas id="mineFx4925" width="320" height="180" aria-hidden="true"></canvas><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span id="mineAvatar4926"></span><span class="mineRobotLabel4926">IIWII ↑</span></button></div>
           <div class="mineStats4925"><div><small>Майнинг</small><b id="mineRank4925"></b></div><div><small>Кликов/сек</small><b id="mineIncome4925"></b></div><div><small>IIWII</small><b id="mineRobot4925"></b></div><div><small>Кирка</small><b id="minePick4925"></b></div></div>
           <div class="mineProgress4925"><small>Опыт майнинга</small><b id="mineXP4925"></b><progress max="100" id="mineXPBar4925" aria-label="Опыт майнинга"></progress></div>
-          <div class="mineTabs4925"><button data-mine-tab="robot" aria-pressed="true">IIWII</button><button data-mine-tab="depth" aria-pressed="false">Шахта</button><button data-mine-tab="pick" aria-pressed="false">Кирки</button></div>
-          <article id="mineUpgrade4925" class="minePanel4925"><div class="minePreviewRow4925"><canvas id="minePreview4925" width="160" height="100" aria-hidden="true"></canvas><div><small id="minePreviewLevel4925"></small><h3 id="minePreviewName4925"></h3><p id="minePreviewBonus4925"></p></div></div><button class="mineGold4925" id="mineBuy4925"></button><small id="mineRequirement4925"></small><button id="mineCatalogToggle4925" aria-expanded="false">Все 100 ступеней</button>
+          <button id="mineWardrobe4926" class="mineWardrobe4926"><i class="botIcon" aria-hidden="true"></i><span>Гардероб IIWII</span><b>›</b></button><div class="mineTabs4925"><button data-mine-tab="robot" aria-pressed="true">IIWII</button><button data-mine-tab="depth" aria-pressed="false">Шахта</button><button data-mine-tab="pick" aria-pressed="false">Кирки</button></div>
+          <article id="mineUpgrade4925" class="minePanel4925"><div class="minePreviewRow4925"><div class="minePreviewVisual4926"><canvas id="minePreview4925" width="160" height="100" aria-hidden="true"></canvas><span id="minePreviewAvatar4926" hidden></span></div><div><small id="minePreviewLevel4925"></small><h3 id="minePreviewName4925"></h3><p id="minePreviewBonus4925"></p></div></div><button class="mineGold4925" id="mineBuy4925"></button><small id="mineRequirement4925"></small><button id="mineCatalogToggle4925" aria-expanded="false">Все 100 ступеней</button>
             <div id="mineCatalog4925" hidden><div id="mineCatalogGrid4925"></div><div class="minePage4925"><button id="minePrev4925" aria-label="Предыдущая страница">‹</button><b id="mineCatalogPage4925"></b><button id="mineNext4925" aria-label="Следующая страница">›</button></div></div></article>
           <article class="minePanel4925" id="mineExplosives4925"><h3>Динамит</h3><p>Заряды · <b id="mineCharges4925"></b></p><div class="mineProgress4925"><small>SUPER COMBO</small><b id="mineCombo4925"></b><progress id="mineComboBar4925" max="100" aria-label="Заряд суперкомбо"></progress></div><div class="mineBuyRow4925"><button id="mineDynamite14925"></button><button id="mineDynamite54925"></button></div><button class="mineGold4925" id="mineBlast4925"></button></article>
           <button id="mineRetry4925" hidden>Проверить предыдущую операцию</button><p id="mineStatus4925" role="status" aria-live="polite"></p>
@@ -179,7 +180,7 @@
       
     </section>
 
-      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.25 <span id="online498" hidden></span></small>
+      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.26 <span id="online498" hidden></span></small>
   </main>
   <dialog id="dawn28"><h2>First Ray</h2><p>Купить и надеть за 150 коинов и 250 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
@@ -194,12 +195,12 @@
   </form></dialog>
   <dialog id="card27"><button id="close27">Закрыть</button><div id="detail27"></div></dialog><dialog id="deal26"><h2 id="title26"></h2><div id="quote28" hidden></div><p id="terms26"></p><input aria-label="Цена в коинах" id="amount26" maxlength="20" inputmode="numeric" placeholder="Цена от 1 коина"><p id="cost26"></p><button id="approve26" class="action"></button><button id="abort26">Отмена</button></dialog>
   <dialog id="chat26"><div class="bar26"><i class="botIcon"></i><h2>Гардероб IIWII</h2><button id="closeChat">Закрыть</button></div><div id="dressTabs" hidden><button id="logTab">Сообщения</button><button id="dressTab">Гардероб</button></div><div id="logPane"><div id="messages26"></div><button class="action" id="read26">Прочитать всё</button></div>
-    <div class="menu31"><button id="clothes45">Одежда</button><button id="paint31" aria-expanded="false">Корпус</button></div><section id="dressing" hidden>
+    <div class="menu31" hidden><button id="clothes45">Одежда</button><button id="paint31" aria-expanded="false">Корпус</button></div><section id="dressing" hidden>
       <div class="bar26"><select id="dressSlot" aria-label="Категория"></select><button id="dressMine">Мои вещи</button><small id="closetCount"></small></div>
       <div class="tryOn"><div id="dummy"><span id="dummyGear"></span><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="boot"></i><i class="boot"></i></div>
       <div><h3 id="dressTitle"></h3><small id="dressFunds"></small></div></div>
       <p role="status" id="dressNote"></p><div class="bar26"><button id="dressCancel" hidden>Отмена</button><button class="action" id="dressBuy"></button></div>
-      <div id="dressGrid"></div>
+      <div id="dressGrid"></div><div class="minePage4925"><button id="dressPrevious4926" aria-label="Предыдущая страница">‹</button><b id="dressPage4926"></b><button id="dressNext4926" aria-label="Следующая страница">›</button></div>
     </section><div id="shell45" hidden></div></dialog>
   <div id="toast" role="status"></div>
   <dialog id="modal" class="hidden" aria-labelledby="rewardTitle" aria-describedby="rewardText">
@@ -217,7 +218,7 @@
     <div><button id="duplicates35">Только дубликаты</button><button id="all35">Продать всё</button></div>
   </div>
   <p aria-live="polite"></p><form method="dialog"><button class="action" value="no">Отмена</button><button class="action" value="yes">Продать</button></form></dialog><dialog id="about497" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><div id="facts497"></div></dialog><dialog id="options42"  class="sheet42">
-<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.25</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
+<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.26</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
 <div id="prefs44">
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Звук <input type="checkbox" id="sound44"></label>

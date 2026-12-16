@@ -1,4 +1,4 @@
-import {closet} from './closet2.js?v=4915-release1';
+import {closet} from './closet2.js?v=4926-release1';
 export function art(item){
  const {slot,n,color:c}=item,d='#311c43',w='#fff4cf',g='#ffd560',b='#65e4fd';
  const r=(x,y,l,h,f=c)=>'<rect x="'+x+'" y="'+y+'" width="'+l+'" height="'+h+'" fill="'+f+'"/>';
@@ -8,7 +8,35 @@ export function art(item){
  const ring=(x,y,a,h=a,f=c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+h+'" fill="none" stroke="'+f+'" stroke-width="2"/>';
  const gem=(x,y,f=c)=>path(x+' '+y+'l4 4 -4 5 -4 -5',f)+r(x-1,y+2,2,2,w);
  let s='',motion='';
- if(item.mythic){
+ if(item.miningTheme!==undefined){
+   const t=item.miningTheme,a=item.accent,metal='#33213f';
+   if(slot===0){
+     const high=t>=2, crest=4+Math.min(10,t);
+     s=mirror(path('0 1l1 -7 4 -3 6 -3 7 2v12H0',metal)+path('2 -1l1 -6 6 -4 8 2v8',c)+r(2,-2,14,2,a))+r(-1,1,38,3,metal)+r(2,0,32,1,w);
+     if(high)s+=mirror(path('0 -3l0 -'+crest+' 8 5 5 -8 5 10v5',c)+path('2 -4v-'+Math.max(3,crest-4)+'l5 5 5 -6 4 6v2',a))+gem(18,-crest,a);
+     else s+=r(14,-10,8,7,metal)+r(16,-9,4,5,a)+r(17,-8,2,2,w);
+     if(t>=6)s+=mirror(gem(7,-7,a)+star(3,-12,w))+gem(18,-15,c);
+   }else if(slot===1){
+     s=mirror(path('0 24l5 -2 13 7v4l-17 -8',c)+r(5,25,4,2,a))+ring(18,31,7,6,metal)+gem(18,27,a)+r(17,30,2,2,w);
+     if(t>=5)s+=mirror(gem(9,26,a));
+   }else if(slot===2){
+     s=mirror(path('0 7h17v10l-8 4 -8 -3',metal)+path('3 9h12v7l-6 3 -6 -2',c)+r(5,10,8,2,a)+r(6,12,4,1,w))+r(16,12,4,2,a);
+     if(t>=7)s+=star(9,13,w)+star(27,13,w);
+   }else if(slot===3){
+     if(t<2)s=mirror(path('-7 9h12v23h-12l-2 -4',metal)+r(-6,11,8,18,c)+r(-5,12,6,3,a)+r(-4,20,5,7,metal))+r(2,8,32,2,a);
+     else{
+       const spread=10+t;
+       s=mirror(path('5 9l-'+spread+' -'+(6+t)+' 2 12 -3 7 4 12 12 -7 5 1',metal)+path('4 11l-'+(spread-3)+' -'+(4+t)+' 2 10 -2 7 4 6 10 -6',c)+path('2 14l-'+(spread-6)+' -'+Math.max(3,t)+' 3 9 -2 7 9 -6',a));
+       for(let j=0;j<3+Math.floor(t/3);j++)s+=mirror(gem(-7-j%3,11+j*5,j%2?a:c));
+     }
+     motion='flutter';
+   }else if(slot===4){
+     s=ring(18,15,24+t*.6,23+t*.35,c);
+     if(t>=4)s+=ring(18,15,27+t*.45,19+t*.35,a);
+     for(let i=0;i<7+t;i++){const angle=i*Math.PI*2/(7+t),x=18+Math.round((25+t*.45)*Math.cos(angle)),y=14+Math.round(24*Math.sin(angle));s+=i%3?star(x,y,i%2?c:a):gem(x,y-3,w)}
+     motion=t<3?'pulse':t===4?'flare':'orbit';
+   }
+ }else if(item.mythic){
    const a=item.accent,j=n-28;
    if(slot===0){
      s=mirror(path('0 2l-4 -12 7 4 4 -7 4 10 7 -7v13',d)+path('1 0l-2 -8 6 4 3 -8 4 9 5 -5v8',c)+r(2,-1,15,2,a))+gem(18,-12,a)+r(0,1,36,3,d);
@@ -112,7 +140,7 @@ export function art(item){
  path('2 2v-13l8 7 8 -10 8 10 8 -7v13')+r(2,0,32,3,w)+gem(18,-7,'#ff4545')
  ][n];
  }
- if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===1){
+ if(item.miningTheme===undefined&&item.theme===undefined&&!item.legendary&&!item.mythic&&slot===1){
  const band=r(3,25,30,4),chain=mirror(path('2 24h5l11 7v3l-16 -7',g));
  s=[
  path('13 25h10l-3 5 3 7 -5 4 -5 -4 3 -7')+r(15,26,6,2,w),
@@ -137,7 +165,7 @@ export function art(item){
  chain+path('11 29h5l2 2 2 -2h5v5l-7 6 -7 -6')+r(13,30,3,2,w)
  ][n];
  }
- if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===2){
+ if(item.miningTheme===undefined&&item.theme===undefined&&!item.legendary&&!item.mythic&&slot===2){
  const bar=r(1,9,34,2),lens=r(3,9,13,8,d)+r(5,10,4,2,w);
  s=[
  mirror(ring(10,13,6))+r(16,12,4,2),
@@ -162,7 +190,7 @@ export function art(item){
  mirror(path('0 6l17 4 1 10 -15 -3')+r(5,11,9,4,d)+r(6,11,4,1,w))
  ][n];
  }
- if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===3){
+ if(item.miningTheme===undefined&&item.theme===undefined&&!item.legendary&&!item.mythic&&slot===3){
  const wing=mirror;
  s=[
  r(-6,9,48,20)+wing(r(-5,14,5,3,g)+r(-4,19,4,6,d)),
@@ -188,7 +216,7 @@ export function art(item){
  ][n];
  motion='flutter';
  }
- if(item.theme===undefined&&!item.legendary&&!item.mythic&&slot===4){
+ if(item.miningTheme===undefined&&item.theme===undefined&&!item.legendary&&!item.mythic&&slot===4){
  const dots=(amount,style)=>Array.from({length:amount},(_,i)=>{
   const a=i*6.283/amount+.2*n,x=Math.round(18+Math.cos(a)*25),y=Math.round(14+Math.sin(a)*21);
   return style===1?star(x,y,i%2?w:c):style===2?gem(x,y-3):r(x,y,2+i%3,2+(i%2)*3,i%3?c:w);
@@ -207,8 +235,8 @@ export function art(item){
  }
  return '<svg class="wearArt '+motion+'" viewBox="-14 -18 64 66" aria-hidden="true" style="--tint:'+c+';--speed:'+(4+n%6)+'s" shape-rendering="crispEdges"><g>'+fabric36(item,s)+'</g></svg>';
 }
-export function clothesMarkup(outfit){
- return [4,3,0].map(slot=>{
+export function clothesMarkup(outfit,all=false){
+ return (all?[4,3,1,2,0]:[4,3,0]).map(slot=>{
   const item=closet.find(i=>i.slot===slot&&i.key===outfit?.[slot]);
   return item?'<span class="layer layer'+slot+'" style="--glow:'+item.color+'">'+art(item)+'</span>':'';
  }).join('');
