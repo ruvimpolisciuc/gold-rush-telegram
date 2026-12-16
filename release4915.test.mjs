@@ -255,3 +255,58 @@ test('4.9.20: developer panel authenticates saved owner, pages accounts and audi
  assert.equal(store.act('3',{type:'sync'},now).state.unlimited,false);
  assert.equal(store.act('3',{type:'sync'},now).state.coins,100);
 });
+
+test('4.9.23: 100 ordinary and special rewards are complete, and a mixed batch is atomic and replayable',t=>{
+ const {store,db,now,seed}=setup(t),id='GR-1234567890123456';
+ seed('100',id,{inventory:{wood:125,gold:25,myth:25,obsidian:25},skinChests:135,royalChests:135});
+ let rev=0;
+ const go=(type,fields,qty,check)=>{
+   const packet=op(type,{...fields,openRevision4920:rev});
+   const before=store.act('100',{type:'sync'},now).state;
+   const res=store.act('100',packet,now);
+   assert.equal(res.state.chestBatch4923,true);
+   assert.equal(res.result.drops.length,qty);
+   assert.equal(res.result.drops.reduce((sum,d)=>sum+(d.koins||0),0),res.result.koins);
+   assert.equal(res.state.hearts-before.hearts,res.result.koins);
+   assert.equal(res.state.gems-before.gems,res.result.gems||0);
+   assert.equal(res.state.coins-before.coins,res.result.bonus||0);
+   assert.equal(res.result.drops.reduce((sum,d)=>sum+(d.gems||0),0),res.result.gems||0);
+   assert.equal(res.result.drops.reduce((sum,d)=>sum+(d.bonus||0),0),res.result.bonus||0);
+   check(res,before);
+   const replay=store.act('100',packet,now+1);
+   assert.deepEqual(replay.result,res.result);
+   assert.deepEqual(replay.state.inventory,res.state.inventory);
+   assert.equal(replay.state.royalChests,res.state.royalChests);
+   assert.equal(replay.state.skinChests,res.state.skinChests);
+   assert.equal(replay.state.hearts,res.state.hearts);
+   assert.throws(()=>store.act('100',{...packet,requestId:randomUUID()},now+2),{status:409});
+   rev++;
+ };
+ go('openCases',{counts:{wood:100}},100,(r,b)=>{assert.equal(r.state.inventory.wood,b.inventory.wood-100);assert.ok(r.result.drops.every(d=>d.kind==='wood'&&d.gems>=1&&d.gems<=3))});
+ go('openSkinChest',{count:100},100,(r,b)=>{assert.equal(r.state.skinChests,b.skinChests-100);assert.ok(r.result.drops.every(d=>d.id||d.koins>0))});
+ go('openRoyalChest',{count:100},100,(r,b)=>{assert.equal(r.state.royalChests,b.royalChests-100);assert.ok(r.result.drops.every(d=>d.id||d.koins>0))});
+ const counts={treasure:30,royal:30,gold:20,myth:10,obsidian:10};
+ const before=store.act('100',{type:'sync'},now).state;
+ assert.throws(()=>store.act('100',op('openBatch4923',{counts:{...counts,wood:1},openRevision4920:rev}),now));
+ assert.throws(()=>store.act('100',op('openBatch4923',{counts:{treasure:1,royal:36},openRevision4920:rev}),now));
+ assert.throws(()=>store.act('100',op('openBatch4923',{counts:{treasure:1}}),now),{status:409});
+ assert.deepEqual(store.act('100',{type:'sync'},now).state.inventory,before.inventory);
+ assert.equal(store.act('100',{type:'sync'},now).state.skinChests,before.skinChests);
+ go('openBatch4923',{counts},100,(r,b)=>{
+   for(const [k,n] of Object.entries(counts)){
+     assert.equal(r.result.drops.filter(d=>d.kind===k).length,n);
+     const stock=s=>k==='treasure'?s.skinChests:k==='royal'?s.royalChests:s.inventory[k];
+     assert.equal(stock(b)-stock(r.state),n);
+   }
+   const saved=db.prepare('SELECT count(*) n FROM pieces WHERE owner=?').get(id).n;
+   assert.ok(saved>=r.result.drops.filter(d=>d.id).length);
+ });
+});
+
+test('4.9.23: mythic ruby bonus is attributed to actual chest receipts and keeps exact carry',t=>{
+ const {store,now,seed}=setup(t);
+ seed('x','GR-1234567890123457',{activeSkin:'eye',ownedSkins:{luck:true,eye:true},rubyCarry498:19,inventory:{wood:100,gold:0,myth:0,obsidian:0}});
+ const r=store.act('x',op('openCases',{counts:{wood:100},openRevision4920:0}),now);
+ assert.equal(r.result.drops.reduce((a,d)=>a+d.gems,0),r.result.gems);
+ assert.equal(r.state.gems,r.result.gems);assert.ok(r.state.rubyCarry498>=0&&r.state.rubyCarry498<20);
+});

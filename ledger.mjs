@@ -50,7 +50,7 @@ const requestIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const developerId = 'GR-7A65C97213AD45D4';
 const testId='TEST-ROOM-36';
 const unlimited = row => row.public_id === testId;
-const snapshot = (row,state) => ({...state,release4915:true,levels:{...state.levels,
+const snapshot = (row,state) => ({...state,release4915:true,chestBatch4923:true,levels:{...state.levels,
   epic:Math.min(500,state.levels.epic),auto:Math.min(500,state.levels.auto),rhythm:Math.min(1000,state.levels.rhythm)},canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
 function applyAction(player, input, now) {
   const free=unlimited(player);
@@ -206,30 +206,33 @@ function applyAction(player, input, now) {
     case 'openCases': {
       requireThat(counts && typeof counts === 'object' && !Array.isArray(counts), 'Выбери сундуки.');
       let total = 0, gems = 0, bonus = 0, koins=0;
+      const drops=[];
       for (const [kind, quantity] of Object.entries(counts)) {
         requireThat(Object.hasOwn(cases, kind) && Number.isSafeInteger(quantity) && quantity >= 0 &&
           quantity <= state.inventory[kind], 'У тебя нет такого количества сундуков.');
         total += quantity;
       }
       requireThat(total > 0 && total <= 100, 'За один раз можно открыть от 1 до 100 сундуков.');
+      const myth=perks498(state.activeSkin).myth;
+      let carry=state.rubyCarry498||0;
       for (const [kind, quantity] of Object.entries(counts)) {
         const { bonusBase, min, max } = cases[kind];
         for (let i = 0; i < quantity; i++) {
-          gems += randomInt(min, max + 1);
-          koins+=chestCoins497(cases[kind],randomInt(100));
-          if (randomInt(100) < 8) bonus += Math.floor(bonusBase * (.3 + randomInt(10000) / 10000));
+          let rubies=randomInt(min, max + 1);
+          const coins=chestCoins497(cases[kind],randomInt(100));
+          const clicks=randomInt(100)<8?Math.floor(bonusBase*(.3+randomInt(10000)/10000)):0;
+          if(myth){const extra=carry+rubies;rubies+=Math.floor(extra/20);carry=extra%20}
+          gems+=rubies;koins+=coins;bonus+=clicks;
+          drops.push({kind,gems:rubies,bonus:clicks,koins:coins});
         }
         state.inventory[kind] -= quantity;
       }
-      if(perks498(state.activeSkin).myth){
-        const extra=(state.rubyCarry498||0)+gems;
-        gems+=Math.floor(extra/20);state.rubyCarry498=extra%20;
-      }
+      if(myth)state.rubyCarry498=carry;
       state.gems = (Math.round(state.gems*10)+gems*10)/10;
       addCoins(state, bonus*100);
       state.hearts+=koins;
       earned4915(state,'gold',bonus*100);earned4915(state,'rubies',gems*10);earned4915(state,'koins',koins);
-      return { total, gems, bonus, koins };
+      return { total, gems, bonus, koins, drops };
     }
     case 'buyRoyalChest':
     case 'buySkinChest': {
@@ -544,7 +547,7 @@ export function createLedger(db, transaction, sandbox=false) {
   function act(telegramId, input, now = Date.now()) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Некорректный запрос.');
     const admin=!sandbox&&['test36','developer4920'].includes(input.type);
-    if(input.client===4920&&['openCases','openSkinChest','openRoyalChest'].includes(input.type))requireThat(Number.isSafeInteger(input.openRevision4920),'Обнови список сундуков.',409);
+    if(input.type==='openBatch4923'||input.client===4920&&['openCases','openSkinChest','openRoyalChest'].includes(input.type))requireThat(Number.isSafeInteger(input.openRevision4920),'Обнови список сундуков.',409);
     if(admin){
       requireThat(byTelegram.get(telegramId)?.public_id===developerId,'Нет доступа.',403);
       input=input.action;
@@ -789,7 +792,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const payload = JSON.stringify(input);
       const prior = mutation && previous.get(telegramId, input.requestId);
       let result;
-      const opening4920=['openCases','openSkinChest','openRoyalChest'].includes(input.type);
+      const opening4920=['openCases','openSkinChest','openRoyalChest','openBatch4923'].includes(input.type);
       if(opening4920&&!prior&&input.openRevision4920!==undefined)
         requireThat(Number.isSafeInteger(input.openRevision4920)&&input.openRevision4920===(player.state.chestOpenRev4920||0),'Сундуки уже изменились. Обнови список и повтори выбор.',409);
       if (prior) {
@@ -816,18 +819,33 @@ export function createLedger(db, transaction, sandbox=false) {
           player.state.hearts+=gift.amount;earned4915(player.state,'koins',gift.amount);
           result={emeralds:gift.amount};
         }
-      } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'){
-        const royal=input.type==='openRoyalChest', n=input.count===undefined?1:input.count;
-        requireThat(isCount(n)&&n<=100,'Выбери от 1 до 100 сундуков.');
-        requireThat(player.state[royal?'royalChests':'skinChests']>=n,'Недостаточно сундуков.');
-        const drops=Array.from({length:n},()=>{
-          if(randomInt(100)>=skinRebate497.coinChance)return market.draw(player,now,royal);
-          player.state[royal?'royalChests':'skinChests']--;
-          return {koins:randomInt(1,chestPrice+1)};
-        });
-        result=n===1?drops[0]:{...drops[0],drops};
-        result.koins=drops.reduce((sum,d)=>sum+(d.koins||0),0);
-        player.state.hearts+=result.koins;earned4915(player.state,'koins',result.koins);
+      } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'||input.type==='openBatch4923'){
+        const batch=input.type==='openBatch4923';
+        const counts=batch?input.counts:{[input.type==='openRoyalChest'?'royal':'treasure']:input.count===undefined?1:input.count};
+        requireThat(counts&&typeof counts==='object'&&!Array.isArray(counts),'Выбери сундуки.');
+        let total=0;
+        for(const [kind,n] of Object.entries(counts)){
+          const stock=kind==='royal'?player.state.royalChests:kind==='treasure'?player.state.skinChests:player.state.inventory[kind];
+          requireThat((kind==='royal'||kind==='treasure'||Object.hasOwn(cases,kind))&&Number.isSafeInteger(n)&&n>=0&&n<=(stock||0),'Недостаточно сундуков.');
+          total+=n;
+        }
+        requireThat(isCount(total)&&total<=100,'Выбери от 1 до 100 сундуков.');
+        const drops=[];
+        let specialKoins=0;
+        for(const kind of ['treasure','royal']){
+          const n=counts[kind]||0,royal=kind==='royal';
+          for(let i=0;i<n;i++){
+            let drop;
+            if(randomInt(100)>=skinRebate497.coinChance)drop=market.draw(player,now,royal);
+            else{player.state[royal?'royalChests':'skinChests']--;drop={koins:randomInt(1,chestPrice+1)}}
+            specialKoins+=drop.koins||0;drops.push(batch?{...drop,kind}:drop);
+          }
+        }
+        const rubyCounts=Object.fromEntries(Object.entries(counts).filter(([kind,n])=>Object.hasOwn(cases,kind)&&n>0));
+        const ruby=Object.keys(rubyCounts).length?applyAction(player,{type:'openCases',counts:rubyCounts},now):{gems:0,bonus:0,koins:0,drops:[]};
+        player.state.hearts+=specialKoins;earned4915(player.state,'koins',specialKoins);
+        if(batch)result={total,gems:ruby.gems,bonus:ruby.bonus,koins:ruby.koins+specialKoins,drops:[...drops,...ruby.drops]};
+        else result=drops.length===1?{...drops[0],koins:specialKoins}:{...drops[0],drops,koins:specialKoins};
       } else if(['sellDuplicates4915','exchange35','exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
         if(result.gems)earned4915(player.state,'rubies',result.gems*10);

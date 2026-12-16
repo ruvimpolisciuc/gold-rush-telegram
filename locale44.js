@@ -1010,6 +1010,7 @@ Object.assign(phrases,{
  'Базовые скины за 1 коин меняют вид монеты. Для бонуса надень скин с редкостью. Кнопка i покажет прибавку за нажатия и автодобычу.':'Basic skins for 1 koin change the coin appearance. Equip a rarity skin for bonuses. Tap i to see tap and auto mining bonuses.',
  'Нажми на любую валюту в балансе. Выбери рубины или клики, количество коинов и подтверди обмен. За 1 коин ты получишь 3 рубина или 500 кликов. Обратного обмена нет.':'Tap any currency in your balance. Choose rubies or clicks, enter the number of koins and confirm. Each koin gives 3 rubies or 500 clicks. Exchanges are one-way.'
 });
+Object.assign(phrases,{'Открыть 100 из':'Open 100 of','Открыть все':'Open all','Макс.':'Max','Последнее открытие':'Last opening','Все награды':'All rewards'});
 const keys=Object.keys(phrases).sort((a,b)=>b.length-a.length);
 const matcher=new RegExp('(?<![а-яёА-ЯЁ])(?:'+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![а-яёА-ЯЁ])','gu');
 export function english44(s){

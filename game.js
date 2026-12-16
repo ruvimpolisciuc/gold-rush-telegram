@@ -1,14 +1,14 @@
 'use strict';
-import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4922-release1';
-import {room40,floor40,unproject40} from './loft40.js?v=4922-release1';
+import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4923-release1';
+import {room40,floor40,unproject40} from './loft40.js?v=4923-release1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4922-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4922-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4922-release1';
-import {createGameApi} from './online.js?v=4922-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4923-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4923-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4923-release1';
+import {createGameApi} from './online.js?v=4923-release1';
 let state = defaults();
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
 const staffMode4920=()=>developerMode4920&&!!state.canTest;
@@ -428,7 +428,7 @@ function render() {
   $('chestStock').hidden = !stock;
   $('openChest').disabled = !stock || chestOpeningBlocked4920();
   $('stockLabel').textContent = 'В наличии · '+stock;
-  $('openAll').hidden = !total || total>100; $('openAll').disabled=chestOpeningBlocked4920();
+  const rubyTotal=total;
   const count=state.royalChests||0;
   $('royalStock').hidden=!count;
   $('royalCount').textContent='В наличии · '+count;
@@ -438,11 +438,15 @@ function render() {
   for(const [suffix,n] of [['Chest',stock],['Royal',count]]){
     const buy=$('buy-count-'+suffix),open=$('open-count-'+suffix);
     limit42(buy,heartPreview.hearts,chestPrice);
-    open.max=Math.max(1,Math.min(n,8));
+    open.max=Math.max(1,Math.min(n,100));
     if(quantity(open)>Number(open.max))open.value=1;
     $('buy'+suffix).innerHTML='Купить · '+format(Math.max(1,quantity(buy))*chestPrice)+' <img class="heart-icon" src="assets/koin495.svg" alt="коинов">';
     $('open'+suffix).textContent='Открыть ×'+quantity(open);
   }
+  const available=state.chestBatch4923?total:rubyTotal;
+  $('openAll').hidden=!available;$('openAll').disabled=chestOpeningBlocked4920();
+  $('openAll').textContent=available>100?'Открыть 100 из '+format(available):'Открыть все ×'+format(available);
+  $('lastChest4923').hidden=!lastChest4923;$('lastChest4923').disabled=chestBusy.has('open')||$('modal').open;
   document.querySelectorAll?.('.quantity input').forEach(updateRange);
   $('emptyCases').hidden = total > 0||!!pendingChest4920;
   $('retryChest4920').hidden=!pendingChest4920;$('retryChest4920').disabled=chestBusy.has('open')||$('modal').open||performance.now()<chestUnlock4920;
@@ -779,8 +783,8 @@ function buyCases(key) {
   return Promise.resolve(runAction('buyCases', { key, count: Math.min(100,Math.max(1,quantity($('buy-count-' + key)))) })).finally(()=>{chestBusy.delete('buyCases');render()}); }
 function openCases(counts) { return openChest4920({type:'openCases',counts}); }
 const chestBusy = new Set();
-let pendingChest4920=null,chestUnlock4920=0,chestUnlockTimer4920;
-const chestOpenTypes4920=new Set(['openCases','openSkinChest','openRoyalChest']);
+let pendingChest4920=null,chestUnlock4920=0,chestUnlockTimer4920,lastChest4923=null;
+const chestOpenTypes4920=new Set(['openCases','openSkinChest','openRoyalChest','openBatch4923']);
 const chestPendingKey4920=()=> 'goldrush_open4920_'+currentPlayerId+'_'+(state.resetEpoch4918||0);
 function saveChest4920(packet){
  pendingChest4920=packet;
@@ -788,6 +792,22 @@ function saveChest4920(packet){
 }
 function restoreChest4920(){
  try{const saved=JSON.parse(localStorage.getItem(chestPendingKey4920()));if(saved&&Date.now()-saved.at<47*3600000&&chestOpenTypes4920.has(saved.packet?.type)&&saved.packet.requestId)pendingChest4920=saved.packet;else localStorage.removeItem(chestPendingKey4920())}catch{}
+}
+const lastChestKey4923=()=>chestPendingKey4920()+'_last';
+function rememberChest4923(type,result){
+ // Only a real server receipt is saved, scoped to the current account and reset epoch.
+ lastChest4923={type,result};
+ try{localStorage.setItem(lastChestKey4923(),JSON.stringify(lastChest4923))}catch{}
+}
+function restoreLastChest4923(){
+ lastChest4923=null;
+ try{const item=JSON.parse(localStorage.getItem(lastChestKey4923()));if(item&&chestOpenTypes4920.has(item.type)&&item.result&&(!item.result.drops||Array.isArray(item.result.drops)&&item.result.drops.length<=100))lastChest4923=item}catch{}
+}
+function allChestCounts4923(s,includeSpecial=true){
+ const stocks={...(includeSpecial?{treasure:s.skinChests||0,royal:s.royalChests||0}:{}),...s.inventory};
+ const counts={};let remaining=100;
+ for(const [kind,n] of Object.entries(stocks)){const take=Math.min(remaining,Math.max(0,Math.floor(n)||0));if(take){counts[kind]=take;remaining-=take}if(!remaining)break}
+ return counts;
 }
 function chestOpeningBlocked4920(){return chestBusy.has('open')||!!pendingChest4920||$('modal').open||performance.now()<chestUnlock4920}
 function resetOpenCounts4920(){for(const key of [...caseKeys,'Chest','Royal'])$('open-count-'+key).value=1}
@@ -799,7 +819,7 @@ async function openChest4920(details,retry=false){
  if(!signedIn||chestBusy.has('open')||$('modal').open||performance.now()<chestUnlock4920||(!retry&&pendingChest4920))return;
  if(retry&&!pendingChest4920)return;
  const revisionAtTap=state.chestOpenRev4920||0,epochAtTap=state.resetEpoch4918||0;
- const total=retry?0:details.type==='openCases'?Object.values(details.counts).reduce((n,v)=>n+v,0):details.count;
+ const total=retry?0:details.counts?Object.values(details.counts).reduce((n,v)=>n+v,0):details.count;
  if(!retry&&(!Number.isSafeInteger(total)||total<1||total>100))return;
  if(!retry&&total>1&&!confirm('Открыть '+total+' сундуков за одну операцию?'))return;
  chestBusy.add('open');resetOpenCounts4920();render();
@@ -810,7 +830,9 @@ async function openChest4920(details,retry=false){
      if(!pendingChest4920)saveChest4920(packet);
      const result=await send(packet);
      saveChest4920(null);
-     if(packet.type==='openCases'){outcome('openCases',result);showReward(result)}
+     if(result.drops?.length>0||result.kind||result.id||result.koins||packet.count>1||result.total>1)rememberChest4923(packet.type,result);
+     if(packet.type==='openBatch4923')showBatchReward4923(result);
+     else if(packet.type==='openCases'){outcome('openCases',result);showReward(result)}
      else showSkinReward4920(result);
    });
  }catch(error){
@@ -820,18 +842,38 @@ async function openChest4920(details,retry=false){
  }finally{chestBusy.delete('open');delayChest4920();render()}
 }
 function lootMarkup33(drops){
-  return drops.map(({id,koins})=>!id?'<figure style="--rim:#ffd581"><img src="assets/koin495.svg" alt=""><figcaption>+'+koins+'</figcaption></figure>':'<figure style="--rim:'+skins[id].tier.color+'">'+skinImg(id)+'<figcaption>'+skins[id].name+'</figcaption></figure>').join('');
+ return drops.map((drop,i)=>{
+   const {id,koins=0,gems=0,bonus=0,kind}=drop,skin=Object.hasOwn(skins,id)?skins[id]:null,chest=Object.hasOwn(cases,kind)?cases[kind]:null;
+   const amount=(n,src,alt)=>'<span><img loading="lazy" decoding="async" src="assets/'+src+'" alt="'+alt+'">+'+Number(n)+'</span>';
+   const num='<b class="dropNo4923">#'+(i+1)+'</b>';
+   if(skin)return '<figure style="--rim:'+skin.tier.color+'">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+skin.image+'.png" alt=""><figcaption><strong>'+skin.name+'</strong><small>'+skin.tier.label+'</small></figcaption></figure>';
+   if(chest)return '<figure style="--rim:#ff9da8">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+chest.image+'" alt=""><figcaption><strong>'+chest.name+'</strong><div class="dropAmounts4923">'+amount(gems,'ruby.webp','Рубины')+(bonus?amount(bonus,'currency.webp','Клики'):'')+(koins?amount(koins,'koin495.svg','Коины'):'')+'</div></figcaption></figure>';
+   return '<figure style="--rim:#ffd581">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/koin495.svg" alt=""><figcaption><strong>+'+Number(koins)+'</strong><small>Коины</small></figcaption></figure>';
+ }).join('');
+}
+function showBatchReward4923(result){
+ const drops=result.drops||[],modal=$('modal');
+ if(modal.open)return;
+ $('loot33').hidden=false;$('rewardIcon').hidden=true;$('royalOpen').hidden=true;$('wear29').hidden=true;
+ modal.classList.remove('reveal26','hidden');modal.dataset.batch4923='yes';
+ $('rewardTitle').textContent='Открыто · '+format(drops.length);
+ const skinsWon=drops.filter(d=>d.id).length;
+ $('rewardText').innerHTML=[skinsWon?'Скины · '+format(skinsWon):'',result.gems?'+'+format(result.gems)+' '+rubyIcon:'',result.bonus?'+'+format(result.bonus)+' '+gold498():'',result.koins?'+'+format(result.koins)+' '+koinIcon:''].filter(Boolean).join(' · ');
+ $('loot33').innerHTML=lootMarkup33(drops);
+ modal.showModal();$('loot33').scrollTop=0;$('closeModal').focus({preventScroll:true});
 }
 function range32(mode,id,name){
   const label=mode==='buy'?'Купить':'Открыть',max=100;
   const title=label+' · '+name;
-  return '<div class="quantity"><div class="step32"><button type="button" aria-label="Уменьшить · '+title+'" data-delta="-1">−</button><output>1</output><button type="button" aria-label="Увеличить · '+title+'" data-delta="1">+</button></div><input type="range" aria-label="'+title+'" id="'+mode+'-count-'+id+'" min="1" max="'+max+'" step="1" value="1"></div>';
+  return '<div class="quantity"><div class="step32"><button type="button" aria-label="Уменьшить · '+title+'" data-delta="-1">−</button><output>1</output><button type="button" aria-label="Увеличить · '+title+'" data-delta="1">+</button>'+(mode==='open'?'<button type="button" class="max4923" data-max4923>Макс.</button>':'')+'</div><input type="range" aria-label="'+title+'" id="'+mode+'-count-'+id+'" min="1" max="'+max+'" step="1" value="1"></div>';
 }
 function updateRange(el){
   const step=el.previousElementSibling;
   step.querySelector('output').textContent=el.value;
   step.firstElementChild.disabled=+el.value<=1;
-  step.lastElementChild.disabled=el.disabled||+el.value>=Math.min(+el.max,+(el.dataset.limit??Infinity));
+  const capped=el.disabled||+el.value>=Math.min(+el.max,+(el.dataset.limit??Infinity));
+  step.querySelector('[data-delta="1"]').disabled=capped;
+  const max=step.querySelector('[data-max4923]');if(max)max.disabled=capped;
   el.style.setProperty('--fill',((el.value-el.min)/Math.max(1,el.max-el.min)*100)+'%');
 }
 async function chestAction(type) {
@@ -846,6 +888,8 @@ async function chestAction(type) {
   catch(error){report(error)}finally{chestBusy.delete(type);render()}
 }
 function showSkinReward4920(result){
+      if(result.drops){showBatchReward4923(result);outcome('openSkinChest',result);return}
+      delete $('modal').dataset.batch4923;
       $('loot33').hidden=!result.drops;
       $('rewardIcon').hidden=!!result.drops;
       const skin = skins[result.id];
@@ -879,7 +923,9 @@ function showSkinReward4920(result){
       outcome('openSkinChest',result);
  
 }
-function showReward({ total, gems, bonus, koins }) {
+function showReward(result) {
+  if(result.drops){showBatchReward4923(result);return}
+  const {total,gems,bonus,koins}=result;delete $('modal').dataset.batch4923;
   $('loot33').hidden=true;$('rewardIcon').hidden=false;
   $('wear29').hidden=true;
   $('royalOpen').hidden=true;
@@ -1192,7 +1238,8 @@ function setup() {
   $('skinInfo497').onclick=()=>about497(focusSkin);
   for(const id of ['refund497','royalRefund497'])$(id).innerHTML=bonus497(skinRebate497);
   odds28(null);
-  $('openAll').addEventListener('click', () => openCases({ ...state.inventory }));
+  $('openAll').addEventListener('click',()=>{const counts=allChestCounts4923(state,!!state.chestBatch4923);return state.chestBatch4923?openChest4920({type:'openBatch4923',counts}):openCases(counts)});
+  $('lastChest4923').onclick=()=>{if(!lastChest4923||$('modal').open)return;const {type,result}=lastChest4923;if(result.drops)showBatchReward4923(result);else if(type==='openCases')showReward(result);else showSkinReward4920(result)};
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.tab,.page').forEach(element => {
       element.classList.remove('active');
@@ -1253,10 +1300,9 @@ function setup() {
   $('closeModal').addEventListener('click', () => $('modal').close());
   for(const step of document.querySelectorAll('.step32')){
     step.onclick=e=>{
-      const d=Number(e.target.dataset.delta);
-      if(!d)return;
       const range=step.nextElementSibling;
-      range.value=Number(range.value)+d;
+      if(e.target.hasAttribute('data-max4923'))range.value=Math.min(+range.max,+(range.dataset.limit??Infinity));
+      else {const d=Number(e.target.dataset.delta);if(!d)return;range.value=Number(range.value)+d;}
       render();
     };
   }
@@ -1411,7 +1457,7 @@ function applySnapshot(data) {
     pendingTaps.length=0;doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=0;outstanding=null;combo=0;lastTap=-Infinity;clearTimeout(tapTimer);tapTimer=undefined;
     confirm31='';draft493=null;undo4918=null;dirty43=false;target44=null;
     try{localStorage.removeItem(queueKey())}catch{}
-    saveChest4920(null);
+    saveChest4920(null);lastChest4923=null;
   }
   state = data.state;
   receive26();
@@ -1882,7 +1928,7 @@ async function signIn() {
     $('developer4920').setAttribute('aria-pressed','false');
     $('personal36').onclick=()=>setDeveloper4920(false);
     $('developer4920').onclick=()=>setDeveloper4920(true);
-    restoreChest4920();
+    restoreChest4920();restoreLastChest4923();
     restoreLog();
     if (!installed) {
       refreshHearts();
