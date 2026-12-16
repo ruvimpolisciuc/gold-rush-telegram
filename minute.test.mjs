@@ -1,3 +1,4 @@
+import * as aura4921 from './aura4921.js';
 import * as home41 from './home41.js';
 import * as loft40 from './loft40.js';
 import * as studio38 from "./studio38.js";
@@ -20,7 +21,7 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
    if(!elements.has(name))elements.set(name,{dataset:{},addEventListener(){},appendChild(el){if(el.className?.includes('with-heart'))shown++},remove(){},classList:{add(){},remove(){},contains(){return false}},style:{},getBoundingClientRect:()=>({width:200,height:200}),value:'1'});
    return elements.get(name);
   };
-  const context=vm.createContext({...rules,art,clothesMarkup,crypto,console,performance:{now:()=>now},
+  const context=vm.createContext({...rules,...aura4921,art,clothesMarkup,crypto,console,performance:{now:()=>now},
    localStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)},
    window:{matchMedia:()=>({matches:true}),addEventListener(){}},document:{getElementById:get,createElement:get,addEventListener(){},hidden:false},
    setInterval(){},requestAnimationFrame(){},setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id},clearTimeout:i=>timers.delete(i),
