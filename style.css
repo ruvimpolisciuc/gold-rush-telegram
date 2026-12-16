@@ -1142,3 +1142,42 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #reports4915 article{border-bottom:1px solid #77558b;padding:8px 0;overflow-wrap:anywhere}
 #dressGrid .myth4915{border-color:#ff818e;background:radial-gradient(ellipse,#5d293c,#26152f);box-shadow:inset 0 0 8px #f6879444}
 @media(prefers-reduced-motion:reduce){.visitRobot4915{animation:none}}
+
+/* 4.9.16 – one artwork scale and consistent game controls */
+.dock .tab img,.dock #transferTab img{width:clamp(30px,9vw,44px);height:clamp(30px,9vw,44px);object-fit:contain;image-rendering:pixelated;flex:none}
+.dock .tab{min-width:0;gap:2px;padding-inline:2px;font-size:clamp(9px,2.7vw,13px);line-height:1.12}
+#rankSort4915{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0}
+#rankSort4915 button{display:grid;justify-items:center;gap:4px;border:1px solid #65476d;border-radius:11px;padding:7px 2px;background:#302038;color:#e9d7f0;font-size:clamp(11px,3.1vw,14px);font-weight:700}
+#rankSort4915 button img{width:29px;height:29px;object-fit:contain;image-rendering:pixelated}
+#rankSort4915 button[aria-pressed="true"]{border-color:#f7c873;color:#ffda91;background:#46304c;box-shadow:inset 0 -2px #e6ac5e}
+#rankRows4915 .rankRow4915{background:linear-gradient(125deg,#382239,#271b35);border:1px solid #67466d;color:#f3dfec;grid-template-columns:25px 36px minmax(0,1fr) auto}
+#rankRows4915 .rankRow4915 b{color:#e7ba77;text-align:center;font-size:16px}
+#rankRows4915 .rankRow4915 strong{font-variant-numeric:tabular-nums}
+#rankMore4916{width:100%;margin-top:10px;padding:12px;border:1px solid #c29458;border-radius:12px;background:#42294a;color:#ffd591;font-weight:700}
+#rankStatus4915{font-size:12px;color:#cbb6d2;margin:8px 0}
+#skinActions{flex-wrap:wrap}
+#skinActions .action,#choice38 button{min-height:40px;border:1px solid #a97b4f;border-radius:11px;background:linear-gradient(#523753,#36243e);color:#ffda9a;font-weight:700;box-shadow:inset 0 1px #ffffff16;font-size:14px;padding:9px 11px}
+#skinActions .action[data-use],#choice38 [data-buy]{background:linear-gradient(#63474d,#49313e);border-color:#e4ba77;color:#ffe1a4}
+#skinActions .action:active,#choice38 button:active{transform:translateY(1px);filter:brightness(1.15)}
+#choice38:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;padding:9px;border:1px solid #795980;border-radius:12px;background:#2a1d35}
+#choice38 b,#choice38 small{grid-column:1/-1;text-align:center;overflow-wrap:anywhere;width:100%}
+#choice38 [data-buy]{margin:0;white-space:normal}
+#choice38 [data-back]{color:#e4cfe7;border-color:#765783;background:#34243c}
+#groups44 button img{image-rendering:pixelated;object-fit:contain}
+
+/* 4.9.17: previous game artwork, with the upgrades artwork given equal visual size. */
+.dock .tab img,.dock .tab svg,.dock #transferTab img{width:clamp(30px,9.3vw,44px);height:clamp(30px,9.3vw,44px);object-fit:contain;image-rendering:auto}
+.dock .tab[data-tab="shop"] img{transform:scale(1.13)}
+#rankSort4915 button img{image-rendering:auto}
+#rankRows4915 .rankRow4915{grid-template-columns:24px 36px minmax(0,1fr) auto;color:#f3dfec}
+#rankRows4915 .rankIdentity4917{display:flex;flex-direction:column;gap:3px;min-width:0;color:#f6e7f3;font-weight:700;text-align:left;line-height:1.15}
+#rankRows4915 .rankIdentity4917 small{font-size:clamp(9px,2.6vw,12px);color:#b8a5c4;font-weight:400;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:.05px}
+#rankRows4915 .rankRow4915 strong{font-size:clamp(12px,3.6vw,16px)}
+#choice38:not([hidden]) [data-store]{grid-column:1/-1;border-color:#9b7275;color:#ffd9cf;background:#482a3c}
+#choice38:not([hidden]){position:sticky;bottom:8px;z-index:7}
+#stock4917{min-height:36px;min-width:86px;color:#f9d59a;border:1px solid #785779;border-radius:10px;background:#38243f;padding:7px 14px;margin:4px 0;font-weight:700}
+#stock4917[aria-pressed="true"]{background:#52354f;border-color:#e6bf7e}
+#choice38:not([hidden]){margin-bottom:8px}
+#pieces33 .chandelier4915 canvas,.chandelier4915 canvas{width:100%;height:100%;object-fit:contain}
+#pieces33.editing33 .chandelier4915{pointer-events:auto;cursor:pointer}
+#pieces33 .rug3d4917 canvas,.visitRug4915 canvas{width:100%;height:100%;object-fit:contain}

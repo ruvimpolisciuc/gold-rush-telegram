@@ -1,4 +1,5 @@
 export function createGameApi(initData, testMode=false) {
+  // The economy-29 wire format is unchanged; keep compatible with the previous Worker during rollout.
   return async function request(payload) {
     for (let attempt = 0; ; attempt++) {
       try {

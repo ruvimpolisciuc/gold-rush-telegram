@@ -136,6 +136,7 @@ function applyAction(player, input, now) {
         if(!free) state.gems=Math.round((state.gems-renamePrice.gems)*10)/10;
       }
       state.nickname=name;
+      if(!paid&&typeof input.publicName==='boolean')state.public4915=input.publicName;
       return {paid};
     }
     case 'public4915':
@@ -290,6 +291,17 @@ function applyAction(player, input, now) {
       state.turns39[key]=((state.turns39[key]||0)+1)%4;
       return {};
     }
+    case 'placeExisting4917': {
+      requireThat(typeof key==='string'&&roomBounds(key)&&Number.isInteger(input.turns)&&input.turns>=0&&input.turns<4,'Проверь место предмета.');
+      const enabled=key==='view39'?true:key==='coinRug'?state.coinRug:key.startsWith('art:')?state.frame?.includes(key.slice(4)):state.decorOn?.[key];
+      requireThat(enabled,'Выбери установленную мебель.');
+      if(input.place!==undefined){
+        const {x,y,shelf,host}=input.place||{};
+        applyAction(player,{type:'moveFurniture',key,x,y,shelf,host,anchors:input.anchors},now);
+      }
+      for(let i=0;i<input.turns;i++)applyAction(player,{type:'turn39',key},now);
+      return {};
+    }
     case 'moveFurniture': {
       const {x,y}=input;
       requireThat(typeof key==='string','Выбери предмет.');
@@ -307,11 +319,11 @@ function applyAction(player, input, now) {
       requireThat(box&&!box.fixed&&enabled&&(!box.door||y===153)&&Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=256&&y>=(wall?0:box.top)&&y<=(wall?box.bottom:box.bottom+80),'Проверь место предмета.');
       state.placement??={};
       requireThat(!key.startsWith('art:')||(frameX(x)===x&&y===66),'Картины размещаются на стене на одной высоте.');
-      if(key.startsWith('art:'))requireThat((state.frame||[]).filter(k=>'art:'+k!==key).every((id,i)=>Math.abs((state.placement['art:'+id]?.x??[25,231,68,188][i])-x)>=25),'Здесь уже есть картина.');
+      if(key.startsWith('art:'))requireThat((state.frame||[]).every((id,i)=>'art:'+id===key||Math.abs((state.placement['art:'+id]?.x??[25,231,68,188][i])-x)>=25),'Здесь уже есть картина.');
       if(key==='view39'||key.startsWith('art:')){
         const center=key==='view39'?x:state.placement.view39?.x??128;
         const gap=55;
-        const frames=key==='view39'?(state.frame||[]).map((id,i)=>state.placement['art:'+id]?.x??(i?224:32)):[x];
+        const frames=key==='view39'?(state.frame||[]).map((id,i)=>state.placement['art:'+id]?.x??[25,231,68,188][i]??32):[x];
         requireThat(frames.every(v=>Math.abs(v-center)>=gap),'Здесь картина. Сдвинь её или окно.');
       }
       if(state.auto41!==false){state.manual41??={};state.manual41[key]=true}
@@ -357,7 +369,7 @@ function applyAction(player, input, now) {
         }
       }
       // Validate the proposed layout inside the same transaction as payment.
-      if(input.mode==='buyPlaced'){
+      if(input.mode==='buyPlaced'||(input.mode==='equip'&&(input.place!==undefined||input.turns!==undefined))){
         requireThat(roomBounds(key)&&Number.isInteger(input.turns)&&input.turns>=0&&input.turns<4,'Проверь место предмета.');
         if(input.place!==undefined){
           const {x,y,host,shelf}=input.place||{};
@@ -454,6 +466,12 @@ export function createLedger(db, transaction, sandbox=false) {
   if(!db.prepare('PRAGMA table_info(promo46)').all().some(column=>column.name==='amount')){
     db.exec('ALTER TABLE promo46 ADD COLUMN amount INTEGER NOT NULL DEFAULT 500');
   }
+  // Small shared read cache: a sort/page is queried at most once per 30 seconds.
+  // Never cache authentication or viewer-specific name data.
+  const ranks4917=new Map(),rankTTL4917=30000;
+  let rankTotal4917=null;
+  const invalidateRank4917=()=>{ranks4917.clear();rankTotal4917=null};
+  let online4917={until:0,value:0};
   const byTelegram = db.prepare('SELECT * FROM players WHERE telegram_id=?');
   const byPublic = db.prepare('SELECT * FROM players WHERE public_id=?');
   const insert = db.prepare('INSERT INTO players VALUES(?,?,?,?)');
@@ -523,6 +541,7 @@ export function createLedger(db, transaction, sandbox=false) {
       requireThat(!banned,'Аккаунт заблокирован: '+(banned?.reason||''),403);
     }
     if(input.type==='moderation4915')return transaction(()=>{
+      invalidateRank4917();
       requireThat(admin&&!sandbox&&existing?.public_id===developerId,'Нет доступа.',403);
       const mode=input.mode, reason=typeof input.reason==='string'?input.reason.trim():'';
       if(mode==='reports')return {state:{economy:29,testMode:true},result:db.prepare('SELECT id,reporter,target,kind,reason,at,resolved FROM reports4915 ORDER BY id DESC LIMIT 100').all()};
@@ -573,7 +592,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const state={economy:29,testMode:false};
       const publicProfile=(row,detail=false)=>{
         const s=JSON.parse(row.state),e=s.earned4915||{};
-        const profile={id:row.public_id,name:s.public4915?s.nickname||'Игрок':'Игрок '+row.public_id.slice(-4),clicks:s.clicks||0,
+        const profile={id:row.public_id,name:s.public4915?(s.nickname||''):'',clicks:s.clicks||0,
           gold:(e.gold||0)/100,rubies:(e.rubies||0)/10,koins:e.koins||0,level:levelInfo(s).level,skin:Object.hasOwn(skins,s.activeSkin)?s.activeSkin:'luck'};
         if(detail){
           profile.skins=Object.keys(s.ownedSkins||{}).filter(k=>s.ownedSkins[k]&&Object.hasOwn(skins,k));
@@ -585,13 +604,29 @@ export function createLedger(db, transaction, sandbox=false) {
         requireThat(typeof input.id==='string'&&publicIdPattern.test(input.id),'Игрок не найден.',404);
         const row=byPublic.get(input.id);
         requireThat(row&&!db.prepare('SELECT 1 FROM bans4915 WHERE player=?').get(input.id),'Игрок не найден.',404);
-        return {state,result:publicProfile(row,true)};
+        const result=publicProfile(row,true);if(row.public_id===viewer.public_id)result.name=JSON.parse(viewer.state).nickname||'';
+        return {state,result};
       }
       const fields={clicks:'clicks',gold:'earned4915.gold',rubies:'earned4915.rubies',koins:'earned4915.koins'};
       const field=Object.hasOwn(fields,input.sort)?fields[input.sort]:'clicks';
-      const rows=db.prepare("SELECT public_id,state FROM players WHERE public_id LIKE 'GR-%' AND public_id NOT IN (SELECT player FROM bans4915) ORDER BY COALESCE(json_extract(state,'$."+field+"'),0) DESC,public_id LIMIT 100").all();
-      return {state,result:rows.map(row=>publicProfile(row))};
+      const scope="public_id LIKE 'GR-%' AND public_id NOT IN (SELECT player FROM bans4915)";
+      const size=100;
+      if(!rankTotal4917||now>=rankTotal4917.until)rankTotal4917={value:Number(db.prepare('SELECT count(*) n FROM players WHERE '+scope).get().n),until:now+rankTTL4917};
+      const total=rankTotal4917.value;
+      const page=Number.isSafeInteger(input.page)&&input.page>=0?Math.min(input.page,Math.ceil(total/size)):0;
+      const offset=page*size;
+      const key=field+':'+page;
+      let cached=ranks4917.get(key);
+      if(!cached||now>=cached.until){
+        const rows=db.prepare("SELECT public_id,state FROM players WHERE "+scope+" ORDER BY COALESCE(json_extract(state,'$."+field+"'),0) DESC,public_id LIMIT ? OFFSET ?").all(size,offset);
+        cached={rows:rows.map(row=>publicProfile(row)),until:now+rankTTL4917};
+        if(ranks4917.size>=40)ranks4917.delete(ranks4917.keys().next().value);
+        ranks4917.set(key,cached);
+      }
+      const result=cached.rows.map(p=>p.id===viewer.public_id?{...p,name:JSON.parse(viewer.state).nickname||''}:p);
+      return {state,result,rankPage:{page,offset,total,more:offset+result.length<total}};
     });
+    if(input.type==='nickname'||input.type==='public4915'||!existing)invalidateRank4917();
     const mutation = input.type !== 'sync' && input.type !== 'market';
     requireThat(!mutation || (typeof input.requestId === 'string' && requestIdPattern.test(input.requestId)), 'Некорректный номер операции.');
     if(input.type==='support47')return transaction(()=>{
@@ -604,8 +639,10 @@ export function createLedger(db, transaction, sandbox=false) {
       const result={};
       const before=Number.isSafeInteger(input.before)?input.before:Number.MAX_SAFE_INTEGER;
       if(input.mode==='badge'){
-        db.prepare('INSERT OR REPLACE INTO presence498 VALUES(?,?)').run(row.public_id,now);
-        result.online=db.prepare('SELECT count(*) n FROM presence498 WHERE seen>?').get(now-90000).n;
+        const newPresence=db.prepare('INSERT OR IGNORE INTO presence498 VALUES(?,?)').run(row.public_id,now).changes;
+        if(!newPresence)db.prepare('UPDATE presence498 SET seen=? WHERE player=? AND seen<=?').run(now,row.public_id,now-40000);
+        if(newPresence||now>=online4917.until)online4917={until:now+10000,value:db.prepare('SELECT count(*) n FROM presence498 WHERE seen>?').get(now-120000).n};
+        result.online=online4917.value;
       }
       const viewer=admin?'staff':row.public_id;
       if(input.mode==='seen499'||input.mode==='clear499'){
