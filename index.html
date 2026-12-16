@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=4928-release1">
-  <script type="module" src="locale44.js?v=4928-release1"></script>
-  <script type="module" src="game.js?v=4928-release1"></script>
+  <link rel="stylesheet" href="style.css?v=4929-release1">
+  <script type="module" src="locale44.js?v=4929-release1"></script>
+  <script type="module" src="game.js?v=4929-release1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -51,9 +51,9 @@
     <div id="mineScene4922">
     <div id="companion" class="companion" data-mood="idle">
       <div class="companion-copy"><button type="button" id="chatButton">IIWII</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель кликов">×1</span></div>
-      <div id="walker" aria-hidden="true"><div class="robotBody"><canvas id="mineWalker4925" width="96" height="82" hidden aria-hidden="true"></canvas><span id="costume"></span><canvas id="act27" width="80" height="44"></canvas><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="arm4928 left"></i><i class="arm4928 right"></i><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="pick"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div></div>
+      <div id="walker" aria-hidden="true"><div class="robotBody"><canvas id="mineWalker4925" width="96" height="82" hidden aria-hidden="true"></canvas><span id="costume"></span><canvas id="act27" width="80" height="44"></canvas><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="arm4928 left"><i class="forearm4929"><i class="hand4929"></i></i></i><i class="arm4928 right"><i class="forearm4929"><i class="hand4929"><i class="pick"></i></i></i></i><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div></div>
     </div>
-    <canvas id="mineMainBg4926" width="640" height="360" hidden aria-hidden="true"></canvas><canvas id="mineMainFx4928" width="320" height="180" hidden aria-hidden="true"></canvas>
+    <canvas id="mineMainBg4926" width="640" height="360" hidden aria-hidden="true"></canvas>
     <section id="click" class="page active" aria-label="Майнить">
       <div class="play-layout">
         <article class="arena">
@@ -85,7 +85,7 @@
         <header class="mineTitle4925"><h2>Шахта IIWII</h2><button id="mineInfo4925" class="mineInfo4925" aria-label="Информация о шахте">i</button></header>
         <p id="mineLoading4925">Загрузка шахты…</p>
         <div id="mineContent4925" hidden>
-          <div class="mineScene4925"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><canvas id="mineFx4925" width="320" height="180" aria-hidden="true"></canvas><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span id="mineAvatar4926"></span><span class="mineRobotLabel4926">IIWII ↑</span></button><span id="mineCartStatus4928" class="cartStatus4928"></span></div>
+          <div class="mineScene4925"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span id="mineAvatar4926"></span><span class="mineRobotLabel4926">IIWII ↑</span></button></div>
           <div class="mineStats4925"><div><small>Майнинг</small><b id="mineRank4925"></b></div><div><small>Кликов/сек</small><b id="mineIncome4925"></b></div><div><small>IIWII</small><b id="mineRobot4925"></b></div><div><small>Кирка</small><b id="minePick4925"></b></div></div>
           <div class="mineProgress4925"><small>Опыт майнинга</small><b id="mineXP4925"></b><progress max="100" id="mineXPBar4925" aria-label="Опыт майнинга"></progress></div>
           <h3 class="mineUpgradeTitle4928">Улучшения</h3><div id="mineCards4928"></div>
@@ -108,7 +108,7 @@
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
 </template>
-    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Майнинг растёт за подтверждённые нажатия: 50 × уровень² XP. Глубина шахты не может превышать уровень майнинга. Каждая ступень добавляет 0,10 клика в секунду к базовой добыче.</p><p>IIWII улучшается за клики без ограничения уровнем майнинга: +0,02 клика/сек за ступень. Соответствующий уровню комплект одежды и сияние открываются автоматически. Кирки добавляют 1% добычи за ступень. Всего по 100 улучшений.</p><p>Иви загружает вагонетку, которая увозит руду и возвращается. Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
+    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Майнинг растёт за подтверждённые нажатия: 50 × уровень² XP. Глубина шахты не может превышать уровень майнинга. Каждая ступень добавляет 0,10 клика в секунду к базовой добыче.</p><p>IIWII улучшается за клики без ограничения уровнем майнинга: +0,02 клика/сек за ступень. Соответствующий уровню комплект одежды и сияние открываются автоматически. Кирки добавляют 1% добычи за ступень. Всего по 100 улучшений.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
     <section id="leaders4915" class="page">
       <header class="section-head"><h2>Рейтинг игроков</h2></header>
       <div id="rankSort4915" role="group" aria-label="Рейтинг по" data-value="clicks"><button data-sort="clicks" aria-pressed="true"><img src="assets/nav/game-29.webp" alt="">Нажатия</button><button data-sort="gold" aria-pressed="false"><img src="assets/currency.webp" alt="">Клики</button><button data-sort="rubies" aria-pressed="false"><img src="assets/ruby.webp" alt="">Рубины</button><button data-sort="koins" aria-pressed="false"><img src="assets/koin495.svg" alt="">Коины</button></div>
@@ -177,7 +177,7 @@
       
     </section>
 
-      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.28 <span id="online498" hidden></span></small>
+      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.29 <span id="online498" hidden></span></small>
   </main>
   <dialog id="dawn28"><h2>First Ray</h2><p>Купить и надеть за 150 коинов и 250 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
@@ -216,7 +216,7 @@
     <div><button id="duplicates35">Только дубликаты</button><button id="all35">Продать всё</button></div>
   </div>
   <p aria-live="polite"></p><form method="dialog"><button class="action" value="no">Отмена</button><button class="action" value="yes">Продать</button></form></dialog><dialog id="about497" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><div id="facts497"></div></dialog><dialog id="options42"  class="sheet42">
-<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.28</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
+<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.29</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
 <div id="prefs44">
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Звук <input type="checkbox" id="sound44"></label>

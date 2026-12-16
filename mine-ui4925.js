@@ -1,5 +1,5 @@
-import {avatarMarkup4926,createAvatar4926,mineMotion4926} from './mine-avatar4926.js?v=4928-release1';
-import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926,cartCycle4928,drawCart4928} from './mine4925.js?v=4928-release1';
+import {avatarMarkup4926,createAvatar4926,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4929-release1';
+import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4929-release1';
 const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString(window.en44?'en-US':'ru-RU',{maximumFractionDigits:2});
 const tr=(ru,en)=>window.en44?en:ru;
 const kindName=k=>({robot:tr('IIWII','IIWII'),depth:tr('Шахта','Mine'),pick:tr('Кирка','Pickaxe')}[k]);
@@ -23,7 +23,7 @@ export function renderMineProfile4925(p){
 }
 export function createMineUI4925({getState,getBalance,transact,notify,accountKey,skinAuto,still}){
  let busy=false,key='',pending=null,depthStamp=-1,avatarStamp='',frame=-Infinity;
- const root=$('mine4925'),bg=$('mineBg4925').getContext('2d'),fx=$('mineFx4925').getContext('2d'),cards=$('mineCards4928'),kinds=['robot','depth','pick'];
+ const root=$('mine4925'),bg=$('mineBg4925').getContext('2d'),cards=$('mineCards4928'),kinds=['robot','depth','pick'];
  bg.scale(2,2);
  const views={};
  for(const kind of kinds){
@@ -59,7 +59,7 @@ export function createMineUI4925({getState,getBalance,transact,notify,accountKey
    $('mineLoading4925').hidden=Boolean(m);$('mineContent4925').hidden=!m;if(!m)return;
    const lvl=miningLevel4925(s),rate=mineCents4925(m,skinAuto(s)),balance=getBalance(),locked=busy||!!pending;
    if(depthStamp!==m.depth){depthStamp=m.depth;drawMine4925(bg,m.depth);frame=-Infinity}
-   const avStamp=m.robot+':'+m.pick;if(avatarStamp!==avStamp){avatarStamp=avStamp;$('mineAvatar4926').innerHTML=avatarMarkup4926(m.robot,{},m.pick,{work:true,appearance:'progress'})}
+   const avStamp=m.robot+':'+m.pick;if(avatarStamp!==avStamp){avatarStamp=avStamp;$('mineAvatar4926').innerHTML=avatarMarkup4926(m.robot,{},m.pick,{work:false,appearance:'progress'})}
    const spec=mineSpec4925('depth',m.depth);set('mineRegion4925',tr(spec.name,spec.nameEn));set('mineDepth4925',m.depth+' / 100');
    set('mineRank4925',lvl+' / 100');set('mineIncome4925','+'+fmt(rate/100));set('mineRobot4925',m.robot+' / 100');set('minePick4925',m.pick+' / 100');
    set('mineXP4925',lvl===100?tr('Максимум','Maximum'):fmt(s.xp||0)+' / '+fmt(miningXP4925(lvl+1))+' XP');
@@ -76,11 +76,9 @@ export function createMineUI4925({getState,getBalance,transact,notify,accountKey
    $('mineRetry4925').hidden=!pending;$('mineRetry4925').disabled=busy;
  }
  function tick(now){
-  const m=getState().mine4925;if(!m||now-frame<(still()?1000:50))return;frame=now;fx.clearRect(0,0,320,180);
+  const m=getState().mine4925;if(!m||now-frame<(still()?1000:30))return;frame=now;
   const avatar=$('mineAvatar4926').firstElementChild,hot=$('mineRobotHot4925');if(!avatar)return;
-  const move=cartCycle4928(still()?5400:now);drawCart4928(fx,m.depth,move,140);
-  hot.style.left=move.robotX/320*100+'%';avatar.dataset.motion=move.mode==='load'?'load':move.mode==='away'?'rest':'mine';avatar.dataset.mood=move.mode==='depart'?'excited':'happy';avatar.dataset.mining=move.mode==='load'?'off':'on';
-  set('mineCartStatus4928',move.mode==='load'?tr('Загрузка ','Loading ')+Math.round(move.fill*100)+'%':move.mode==='depart'?tr('Вагонетка отправляется','Cart departing'):move.mode==='arrive'?tr('Вагонетка прибывает','Cart arriving'):tr('Вагонетка в пути','Cart in transit'));
+  const pose=mineMotion4929(now,still());hot.style.left=pose.x*100+'%';applyMinePose4929(avatar,pose);
  }
  return {render,tick}
 }

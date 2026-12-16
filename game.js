@@ -2,13 +2,13 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4928-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4928-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4928-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926,cartCycle4928,drawCart4928} from './mine4925.js?v=4928-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927} from './mine-avatar4926.js?v=4928-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4928-release1';
-import {createGameApi} from './online.js?v=4928-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4929-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4929-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4929-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4929-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4929-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4929-release1';
+import {createGameApi} from './online.js?v=4929-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -132,7 +132,7 @@ function paintXP(animate=false){
   shownLevel=info.level;
 }
 function paintTool(){
-  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture=spec.level>0?"yes":"no";pick.style.backgroundImage=spec.level>0?"url("+pickImage4926(spec.level)+")":""}return;}
+  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture="yes";pick.style.backgroundImage="url("+pickImage4926(spec.level)+")"}return;}
   const n=state.levels.auto, tool=gear(n), next=tools25.find(t=>t[0]>n);
   $('equipment').textContent=(tool?tool[1]+' кирка · '+income42(state)+' кликов/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
     (next?' · '+next[1]+' с ур. '+next[0]:'');
@@ -668,14 +668,22 @@ function updateCompanion(now){
     companionLine.textContent=''; companion.dataset.mood=sleeping?'sleep':'idle';
   }
   if(page!=='click')return;
-  if(state.mine4925&&$('mineMainFx4928')?.getContext){
-    const fx=$('mineMainFx4928'),m=state.mine4925,move=cartCycle4928(reduceMotion.matches?5400:now);
-    if(now-(fx.lastFrame4928||-1000)>=(reduceMotion.matches?1000:50)){
-      fx.lastFrame4928=now;fx.hidden=false;const ctx=fx.getContext('2d');ctx.clearRect(0,0,320,180);drawCart4928(ctx,m.depth,move,90);
-      if(scene27)stopScene4918();
-      const robot=$('walker'),x=companion.clientWidth*move.robotX/320-43;walker.x=walker.tx=x;walker.y=walker.ty=0;
-      robot.style.transform='translateX('+Math.round(x)+'px)';companion.dataset.motion=move.mode==='load'?'load':move.mode==='away'?'rest':'mine';companion.dataset.mining=move.mode==='load'?'off':'on';companion.dataset.moving='no';companion.dataset.dir='right';
+  if(state.mine4925&&companion.style.setProperty){
+    if(now-(walker.frame4929??-1000)<(reduceMotion.matches?1000:30))return;
+    walker.frame4929=now;
+    const pose=mineMotion4929(now,reduceMotion.matches),robot=$('walker');
+    walker.x=walker.tx=walker.w*pose.x;walker.y=walker.ty=0;
+    robot.style.transform='translateX('+walker.x.toFixed(2)+'px)';
+    // Preserve the original prop routines only during the dedicated rest period;
+    // otherwise a single controller owns the body and arms.
+    if(pose.mode==='play'&&!reduceMotion.matches&&(scene27||(pose.elapsed<250&&now>=again27))){
+      applyMinePose4929(companion,pose,{prop:true});
+      if(play27(now))return;
     }
+    if(scene27)stopScene4918();
+    const mood=companionLine.textContent&&now<until?companion.dataset.mood:pose.mood;
+    applyMinePose4929(companion,pose,{mood});
+    if(pose.mode==='mine')$('yield').textContent='+'+income42(state);
     return;
   }
   if(now>=nextTalk27&&now-lastTap>3500)say('idle',['Как тихо в шахте.','Интересно, что в следующем сундуке?','Проверяю рельсы.'],'calm');
@@ -3338,7 +3346,6 @@ function setup42(){
  ['cabin','За 1 коин ты получишь 3 рубина или 500 кликов. Обратного обмена нет.','koin411'],
  ['leaders4915','В рейтинге можно посмотреть прогресс шахты, баланс и коллекцию игрока.','rankSort4915'],
  ['cabin','Улучшения IIWII не требуют уровня майнинга, только клики.','mineCards4928'],
- ['cabin','Иви загружает вагонетку, затем она уезжает и возвращается.','mineInfo4925'],
  ['cases','Дважды коснись карточки покупки или используй кнопку.','chestNav'],
  ['shop','Удерживай кнопку улучшения для ускоренной покупки.','upgrades'],
  ['cases','За одну операцию можно купить или открыть не больше ста сундуков.','chestNav'],

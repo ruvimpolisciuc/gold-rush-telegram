@@ -1434,19 +1434,33 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .mineScene4925{aspect-ratio:2.25}
 #mineRobotHot4925{left:35%;width:28%;bottom:22.22%}
 .mineProfileScene4926 .mineAvatarWrap4926{left:35%}
-.cartStatus4928{position:absolute;right:7px;bottom:6px;font-size:10px;color:#ffe5b2;background:#21152cdd;border-radius:6px;padding:4px 7px;pointer-events:none}
-#mineMainFx4928{position:absolute;inset:0 0 auto;width:100%;height:calc(var(--mine-height) * 1.4);pointer-events:none;z-index:0;image-rendering:auto}
-#mineMainFx4928[hidden]{display:none}
 .mineDroid4926 .robotBody,#companion .robotBody{filter:drop-shadow(0 0 var(--suit-strength,0px) var(--suit-glow,transparent))}
-.arm4928{position:absolute;top:15px;width:7px;height:15px;border:1px solid var(--edge31,#c19ae9);background:var(--body31,#8059ac);box-shadow:inset -2px 0 #39214d;transform-origin:50% 12%;z-index:2}
-.arm4928::after{content:"";position:absolute;bottom:-4px;left:-2px;width:8px;height:6px;background:var(--edge31,#c19ae9);box-shadow:0 2px #3f2851}
-.arm4928.left{left:-6px;rotate:15deg}
-.arm4928.right{right:-6px;rotate:-15deg}
-[data-motion=load] .arm4928.right{animation:loadOre4928 1.2s steps(8) infinite}
-[data-motion=load] .arm4928.left{animation:loadOre4928 1.2s steps(8) infinite reverse}
-[data-motion=mine] .arm4928.right{animation:mineArm4928 1s steps(7) infinite}
-[data-motion=load] .robotBody{animation:loadBody4928 1.2s ease-in-out infinite}
-@keyframes loadOre4928{0%,100%{rotate:10deg}45%{rotate:-95deg}75%{rotate:-52deg}}
-@keyframes mineArm4928{0%,100%{rotate:-20deg}50%{rotate:-95deg}}
-@keyframes loadBody4928{40%{rotate:5deg;translate:0 -2px}80%{rotate:-4deg}}
-@media(prefers-reduced-motion:reduce){.arm4928,[data-motion=load] .robotBody{animation:none!important}}
+
+/* 4.9.29: articulated, grounded IIWII. One rig controls both views. */
+#mineRobotHot4925{left:46%}
+.mineProfileScene4926 .mineAvatarWrap4926{left:50%}
+.arm4928{position:absolute;top:13px;width:7px;height:9px;border:1px solid var(--edge31,#c19ae9);background:var(--body31,#8059ac);box-shadow:inset -2px 0 #39214d;transform-origin:50% 1px;z-index:4}
+.arm4928.left{left:-5px;transform:rotate(var(--armL4929,12deg))}
+.arm4928.right{right:-5px;transform:rotate(var(--armR4929,-12deg))}
+.forearm4929{position:absolute;top:5px;left:-1px;width:7px;height:9px;transform-origin:50% 1px;border:1px solid var(--edge31,#c19ae9);background:var(--body31,#8059ac);box-shadow:inset -2px 0 #39214d}
+.arm4928.left .forearm4929{transform:rotate(var(--elbowL4929,0deg))}
+.arm4928.right .forearm4929{transform:rotate(var(--elbowR4929,0deg))}
+.hand4929{position:absolute;top:6px;left:-2px;width:8px;height:6px;background:var(--edge31,#c19ae9);box-shadow:0 2px #3f2851,inset -2px 0 #684986}
+[data-rig4929=yes] .robotBody{transform:translateY(var(--lift4929,0px)) rotate(var(--lean4929,0deg)) scaleX(var(--facing4929,1));transform-origin:50% 100%;animation:none!important}
+[data-rig4929=yes][data-motion=prop] .robotBody{transform:none}
+[data-rig4929=yes] .boot{transform:translateY(var(--footL4929,0px));animation:none!important}
+[data-rig4929=yes] .boot+.boot{transform:translateY(var(--footR4929,0px))}
+[data-rig4929=yes] .hand4929 .pick[data-texture=yes]{display:none;position:absolute;top:-30px;left:-16px;width:40px;height:40px;background-color:transparent;background-size:contain;background-repeat:no-repeat;box-shadow:none;transform-origin:50% 80%;transform:rotate(180deg);animation:none!important;pointer-events:none}
+[data-rig4929=yes][data-motion=mine] .hand4929 .pick[data-texture=yes]{display:block}
+[data-rig4929=yes] .pick:before{display:none}
+[data-rig4929=yes] .dust{display:none}
+[data-rig4929=yes][data-motion=mine] .dust{display:block;left:69px;bottom:1px;width:3px;height:3px;opacity:var(--dust4929,0);background:var(--ore,#ffd786);box-shadow:6px -6px #fff1ae,-5px -10px var(--ore,#ffd786),13px -2px #ec9b50,8px -12px #fff1ae;transform:translate(var(--scatter4929,0px),calc(var(--scatter4929,0px) * -1));animation:none!important}
+#companion[data-rig4929=yes] #yield{display:none}
+#companion[data-rig4929=yes][data-motion=mine] #yield{display:block;left:58px;top:1px;opacity:var(--dust4929,0);transform:translateY(calc(var(--scatter4929,0px) * -1)) scaleX(var(--facing4929,1));animation:none!important;white-space:nowrap}
+#companion[data-rig4929=yes] .eye,.mineDroid4926[data-rig4929=yes] .eye{translate:2px 0}
+#companion[data-rig4929=yes][data-mood=sleep] .eye,.mineDroid4926[data-rig4929=yes][data-mood=sleep] .eye{translate:0 2px}
+[data-rig4929=yes][data-motion=scan] .antenna:before{background:#b8efff;box-shadow:0 0 8px #b8efff}
+@media(prefers-reduced-motion:reduce){[data-rig4929=yes] .robotBody,[data-rig4929=yes] .arm4928,[data-rig4929=yes] .forearm4929{transform:none!important}[data-rig4929=yes] .dust{display:none!important}}
+/* The old walking keyframes must not compete with the new joint controller. */
+#companion[data-rig4929=yes] .robotBody{animation:none!important}
+#companion[data-rig4929=yes] .boot{animation:none!important}
