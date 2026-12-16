@@ -542,3 +542,40 @@ test('4.9.19: companion poses cannot rotate the horizontal walking anchor or sin
  assert.match(play,/body\.style\.translate=pose\.translate;body\.style\.rotate=pose\.rotate/);
  assert.doesNotMatch(play,/robot\.style\.(rotate|translate|scale)=/);
 });
+
+test('4.9.20: Mine opens first, market remains in the main dock on every page, glow does not depend on press state',()=>{
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),css=readFileSync(new URL('./style.css',import.meta.url),'utf8'),src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ assert.match(html,/<nav class="dock" id="dock28"[^>]*>\s*<button[^>]+data-tab="click"/);
+ assert.match(html,/id="developer4920">Разработчик/);
+ assert.doesNotMatch(html,/Тест · ∞/);
+ assert.match(src,/document\.querySelector\('#dock28 \[data-tab="click"\]'\)\.click\(\);\s*layoutDirty/);
+ assert.match(css,/\[data-home=no\] #transferTab\{display:flex\}/);
+ assert.match(css,/#coinArea::before\{[^}]+repeating-conic-gradient/);
+ assert.match(css,/#aura28\{width:100%;height:100%;[^}]+opacity:1/);
+ assert.match(src,/chestBusy\.add\('open'\);resetOpenCounts4920\(\);render\(\)/);
+ assert.match(src,/const packet=pendingChest4920\|\|\{/);
+ assert.match(src,/openRevision4920:revisionAtTap/);
+});
+
+test('4.9.20: rapid opens use one explicit count and retry the same request after a lost response',async()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const elements=new Map(),packets=[],saved=new Map();let now=1000,finish,fail=true,ids=0;
+ const context=vm.createContext({state:{chestOpenRev4920:0,resetEpoch4918:0},currentPlayerId:'GR-test',signedIn:true,caseKeys:['wood'],
+   $:id=>{if(!elements.has(id))elements.set(id,{value:5,open:false});return elements.get(id)},
+   localStorage:{setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k),getItem:k=>saved.get(k)},
+   performance:{now:()=>now},crypto:{randomUUID:()=>String(++ids)},Date,clearTimeout(){},setTimeout(){return 1},
+   render(){},confirm:()=>true,enqueue:f=>f(),flushTaps:async()=>{},toast(){},report(){},outcome(){},showReward(){},showSkinReward4920(){},
+   send:async p=>{packets.push(p);if(fail)await new Promise((resolve,reject)=>{finish=()=>reject(Error('network'))});return {total:1,gems:1}}
+ });
+ vm.runInContext(src.slice(src.indexOf('const chestBusy = new Set();'),src.indexOf('function lootMarkup33(')),context);
+ const first=context.openChest4920({type:'openCases',counts:{wood:1}});
+ await Promise.resolve();await Promise.resolve();
+ assert.equal(elements.get('open-count-wood').value,1);
+ await context.openChest4920({type:'openCases',counts:{wood:10}});
+ assert.equal(packets.length,1);
+ finish();await first;assert.equal(saved.size,1);
+ now+=700;await context.openChest4920({type:'openCases',counts:{wood:10}});
+ assert.equal(packets.length,1);
+ fail=false;await context.openChest4920(null,true);
+ assert.equal(packets.length,2);assert.deepEqual(packets[1],packets[0]);assert.equal(packets[1].counts.wood,1);assert.equal(saved.size,0);
+});

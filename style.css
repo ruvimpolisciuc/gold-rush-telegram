@@ -565,7 +565,7 @@ body{background:radial-gradient(ellipse at top,#391334,#140d20 80%) fixed}
 #dock28{order:9;align-self:stretch;flex-wrap:nowrap;gap:0;padding-inline:0}
 #dock28 .tab{min-width:0;padding-inline:0;font-size:clamp(10px,2.65vw,13px);overflow-wrap:anywhere}
 [data-home=no] #dock28{order:0;top:var(--safe-top,0px);bottom:auto;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:2px 0}
-[data-home=no] #transferTab{display:none}
+[data-home=no] #transferTab{display:flex}
 #skinNav28{display:flex;gap:5px;margin:5px 0}
 #skinNav28 button{flex:1}
 #coinArea{--aura:#fff}
@@ -728,7 +728,7 @@ html,body{overscroll-behavior-y:none}
 #profiles36:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#130d1fcc;border:1px solid #574064;border-radius:10px;margin-top:6px}
 #profiles36 button{border:0;background:transparent;color:#dfcfee;padding:8px;font-weight:bold;border-radius:7px}
 #profiles36 [aria-pressed=true]{background:#53355f;color:#ffe2a2;opacity:1}
-#profiles36 #test36[aria-pressed=true]{color:#251130;background:#ffd581}
+#profiles36 #developer4920[aria-pressed=true]{color:#251130;background:#ffd581}
 #testHint36{grid-column:1/-1;text-align:center;color:#ffdd95;padding:4px}
 #grid25 img,#featured img{-webkit-user-drag:none;pointer-events:none}
 .wearArt image{image-rendering:pixelated}
@@ -1201,3 +1201,25 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 
 .chandelier4915{width:19%;height:17%;top:2%;}
 #pieces33.editing33~#speech42{pointer-events:none}
+
+/* 4.9.20: identical navigation on every section; persistent, separate aura layer. */
+[data-home=no] #transferTab{display:flex}
+[data-home=no] #dock28{grid-template-columns:repeat(7,minmax(0,1fr))}
+#dock28 .tab,#dock28 #transferTab{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(8px,2.32vw,12px);line-height:1.15;overflow-wrap:normal;overflow:hidden;padding-inline:1px}
+#dock28 .tab img,#dock28 .tab svg,#dock28 #transferTab img{width:clamp(27px,8.4vw,42px);height:clamp(27px,8.4vw,42px)}
+#dock28 .tab[data-tab=shop]{font-size:clamp(7.5px,2.03vw,11px)}
+#skinNav28{display:none!important}
+#coinArea{overflow:visible}
+#coinArea .halo{z-index:-2;width:min(100%,420px);max-height:100%;aspect-ratio:1;opacity:1;background:radial-gradient(ellipse,color-mix(in srgb,var(--aura) 50%,transparent),color-mix(in srgb,var(--aura) 16%,transparent) 45%,transparent 72%)}
+#aura28{width:100%;height:100%;max-width:450px;object-fit:fill;z-index:-1;opacity:1}
+#coinArea::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-conic-gradient(from 12deg at 50% 50%,transparent 0deg 17deg,color-mix(in srgb,var(--aura) 18%,transparent) 19deg 24deg,transparent 27deg 36deg);-webkit-mask-image:radial-gradient(ellipse,transparent 20%,black 35%,black 49%,transparent 72%);mask-image:radial-gradient(ellipse,transparent 20%,black 35%,black 49%,transparent 72%);opacity:.8;transition:opacity .2s}
+#coinArea[data-hit4920="1"]::before{opacity:1}
+#gameShell[data-developer="yes"] > :is(.stats,#dock28,.page,#skinNav28,#chestNav,#companion){display:none!important}
+#developerPanel4920{padding:14px 0}
+#developerPanel4920 p{color:var(--muted);font-size:.86rem;line-height:1.45;margin:12px 0}
+.developerActions4920{display:grid;gap:8px;margin:12px 0}
+.developerActions4920 button,#morePlayers4920,#retryChest4920{min-height:42px;padding:10px;border:1px solid #8b688e;border-radius:10px;background:#3b2949;color:#ffe2a5;font-weight:700}
+#playerList4920{display:grid;gap:6px}
+#playerList4920 button{width:100%;text-align:left;overflow-wrap:anywhere;background:#302039;color:#f5dfef;border:1px solid #715071;border-radius:9px;padding:8px}
+#playerDetails4920{white-space:pre-line;overflow-wrap:anywhere;color:#f7ddb3;padding:8px 0}
+#retryChest4920{width:100%;margin:8px 0}

@@ -1,14 +1,16 @@
 'use strict';
-import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4919-release1';
-import {room40,floor40,unproject40} from './loft40.js?v=4919-release1';
+import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4920-release1';
+import {room40,floor40,unproject40} from './loft40.js?v=4920-release1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4919-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4919-release1';
-import {createGameApi} from './online.js?v=4919-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4920-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4920-release1';
+import {createGameApi} from './online.js?v=4920-release1';
 let state = defaults();
+let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
+const staffMode4920=()=>developerMode4920&&!!state.canTest;
 let toastTimer;
 const coinImage = $('coinImage');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,10 +72,11 @@ function burst28(){
  const a=glow28,now=performance.now();
  a.heat=Math.min(1,a.heat*Math.exp(-(now-a.last)/450)+.24);
  a.last=now;
+ const area=$('coinArea');area.dataset.hit4920='1';clearTimeout(a.hitTimer);a.hitTimer=setTimeout(()=>{area.dataset.hit4920='0'},300);
 }
 function drawAura28(now){
  const a=glow28,r=a.rank,age=now-a.last,hit=Math.max(0,1-age/460);
- if(reduceMotion.matches||now-a.frame<(hit?31:65)||(!r&&!hit&&a.frame-a.last>460))return;
+ if(reduceMotion.matches||now-a.frame<(hit?31:65))return;
  const ctx=$('aura28').getContext?.('2d');if(!ctx)return;
  a.frame=now;
  ctx.clearRect(0,0,400,300);ctx.save();ctx.translate(200,150);
@@ -113,7 +116,10 @@ function drawAura28(now){
      }ctx.stroke();
    }
  }
- if(r>0)for(let i=0;i<5+r*3;i++){
+ if(r<2){
+   for(let i=0;i<9;i++){ctx.rotate(Math.PI*2/9);ctx.globalAlpha=.12+hit*.30;ctx.beginPath();ctx.moveTo(76,-4);ctx.lineTo(143+hit*28,0);ctx.lineTo(76,4);ctx.fill()}
+ }
+ if(r>0||hit)for(let i=0;i<5+r*3;i++){
    const u=(i*.618+t*(r===5?.65:.28))%1,ang=i*2.4+t*.32;
    const rad=95+u*(41+25*power),sz=2+(i%3)+2*hit;
    ctx.globalAlpha=(1-u)*.86;ctx.fillStyle=i%3?a.color:'#fff6dd';
@@ -132,8 +138,8 @@ function updateCoin() {
 }
 
 function pressCoin(offset) {
+   burst28();
   if (reduceMotion.matches) return;
-  burst28();
   coinSpring.speed = Math.min(coinSpring.speed + 7.5, 14);
   coinSpring.spin = Math.max(-105, Math.min(105, coinSpring.spin + offset * 100));
 }
@@ -472,32 +478,34 @@ function render() {
     $('stock-' + key).textContent = 'В наличии: ' + format(stock);
     const openCount = $('open-count-' + key);
     openCount.max = Math.max(1,Math.min(stock,100));
-    if (quantity(openCount) > stock) openCount.value = Math.max(1, stock);
-    $('case-open-' + key).disabled = chestBusy.has('open') || !quantity(openCount) || quantity(openCount) > stock;
+    if (quantity(openCount) > stock) openCount.value = 1;
+    $('case-open-' + key).disabled = chestOpeningBlocked4920() || !quantity(openCount) || quantity(openCount) > stock;
+    $('case-open-' + key).textContent='Открыть ×'+quantity(openCount);
   }
   const stock = state.skinChests || 0;
   $('buyChest').disabled = chestBusy.has('buySkinChest');
 
   $('chestStock').hidden = !stock;
-  $('openChest').disabled = !stock || chestBusy.has('open');
+  $('openChest').disabled = !stock || chestOpeningBlocked4920();
   $('stockLabel').textContent = 'В наличии · '+stock;
-  $('openAll').hidden = !total || total>100; $('openAll').disabled=chestBusy.has('open');
+  $('openAll').hidden = !total || total>100; $('openAll').disabled=chestOpeningBlocked4920();
   const count=state.royalChests||0;
   $('royalStock').hidden=!count;
   $('royalCount').textContent='В наличии · '+count;
-  $('openRoyal').disabled=!count||chestBusy.has('open');
+  $('openRoyal').disabled=!count||chestOpeningBlocked4920();
   $('buyRoyal').disabled=chestBusy.has('buyRoyalChest');
   total += stock+count;
   for(const [suffix,n] of [['Chest',stock],['Royal',count]]){
     const buy=$('buy-count-'+suffix),open=$('open-count-'+suffix);
     limit42(buy,heartPreview.hearts,chestPrice);
     open.max=Math.max(1,Math.min(n,8));
-    if(quantity(open)>n)open.value=1;
+    if(quantity(open)>Number(open.max))open.value=1;
     $('buy'+suffix).innerHTML='Купить · '+format(Math.max(1,quantity(buy))*chestPrice)+' <img class="heart-icon" src="assets/koin495.svg" alt="коинов">';
     $('open'+suffix).textContent='Открыть ×'+quantity(open);
   }
   document.querySelectorAll?.('.quantity input').forEach(updateRange);
-  $('emptyCases').hidden = total > 0;
+  $('emptyCases').hidden = total > 0||!!pendingChest4920;
+  $('retryChest4920').hidden=!pendingChest4920;$('retryChest4920').disabled=chestBusy.has('open')||$('modal').open||performance.now()<chestUnlock4920;
 }
 const rapidInputs = [];
 let blockedUntil = 0;
@@ -759,7 +767,7 @@ function acceptClick(event, now) {
 const doubles=[];
 function mine(event, factor=1) {
   const now = performance.now();
-  if (!signedIn || pendingTaps.length >= 1300 || !acceptClick(event, now)) return;
+  if (!signedIn || page!=='click' || developerMode4920 || pendingTaps.length >= 1300 || !acceptClick(event, now)) return;
   awake(now);
   const gap = now - lastTap;
   const protect=gap>comboWindow(state)&&gap<=5000&&combo>=6&&perks498(state.activeSkin).myth&&serverTime()>=(heartPreview.guard498||0);
@@ -829,8 +837,48 @@ function buyCases(key) {
   if(!state.unlimited&&missing>0)return toast('Недостаточно золота. Не хватает '+money26(missing));
   if(chestBusy.has('buyCases'))return;chestBusy.add('buyCases');render();
   return Promise.resolve(runAction('buyCases', { key, count: Math.min(100,Math.max(1,quantity($('buy-count-' + key)))) })).finally(()=>{chestBusy.delete('buyCases');render()}); }
-function openCases(counts) { if(chestBusy.has('open')||$('modal').open)return;chestBusy.add('open');render();return Promise.resolve(runAction('openCases', { counts })).finally(()=>{chestBusy.delete('open');render()}); }
+function openCases(counts) { return openChest4920({type:'openCases',counts}); }
 const chestBusy = new Set();
+let pendingChest4920=null,chestUnlock4920=0,chestUnlockTimer4920;
+const chestOpenTypes4920=new Set(['openCases','openSkinChest','openRoyalChest']);
+const chestPendingKey4920=()=> 'goldrush_open4920_'+currentPlayerId+'_'+(state.resetEpoch4918||0);
+function saveChest4920(packet){
+ pendingChest4920=packet;
+ try{if(packet)localStorage.setItem(chestPendingKey4920(),JSON.stringify({at:Date.now(),packet}));else localStorage.removeItem(chestPendingKey4920())}catch{}
+}
+function restoreChest4920(){
+ try{const saved=JSON.parse(localStorage.getItem(chestPendingKey4920()));if(saved&&Date.now()-saved.at<47*3600000&&chestOpenTypes4920.has(saved.packet?.type)&&saved.packet.requestId)pendingChest4920=saved.packet;else localStorage.removeItem(chestPendingKey4920())}catch{}
+}
+function chestOpeningBlocked4920(){return chestBusy.has('open')||!!pendingChest4920||$('modal').open||performance.now()<chestUnlock4920}
+function resetOpenCounts4920(){for(const key of [...caseKeys,'Chest','Royal'])$('open-count-'+key).value=1}
+function delayChest4920(){
+ chestUnlock4920=performance.now()+600;clearTimeout(chestUnlockTimer4920);
+ chestUnlockTimer4920=setTimeout(()=>{if(signedIn)render()},620);
+}
+async function openChest4920(details,retry=false){
+ if(!signedIn||chestBusy.has('open')||$('modal').open||performance.now()<chestUnlock4920||(!retry&&pendingChest4920))return;
+ if(retry&&!pendingChest4920)return;
+ const revisionAtTap=state.chestOpenRev4920||0,epochAtTap=state.resetEpoch4918||0;
+ const total=retry?0:details.type==='openCases'?Object.values(details.counts).reduce((n,v)=>n+v,0):details.count;
+ if(!retry&&(!Number.isSafeInteger(total)||total<1||total>100))return;
+ if(!retry&&total>1&&!confirm('Открыть '+total+' сундуков за одну операцию?'))return;
+ chestBusy.add('open');resetOpenCounts4920();render();
+ try{
+   await enqueue(async()=>{
+     await flushTaps();if(!signedIn)return;
+     const packet=pendingChest4920||{...details,openRevision4920:revisionAtTap,resetEpoch4918:epochAtTap,requestId:crypto.randomUUID()};
+     if(!pendingChest4920)saveChest4920(packet);
+     const result=await send(packet);
+     saveChest4920(null);
+     if(packet.type==='openCases'){outcome('openCases',result);showReward(result)}
+     else showSkinReward4920(result);
+   });
+ }catch(error){
+   if(error.status&&error.status<500){saveChest4920(null);if(error.status===409){try{await enqueue(()=>send({type:'sync'}))}catch{}}}
+   else if(pendingChest4920)toast('Ответ не получен. Нажми «Проверить предыдущее открытие» — повторного списания не будет.');
+   if(!pendingChest4920)report(error);
+ }finally{chestBusy.delete('open');delayChest4920();render()}
+}
 function lootMarkup33(drops){
   return drops.map(({id,koins})=>!id?'<figure style="--rim:#ffd581"><img src="assets/koin495.svg" alt=""><figcaption>+'+koins+'</figcaption></figure>':'<figure style="--rim:'+skins[id].tier.color+'">'+skinImg(id)+'<figcaption>'+skins[id].name+'</figcaption></figure>').join('');
 }
@@ -849,21 +897,15 @@ function updateRange(el){
 async function chestAction(type) {
   const suffix=type.includes('Royal')?'Royal':'Chest';
   const count=quantity($(type.startsWith('buy')?'buy-count-'+suffix:'open-count-'+suffix));
-  if(type.startsWith('buy')&&!state.unlimited&&heartPreview.hearts<Math.max(1,count)*chestPrice)
+  if(type.startsWith('open'))return openChest4920({type,count});
+  if(!state.unlimited&&heartPreview.hearts<Math.max(1,count)*chestPrice)
     return toast('Недостаточно коинов. Не хватает '+format(Math.max(1,count)*chestPrice-heartPreview.hearts));
-  const action=type.startsWith('open')?'open':type;
-  if (!signedIn || chestBusy.has(action) || (action==='open' && $('modal').open)) return;
-  chestBusy.add(action);
-  render();
-  try {
-    await enqueue(async()=>{
-      await flushTaps();
-      if (!signedIn) return;
-      const result = await send({type,count,requestId:crypto.randomUUID()});
-      if(type.startsWith('buy')){
-        if(suffix==='Chest')outcome(type,result);
-        return receipt($('buy'+suffix),count);
-      }
+  if(!signedIn||chestBusy.has(type))return;
+  chestBusy.add(type);render();
+  try{await enqueue(async()=>{await flushTaps();if(!signedIn)return;const result=await send({type,count,requestId:crypto.randomUUID()});if(suffix==='Chest')outcome(type,result);receipt($('buy'+suffix),count)})}
+  catch(error){report(error)}finally{chestBusy.delete(type);render()}
+}
+function showSkinReward4920(result){
       $('loot33').hidden=!result.drops;
       $('rewardIcon').hidden=!!result.drops;
       const skin = skins[result.id];
@@ -895,9 +937,7 @@ async function chestAction(type) {
       if(result.koins)$('rewardText').insertAdjacentHTML('beforeend',extra497(result.koins));
       $('closeModal').focus();
       outcome('openSkinChest',result);
-    });
-  } catch(error) { report(error); }
-  finally { chestBusy.delete(action); render(); }
+ 
 }
 function showReward({ total, gems, bonus, koins }) {
   $('loot33').hidden=true;$('rewardIcon').hidden=false;
@@ -1041,33 +1081,50 @@ async function rank4915(id,loadMore=false){
    status.textContent=pagination.total?'Игроков: '+format(pagination.total)+' · показано '+format(rows.children.length):'Пока нет игроков.';
  }catch(e){if(ticket===rankTicket4915)status.textContent=e.message}
 }
+function setDeveloper4920(on){
+ if(!signedIn||!state.canTest||!adminApi4920||developerMode4920===on)return;
+ if(on){developerReturn4920=page;developerMode4920=true;visit('developer4920');$('developerPanel4920').hidden=false;$('gameShell').dataset.developer='yes';}
+ else{developerMode4920=false;$('developerPanel4920').hidden=true;$('gameShell').dataset.developer='no';const target=document.querySelector('#dock28 [data-tab="'+(developerReturn4920==='owned'?'cases':developerReturn4920)+'"]')||document.querySelector('#dock28 [data-tab="click"]');target.click()}
+ $('personal36').setAttribute('aria-pressed',String(!on));$('developer4920').setAttribute('aria-pressed',String(on));window.dispatchEvent(new Event('developer4920'));window.scrollTo(0,0);
+}
 function moderationSetup4915(){
- const dialog=$('moderation4915'),form=$('moderationForm4915'),out=$('moderationStatus4915'),reports=$('reports4915');
- const action=async packet=>api({...packet,requestId:crypto.randomUUID()});
- $('openModeration4915').onclick=()=>{dialog.showModal();$('moderationAdmin4915').hidden=!state.testMode;$('reportForm4915').hidden=!!state.testMode;out.textContent='';if(state.testMode)load()};
+ const dialog=$('moderation4915'),form=$('moderationForm4915'),out=$('moderationStatus4915'),reports=$('reports4915'),list=$('playerList4920'),detail=$('playerDetails4920'),more=$('morePlayers4920');
+ let cursor='',loadingPlayers=false,adminPending=null;
+ const action=async packet=>{if(!staffMode4920()||!adminApi4920)throw Error('Нет доступа.');return adminApi4920({...packet,requestId:packet.requestId||crypto.randomUUID()})};
+ const show=admin=>{dialog.showModal();$('moderationAdmin4915').hidden=!admin;$('reportForm4915').hidden=admin;out.textContent='';detail.textContent='';list.replaceChildren();more.hidden=true;if(admin)load()};
+ $('openModeration4915').onclick=()=>show(staffMode4920());
+ $('devPlayers4920').onclick=()=>{if(staffMode4920())show(true)};
+ $('devPromo4920').onclick=()=>$('promoOpen46').click();
+ $('devMail4920').onclick=()=>$('inbox47').click();
  async function load(){
    try{const data=await action({type:'moderation4915',mode:'reports'});reports.replaceChildren();
      for(const r of data.result){const row=document.createElement('article'),line=document.createElement('p');line.textContent=(r.kind==='cheat'?'Читер':'Ошибка')+' · '+(r.target||'—')+' · '+r.reason+' · от '+r.reporter;row.append(line);
-       if(!r.resolved){const done=document.createElement('button');done.textContent='Решено';done.onclick=async()=>{try{await action({type:'moderation4915',mode:'resolve',id:r.id});load()}catch(e){out.textContent=e.message}};row.append(done)}
+       if(!r.resolved){const done=document.createElement('button');done.textContent='Решено';done.onclick=async()=>{done.disabled=true;try{await action({type:'moderation4915',mode:'resolve',id:r.id});load()}catch(e){out.textContent=e.message;done.disabled=false}};row.append(done)}
        reports.append(row)}
      if(!data.result.length)reports.textContent='Жалоб пока нет.';
    }catch(e){out.textContent=e.message}
  }
+ function showPlayer(p){detail.textContent=(p.name||'Без имени')+' · '+p.id+'\nУровень '+p.level+' · '+(p.banned?'Заблокирован':'Активен')+'\nЗолото: '+format(p.gold)+' · Рубины: '+format(p.rubies)+' · Коины: '+format(p.koins);$('moderationId4915').value=p.id}
+ $('lookup4920').onclick=async()=>{try{const data=await action({type:'moderation4915',mode:'inspect',target:$('moderationId4915').value.trim().toUpperCase()});showPlayer(data.result)}catch(e){out.textContent=e.message}};
+ async function players(reset){
+   if(loadingPlayers)return;loadingPlayers=true;more.disabled=true;
+   if(reset){cursor='';list.replaceChildren()}
+   try{const data=await action({type:'moderation4915',mode:'players',cursor});for(const p of data.result.rows){const b=document.createElement('button');b.type='button';b.textContent=(p.name||'Без имени')+' · '+p.id+' · Ур. '+p.level+(p.banned?' · Бан':'');b.onclick=()=>showPlayer(p);list.append(b)}cursor=data.result.cursor;more.hidden=!cursor;
+   }catch(e){out.textContent=e.message}finally{loadingPlayers=false;more.disabled=false}
+ }
+ $('listPlayers4920').onclick=()=>players(true);more.onclick=()=>players(false);
  $('reloadReports4915').onclick=load;
- form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value;
-   if(mode==='reset'&&target==='TEST-ROOM-36'){$('resetTest4918').click();return}
-   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены. Тестовый профиль не изменится.':'Подтвердить '+mode+' для '+target+'?'))return;
-   const button=form.querySelector('button');button.disabled=true;
-   try{await action({type:'moderation4915',target,reason,mode,confirm:true});out.textContent=mode==='reset'?'Личный прогресс сброшен. Открой личный профиль, чтобы увидеть результат.':'Действие выполнено.';form.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
- };
- $('resetTest4918').onclick=async()=>{
-   if(!state.testMode||!confirm('Сбросить только тестовый профиль? Личный аккаунт останется без изменений.'))return;
-   const button=$('resetTest4918');button.disabled=true;
-   try{await enqueue(async()=>{await flushTaps();const data=await api({type:'resetTest4918',target:'TEST-ROOM-36',confirm:true,requestId:crypto.randomUUID()});applySnapshot(data);});out.textContent='Тестовый прогресс сброшен. Бесконечные ресурсы остаются доступны.';toast('Тестовый профиль сброшен')}
-   catch(e){out.textContent=e.message}finally{button.disabled=false}
+ $('moderationMode4915').onchange=()=>{$('balanceAdjustment4920').hidden=$('moderationMode4915').value!=='adjust'};
+ form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value,packet={type:'moderation4915',target,reason,mode,confirm:true};
+   if(mode==='adjust'){const raw=$('adjustAmount4920').value.trim();if(!/^[+-]?\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||!Number(raw))return out.textContent='Введи ненулевое целое изменение баланса.';packet.currency=$('adjustCurrency4920').value;packet.amount=Number(raw)}
+   if(adminPending&&adminPending.key!==JSON.stringify(packet))return out.textContent='Сначала повтори предыдущую операцию с теми же параметрами.';
+   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены.':mode==='adjust'?'Изменить баланс '+target+' на '+packet.amount+' ('+packet.currency+')?':'Подтвердить '+mode+' для '+target+'?'))return;
+   const button=form.querySelector('button.action');button.disabled=true;
+   const key=JSON.stringify(packet);if(!adminPending)adminPending={key,requestId:crypto.randomUUID()};packet.requestId=adminPending.requestId;
+   try{await enqueue(async()=>{await flushTaps();await action(packet);adminPending=null;if(target===currentPlayerId)await send({type:'sync'})});out.textContent=mode==='reset'?'Личный прогресс сброшен.':'Действие выполнено.';if(mode!=='reset')$('lookup4920').click();else detail.textContent='';}catch(e){if(e.status&&e.status<500)adminPending=null;out.textContent=e.message}finally{button.disabled=false}
  };
  $('reportForm4915').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,button=f.querySelector('button');button.disabled=true;
-   try{await action({type:'report4915',kind:$('reportKind4915').value,target:$('reportId4915').value.trim().toUpperCase(),reason:$('reportReason4915').value.trim()});out.textContent='Жалоба отправлена.';f.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
+   try{await api({type:'report4915',kind:$('reportKind4915').value,target:$('reportId4915').value.trim().toUpperCase(),reason:$('reportReason4915').value.trim(),requestId:crypto.randomUUID()});out.textContent='Жалоба отправлена.';f.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
  };
  $('rankPublic4915').onchange=async()=>{await runAction('public4915',{on:$('rankPublic4915').checked});$('rankPublic4915').checked=!!state.public4915;rank4915()};
 }
@@ -1158,7 +1215,8 @@ function setup() {
     const watch=new ResizeObserver(()=>{layoutDirty=true});
     watch.observe(companion);watch.observe($('coinButton'));
   }
-  $('modal').addEventListener('close',()=>{until=performance.now()+4000;});
+  $('modal').addEventListener('close',()=>{until=performance.now()+4000;delayChest4920();render()});
+  $('retryChest4920').onclick=()=>openChest4920(null,true);
   for(const [suffix,kind,name] of [['Chest','Skin','Treasure Chest'],['Royal','Royal','Royal Chest']]){
     for(const mode of ['buy','open']){
       const button=$(mode+suffix);
@@ -1184,9 +1242,9 @@ function setup() {
     visit(button.dataset.tab);
     if(page==='cabin'){roomStart=performance.now();roomFrame=-100;showCatalog('')}
     $('gameShell').dataset.home=page==='click'?'yes':'no';
-    $('skinNav28').hidden=!['skins','market'].includes(page);
+    $('skinNav28').hidden=true;
     for(const b of document.querySelectorAll('#skinNav28 button, #dock28 button')){
-      if(b.dataset.tab===page||(page==='market'&&b.dataset.tab==='skins'&&b.closest('.dock')))b.classList.add('active');
+      if(b.dataset.tab===page)b.classList.add('active');
     }
     const chest=['cases','owned'].includes(page);
     $('chestNav').hidden=!chest;
@@ -1226,7 +1284,7 @@ function setup() {
   coin.addEventListener('touchcancel',()=>{firstTouchEvent=null});
   document.body.addEventListener('click', event => {
     if(state.levels.duo&&event.pointerType==='touch'&&event.target.closest('#coinButton'))return;
-    if (!$('click').classList.contains('active') || !$('modal').classList.contains('hidden')) return;
+    if (developerMode4920 || !$('click').classList.contains('active') || !$('modal').classList.contains('hidden')) return;
     if (event.target.closest('button,a,input,label,textarea,select') && !event.target.closest('#coinButton')) return;
     if (!event.target.closest('dialog,#walker,#chatButton')) mine(event);
   });
@@ -1391,6 +1449,7 @@ function applySnapshot(data) {
     pendingTaps.length=0;doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=0;outstanding=null;combo=0;lastTap=-Infinity;clearTimeout(tapTimer);tapTimer=undefined;
     confirm31='';draft493=null;undo4918=null;dirty43=false;target44=null;
     try{localStorage.removeItem(queueKey())}catch{}
+    saveChest4920(null);
   }
   state = data.state;
   receive26();
@@ -1849,31 +1908,19 @@ async function signIn() {
   $('signInAgain').hidden = true;
   $('entryMessage').textContent = 'Проверяем аккаунт Telegram…';
   setupTelegram();
-  let testing=false;
-  try{testing=sessionStorage.getItem('test36')==='on'}catch{}
-  api=createGameApi(telegram.initData,testing);
+  try{sessionStorage.removeItem('test36')}catch{}
+  api=createGameApi(telegram.initData,false);
   try {
     const data = await api({ type:'sync' });
     state = data.state;
     currentPlayerId = data.playerId;
+    developerMode4920=false;adminApi4920=state.canTest?createGameApi(telegram.initData,true):null;
     $('profiles36').hidden=!state.canTest;
-    if(state.canTest){
-      $('testHint36').hidden=!testing;
-      for(const [id,target] of [['personal36',false],['test36',true]]){
-        const button=$(id);
-        button.setAttribute('aria-pressed',String(testing===target));
-        button.disabled=testing===target;
-        button.onclick=async()=>{
-          button.disabled=true;
-          try{
-            await enqueue(flushTaps);
-            if(!signedIn)throw Error('Войди заново');
-            sessionStorage.setItem('test36',target?'on':'off');
-            location.reload();
-          }catch(error){button.disabled=false;report(error)}
-        };
-      }
-    }
+    $('personal36').setAttribute('aria-pressed','true');
+    $('developer4920').setAttribute('aria-pressed','false');
+    $('personal36').onclick=()=>setDeveloper4920(false);
+    $('developer4920').onclick=()=>setDeveloper4920(true);
+    restoreChest4920();
     restoreLog();
     if (!installed) {
       refreshHearts();
@@ -1886,7 +1933,7 @@ async function signIn() {
     if (pendingTaps.length || outstanding) enqueue(flushTaps).catch(report);
     $('entry').hidden = true;
     $('gameShell').hidden = false;
-    document.querySelector('[data-tab="cabin"]').click();
+    document.querySelector('#dock28 [data-tab="click"]').click();
     layoutDirty=true;lastActivity=performance.now();
     companionMessage('happy',data.mined ? 'С последнего сохранения я добыл '+money26(data.mined)+' золота!' :
       'До следующего уровня '+(xpNow().need-xpNow().remain)+' XP.',5000,performance.now(),0);
@@ -1903,7 +1950,6 @@ async function signIn() {
     });
     if(!state.nickname) promptName();
   } catch (error) {
-    if(testing){try{sessionStorage.removeItem('test36')}catch{}}
     $('entryMessage').textContent = error.message;
     $('signInAgain').hidden = error.status === 401;
   } finally {
@@ -3011,19 +3057,19 @@ function setupSupport47(){
    }
  }
  async function fetch47(mode,extra={}){
-   const service=createGameApi(window.Telegram.WebApp.initData,!!state.testMode);
+   const service=staffMode4920()?adminApi4920:api;
    return (await service({type:'support47',mode,thread,before,visible499:true,news,requestId:crypto.randomUUID(),...extra})).result;
  }
  function open(id='',name=''){
-   clear.hidden=news?!!state.testMode:!!state.testMode&&!id;
+   clear.hidden=news?staffMode4920():staffMode4920()&&!id;
    revision++;thread=id;label=name;before=undefined;stamp='';field.value='';err.textContent='';
    log.replaceChildren();
    if(!chat.open)chat.showModal();
    nextMail4917=Date.now()+18000;
    $('who47').textContent=label;
-   $('back47').hidden=news||!state.testMode||!thread;
-   form.hidden=news?!state.testMode:!!state.testMode&&!thread;
-   gift.hidden=!news||!state.testMode;gift.value='';
+   $('back47').hidden=news||!staffMode4920()||!thread;
+   form.hidden=news?!staffMode4920():staffMode4920()&&!thread;
+   gift.hidden=!news||!staffMode4920();gift.value='';
    $('news498').setAttribute('aria-pressed',String(news));
    $('talk47').setAttribute('aria-pressed',String(!news));
    form.querySelector('button').textContent=news?'Отправить всем':'Отправить';
@@ -3031,7 +3077,7 @@ function setupSupport47(){
    refresh();
  }
  async function refresh(message=null){
-   const rev=revision,seq=++serial,inbox=!news&&state.testMode&&!thread;
+   const rev=revision,seq=++serial,inbox=!news&&staffMode4920()&&!thread;
    busy=true;field.disabled=!!message;
    try{
      const result=await fetch47(news?(message?'broadcast':'news'):message?'send':inbox?'inbox':'read',message||{});
@@ -3053,7 +3099,7 @@ function setupSupport47(){
          node.textContent=name+(item.unread?' ('+item.unread+')':'');
          node.onclick=()=>open(item.thread,name);
        }else{
-         const own=!news&&!!item.staff===!!state.testMode;
+         const own=!news&&!!item.staff===staffMode4920();
          if(!own&&!item.seen&&!clear.hidden)node.dataset.unread=item.id;
          node.className=own?'mine47':'';
          const title=document.createElement('b');
@@ -3063,8 +3109,8 @@ function setupSupport47(){
        }
        if(news&&item.gift){
          const btn=document.createElement('button');
-         btn.innerHTML=(window.en44?(item.claimed?'Claimed':state.testMode?'Gift':'Claim'):(item.claimed?'Получено':state.testMode?'Подарок':'Забрать'))+' · '+format(item.gift)+' '+koinIcon;
-         btn.disabled=!!item.claimed||state.testMode;
+         btn.innerHTML=(window.en44?(item.claimed?'Claimed':staffMode4920()?'Gift':'Claim'):(item.claimed?'Получено':staffMode4920()?'Подарок':'Забрать'))+' · '+format(item.gift)+' '+koinIcon;
+         btn.disabled=!!item.claimed||staffMode4920();
          btn.onclick=async()=>{
            btn.disabled=true;
            try{
@@ -3099,6 +3145,7 @@ function setupSupport47(){
  setInterval(poll,5000);
  document.addEventListener('visibilitychange',poll);
  window.addEventListener('focus',poll);
+ window.addEventListener('developer4920',()=>{revision++;nextMail4917=0;poll()});
 
 }
 function setup42(){
@@ -3122,12 +3169,12 @@ function setup42(){
  }
  setupSupport47();
  $('promoOpen46').onclick=()=>{
-   $('redeem46').hidden=!!state.testMode;
-   $('create471').hidden=!state.testMode;
+   $('redeem46').hidden=staffMode4920();
+   $('create471').hidden=!staffMode4920();
    promo.showModal();
  };
  async function promoAction(create){
-   if(claim.disabled)return;
+   if(claim.disabled||(create&&!staffMode4920()))return;
    const amount=$('amount471'),packet={type:create?'issue471':'promoRedeem',requestId:crypto.randomUUID()};
    if(create){
      packet.amount=Number(amount.value.trim());
@@ -3140,7 +3187,7 @@ function setup42(){
    if(!create)packet.code=code.value.trim();
    claim.disabled=issue.disabled=true;notice.textContent='';
    try{
-     const result=await enqueue(async()=>{await flushTaps();return create?(await api(packet)).result:send(packet)});
+     const result=await enqueue(async()=>{await flushTaps();return create?(await adminApi4920(packet)).result:send(packet)});
      if(create){
        issued.hidden=false;issued.value=result.code;issued.select();
        amount.value='';
@@ -3178,15 +3225,15 @@ function setup42(){
  ['cases','За золото покупай сундуки с рубинами. За коины можно получить новые скины. Открывай покупки во вкладке «Открыть».','chestNav'],
  ['shop','Трать рубины на улучшения. Автодобыча работает и в твоё отсутствие, до 24 часов за один период отсутствия.','upgrades'],
  ['shop','Кулак даёт +0,01 за уровень. Эпическое нажатие даёт +0,02, а в серии ×2 даёт +0,04. Лимит автодобычи и эпического нажатия составляет 500 уровней, запаса ритма — 1000.','upgrades'],
- ['skins','Здесь твоя коллекция. Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','skinNav28'],
- ['skins','На маркет можно выставить легендарные и мифические скины из сундуков. Торговля только за коины, комиссия 20%. Остальные скины из сундуков можно обменять на рубины.','skinNav28'],
+ ['skins','Здесь твоя коллекция. Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','dock28'],
+ ['skins','На маркет можно выставить легендарные и мифические скины из сундуков. Торговля только за коины, комиссия 20%. Остальные скины из сундуков можно обменять на рубины.','dock28'],
  ['cabin','В гардеробе примерь одежду. В разделе «Корпус» меняй мой цвет.','wear31'],
  ['cabin','Давай обустроимся! В разделе «Дом» выбери мебель. Перетаскивай её пальцем, а для поворота просто коснись.','decor31'],
  ['cabin','Поставь маленький декор на стол или камин. Нажми «Сохранить», чтобы выйти из расстановки. Потом коснись мебели, и я побегу к ней!','decor31'],
  ["cabin", "В конверте мои письма и подарки. Забери подарок за 48 часов после отправки. Красная точка означает, что осталось непрочитанное.", "inbox47"],
  ["cabin", "Вторая вкладка почты — поддержка. Нажми i для правил. Корзина убирает прочитанные письма, а незабранные подарки остаются до конца срока.", "inbox47"],
  ["cases", "В Treasure и Royal выпадает либо скин с шансом 45%, либо от 1 до 25 коинов с шансом 55%. Раскрой список под сундуком, чтобы увидеть скины.", "chestNav"],
- ["skins", "Базовые скины за 1 коин меняют вид золота. Для бонуса надень скин с редкостью. Кнопка i покажет прибавку за нажатия и автодобычу.", "skinNav28"],
+ ["skins", "Базовые скины за 1 коин меняют вид золота. Для бонуса надень скин с редкостью. Кнопка i покажет прибавку за нажатия и автодобычу.", "dock28"],
  ["cabin", "В разделе «Окна и двери» примерь дверь и выбери окно с рамой или без неё. Перетащи их вдоль стены. Мебель можно выдвинуть за край и вернуть за видимую часть.", "decor31"],
  ["cabin", "Поверни камин топкой к себе, чтобы увидеть огонь. На полку можно поставить маленький декор.", "decor31"],
  ['cabin','Нажми на коин или рубин в балансе. Выбери количество и подтверди обмен. За 1 коин ты получишь 3 рубина или 500 золота. Обратного обмена нет.','koin411'],
@@ -3212,7 +3259,7 @@ function setup42(){
    $('lesson42').textContent=text;
    $('next42').textContent=single?'Готово':(i+1)+' / '+lessons.length+(i===lessons.length-1?' · Готово':' · Дальше');
  }
- $('learn42').onclick=()=>{settings.close();$('hint44').hidden=true;single=false;i=0;lesson();tour.showModal()};
+ $('learn42').onclick=()=>{if(staffMode4920())setDeveloper4920(false);settings.close();$('hint44').hidden=true;single=false;i=0;lesson();tour.showModal()};
  const advance=()=>{if(single){tour.close();return}i++;lesson()};
  $('next42').onclick=advance;
  tour.onclick=e=>{if(e.target===tour)advance()};
@@ -3227,7 +3274,7 @@ function setup42(){
  }
  $('skip42').onclick=$('stop44').onclick=skip;
  tour.oncancel=e=>{e.preventDefault();skip()};
- tour.onclose=()=>{document.querySelector('.focus44')?.classList.remove('focus44');if(!single)document.querySelector('[data-tab="cabin"]').click()};
+ tour.onclose=()=>{document.querySelector('.focus44')?.classList.remove('focus44');if(!single)document.querySelector('#dock28 [data-tab="click"]').click()};
  $('show44').onclick=()=>{single=true;i=offer;$('hint44').hidden=true;lesson();tour.showModal()};
  let next=performance.now()+18000;
  setInterval(()=>{
