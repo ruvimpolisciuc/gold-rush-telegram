@@ -1,3 +1,4 @@
+import * as aura4921 from './aura4921.js';
 import * as home41 from './home41.js';
 import * as loft40 from './loft40.js';
 import * as studio38 from "./studio38.js";
@@ -20,7 +21,7 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
    if(!elements.has(name))elements.set(name,{dataset:{},addEventListener(){},appendChild(el){if(el.className?.includes('with-heart'))shown++},remove(){},classList:{add(){},remove(){},contains(){return false}},style:{},getBoundingClientRect:()=>({width:200,height:200}),value:'1'});
    return elements.get(name);
   };
-  const context=vm.createContext({...rules,art,clothesMarkup,crypto,console,performance:{now:()=>now},
+  const context=vm.createContext({...rules,...aura4921,art,clothesMarkup,crypto,console,performance:{now:()=>now},
    localStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)},
    window:{matchMedia:()=>({matches:true}),addEventListener(){}},document:{getElementById:get,createElement:get,addEventListener(){},hidden:false},
    setInterval(){},requestAnimationFrame(){},setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id},clearTimeout:i=>timers.delete(i),
@@ -578,4 +579,40 @@ test('4.9.20: rapid opens use one explicit count and retry the same request afte
  assert.equal(packets.length,1);
  fail=false;await context.openChest4920(null,true);
  assert.equal(packets.length,2);assert.deepEqual(packets[1],packets[0]);assert.equal(packets[1].counts.wood,1);assert.equal(saved.size,0);
+});
+
+test('4.9.21: coin aura extends past the arena on narrow phones without blocking controls',async()=>{
+ const {AURA_SIDE4921,auraGeometry4921,createAura4921,drawAuraScene4921}=await import('./aura4921.js');
+ const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+ assert.match(css,/#click \.arena\{overflow:visible\}/);
+ assert.match(css,/#click\.active\{position:relative;z-index:4\}/);
+ assert.match(css,/#click #aura28\{[^}]+width:var\(--aura-side\);height:auto;[^}]+pointer-events:none/);
+ assert.match(css,/#click \.play-info\{position:relative;z-index:2\}/);
+ for(const [width,height] of [[320,568],[390,844],[430,932],[530,640]]){
+   const arena=width-20,stage=Math.max(146,Math.min(250,height*.30));
+   const side=Math.min(arena+12,stage+184,520);
+   const coin=Math.min(arena*.62,232,Math.max(135,height*.28));
+   const geometry=auraGeometry4921(coin,side);
+   const a=createAura4921('eye',5);a.radius=geometry.radius;
+   const gradients=[];
+   const ctx=new Proxy({createRadialGradient(...args){gradients.push(args[5]);return {addColorStop(){}}}},{get(o,k){return k in o?o[k]:()=>{}}});
+   drawAuraScene4921(ctx,a,1000,true);
+   assert.ok(side>stage+60);
+   assert.ok(Math.max(...gradients)*side/AURA_SIDE4921>stage/2+15);
+ }
+});
+
+test('4.9.21: aura profiles vary by skin and rapid taps bound and expire all transient effects',async()=>{
+ const {AURA_LIMIT4921,auraProfile4921,createAura4921,auraActivity4921,drawAuraScene4921}=await import('./aura4921.js');
+ assert.notEqual(auraProfile4921('eye',5).accent,auraProfile4921('royal',5).accent);
+ assert.notEqual(auraProfile4921('eye',5).motif,auraProfile4921('royal',5).motif);
+ const a=createAura4921('eye',5);
+ const ctx=new Proxy({createRadialGradient(){return {addColorStop(){}}}},{get(o,k){return k in o?o[k]:()=>{}}});
+ for(let t=0;t<10000;t+=10){auraActivity4921(a,t,0,30,()=>.5);assert.ok(a.particles.length<=AURA_LIMIT4921);assert.ok(a.waves.length<=4)}
+ assert.ok(a.particles.length>0);
+ assert.ok(a.heat<=1);
+ drawAuraScene4921(ctx,a,10000);
+ assert.ok(a.particles.length>0);
+ drawAuraScene4921(ctx,a,12000);
+ assert.equal(a.particles.length,0);assert.equal(a.waves.length,0);
 });

@@ -1,13 +1,14 @@
 'use strict';
-import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4920-release1';
-import {room40,floor40,unproject40} from './loft40.js?v=4920-release1';
+import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4921-release1';
+import {room40,floor40,unproject40} from './loft40.js?v=4921-release1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4920-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4920-release1';
-import {createGameApi} from './online.js?v=4920-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4921-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4921-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4921-release1';
+import {createGameApi} from './online.js?v=4921-release1';
 let state = defaults();
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
 const staffMode4920=()=>developerMode4920&&!!state.canTest;
@@ -35,99 +36,38 @@ function quantity(input) {
   const count = Number(input.value);
   return Number.isSafeInteger(count) && count > 0 ? count : 0;
 }
-const glow28={rank:0,color:'#f9f4ff',key:'',last:-1000,frame:-1000,heat:0};
-function drawCardRays(ctx,a,t,hit,power){
-  const n=skins[a.key].rays, fire=a.key==='ember',ice=a.key==='frost',
-    snake=a.key==='venom',moon=a.key==='eclipse';
-  ctx.rotate(ice?Math.PI/6:moon?t*.25:snake?-t*.4:0);
-  for(let i=0;i<n;i++){
-    ctx.rotate(2*Math.PI/n);
-    const wave=Math.sin(i*4+t*(fire?7:2.5));
-    const length=113+wave*9+(hit+power*.5)*(ice?51:35)+(i%2?0:10);
-    const bend=snake?wave*27:moon?13:0;
-    const width=(fire?8:ice?4:6)+hit*4;
-    ctx.fillStyle=a.color;
-    ctx.globalAlpha=.17+.06*wave+hit*.48;
-    ctx.beginPath();ctx.moveTo(69,-width);
-    ctx.lineTo(length,bend);ctx.lineTo(69,width);ctx.fill();
-    if(ice){
-      ctx.beginPath();ctx.moveTo(length-18,-10);ctx.lineTo(length-9,0);ctx.lineTo(length-18,10);ctx.stroke();
-    }
-    const u=(t*(fire?1.3:.54)+i*.618)%1;
-    const x=96+u*48+hit*18,y=bend+wave*6;
-    ctx.globalAlpha=(1-u)*(.62+hit*.38);
-    ctx.fillStyle=i%2?a.color:'#fff7d3';
-    ctx.fillRect(x,y,fire?7:3,3);
-    if(moon||a.key==='royal'){ctx.fillRect(x-3,y,9,3);ctx.fillRect(x,y-3,3,9)}
-  }
-}
+let glow28=createAura4921('luck',0);
 function setAura28(key){
  const r=Math.max(0,tiers.indexOf(skins[key].tier));
- Object.assign(glow28,{rank:r,key,color:skins[key].tint||['#fff4ff','#6aff9e','#55d5ff','#c271ff','#ffbf32','#ff3845'][r],heat:0,last:-1000});
- $('coinArea').style.setProperty('--aura',glow28.color);
- $('coinArea').dataset.rank=String(r);
- $('aura28').getContext?.('2d')?.clearRect(0,0,400,300);
+ clearTimeout(glow28.hitTimer);
+ const visible=glow28.visible;
+ glow28=createAura4921(key,r);glow28.visible=visible;
+ const area=$('coinArea');
+ area.style.setProperty('--aura',glow28.primary);
+ area.style.setProperty('--aura-accent',glow28.accent);
+ area.dataset.rank=String(r);area.dataset.hit4920='0';
+ $('aura28').getContext?.('2d')?.clearRect(0,0,AURA_SIDE4921,AURA_SIDE4921);
 }
-function burst28(){
- const a=glow28,now=performance.now();
- a.heat=Math.min(1,a.heat*Math.exp(-(now-a.last)/450)+.24);
- a.last=now;
- const area=$('coinArea');area.dataset.hit4920='1';clearTimeout(a.hitTimer);a.hitTimer=setTimeout(()=>{area.dataset.hit4920='0'},300);
+function burst28(offset){
+ const a=glow28;
+ if(reduceMotion.matches)return;
+ auraActivity4921(a,performance.now(),offset,combo);
+ const area=$('coinArea');area.dataset.hit4920='1';clearTimeout(a.hitTimer);a.hitTimer=setTimeout(()=>{area.dataset.hit4920='0'},360);
 }
 function drawAura28(now){
- const a=glow28,r=a.rank,age=now-a.last,hit=Math.max(0,1-age/460);
- if(reduceMotion.matches||now-a.frame<(hit?31:65))return;
- const ctx=$('aura28').getContext?.('2d');if(!ctx)return;
- a.frame=now;
- ctx.clearRect(0,0,400,300);ctx.save();ctx.translate(200,150);
- const t=now*.001,power=a.heat*Math.exp(-age/520),size=130+Math.sin(t*3)*4+hit*15;
- const halo=ctx.createRadialGradient(0,0,68,0,0,size+30);
- halo.addColorStop(0,a.color);halo.addColorStop(1,'transparent');
- ctx.globalAlpha=.2+r*.045+hit*.22+power*.2;ctx.fillStyle=halo;ctx.fillRect(-190,-150,380,300);
- ctx.fillStyle=ctx.strokeStyle=a.color;ctx.lineWidth=2;
- if(skins[a.key]?.card){
-   drawCardRays(ctx,a,t,hit,power);ctx.restore();return;
+ const a=glow28,still=reduceMotion.matches;
+ if(!a.visible||(!a.dirty&&still))return;
+ const active=now-a.lastTap<1150||a.particles.length>0||a.waves.length>0;
+ // High refresh only during an actual burst. Idle uses a lower frame rate.
+ if(!a.dirty&&now-a.frame<(active?31:a.rank>=3?62:90))return;
+ const canvas=$('aura28'),ctx=canvas.getContext?.('2d');if(!ctx)return;
+ if(a.layout){
+   const width=canvas.clientWidth,coin=$('coinButton').clientWidth;
+   if(!width||!coin)return;
+   a.radius=auraGeometry4921(coin,width).radius;a.layout=false;
  }
- if(r===4){
-   const sun=a.key==='legendary';
-   ctx.rotate(t*(sun?.19:.07));
-   for(let i=0;i<(sun?18:12);i++){
-     ctx.rotate(Math.PI/(sun?9:6));
-     const len=(sun?133+16*Math.sin(i*8+t*3):116+45*((t*.34+i*.23)%1))+power*22;
-     ctx.globalAlpha=(sun?.19:.26)+hit*.25+.08*Math.sin(t+i);
-     ctx.beginPath();ctx.moveTo(84,-7);ctx.lineTo(len,0);ctx.lineTo(84,7);ctx.fill();
-   }
- }
- if(r===2||r===5){
-   ctx.globalAlpha=.2+hit*.6;
-   ctx.beginPath();ctx.arc(0,0,108+hit*4+(1-hit)*23,0,Math.PI*2);ctx.stroke();
-   if(r===5){
-     ctx.rotate(t*.9);
-     for(let j=0;j<5;j++){ctx.rotate(Math.PI*.4);ctx.beginPath();ctx.arc(0,0,113+8*Math.sin(j+t*4),0,1.04);ctx.stroke()}
-   }
- }
- if(r===3){
-   ctx.globalAlpha=.55+hit*.4;
-   for(let i=0;i<4;i++){
-     ctx.rotate(Math.PI/2);ctx.beginPath();
-     for(let j=0;j<=10;j++){
-       const ang=j*.126+t*.5,rad=109+Math.sin(j*11+i+Math.floor(t*8))*(5+8*power);
-       ctx.lineTo(rad*Math.cos(ang),rad*Math.sin(ang));
-     }ctx.stroke();
-   }
- }
- if(r<2){
-   for(let i=0;i<9;i++){ctx.rotate(Math.PI*2/9);ctx.globalAlpha=.12+hit*.30;ctx.beginPath();ctx.moveTo(76,-4);ctx.lineTo(143+hit*28,0);ctx.lineTo(76,4);ctx.fill()}
- }
- if(r>0||hit)for(let i=0;i<5+r*3;i++){
-   const u=(i*.618+t*(r===5?.65:.28))%1,ang=i*2.4+t*.32;
-   const rad=95+u*(41+25*power),sz=2+(i%3)+2*hit;
-   ctx.globalAlpha=(1-u)*.86;ctx.fillStyle=i%3?a.color:'#fff6dd';
-   ctx.fillRect(Math.cos(ang)*rad,Math.sin(ang)*rad,sz,r===5?sz*2:sz);
- }
- ctx.restore();
+ a.frame=now;a.dirty=false;drawAuraScene4921(ctx,a,now,still);
 }
-
 function updateCoin() {
   const skin = skins[state.activeSkin];
   coinImage.src = skinSource(skin,'glow');
@@ -138,7 +78,7 @@ function updateCoin() {
 }
 
 function pressCoin(offset) {
-   burst28();
+  burst28(offset);
   if (reduceMotion.matches) return;
   coinSpring.speed = Math.min(coinSpring.speed + 7.5, 14);
   coinSpring.spin = Math.max(-105, Math.min(105, coinSpring.spin + offset * 100));
@@ -564,7 +504,7 @@ function heartReaction(now){
 function visit(tab){
   lastSkinTap=null;
   if(tab!=='click')stopScene4918();
-  page=tab; layoutDirty=true; awake(performance.now());
+  page=tab; layoutDirty=true; glow28.layout=glow28.dirty=true; awake(performance.now());
   const total=heartPreview.hearts, owned=(state.skinChests||0)+(state.royalChests||0);
   const extra=Object.values(state.extras||{}).reduce((a,b)=>a+b,0);
   const stock=Object.values(state.inventory).reduce((a,b)=>a+b,0);
@@ -1210,11 +1150,16 @@ function setup() {
     cardDouble4916($('case-buy-'+key).closest('.case'),$('case-buy-'+key));
     $('case-open-' + key).addEventListener('click', () => openCases({ [key]: quantity($('open-count-' + key)) }));
   }
-  window.addEventListener('resize',()=>{layoutDirty=true});
+  window.addEventListener('resize',()=>{layoutDirty=true;glow28.layout=glow28.dirty=true});
   if(window.ResizeObserver){
-    const watch=new ResizeObserver(()=>{layoutDirty=true});
-    watch.observe(companion);watch.observe($('coinButton'));
+    const watch=new ResizeObserver(()=>{layoutDirty=true;glow28.layout=glow28.dirty=true});
+    watch.observe(companion);watch.observe($('coinButton'));watch.observe($('aura28'));
   }
+  if(window.IntersectionObserver){
+    const auraObserver=new IntersectionObserver(entries=>{glow28.visible=entries[0].isIntersecting;if(glow28.visible)glow28.dirty=true},{rootMargin:'100px 0px'});
+    auraObserver.observe($('coinArea'));
+  }
+  reduceMotion.addEventListener?.('change',()=>{glow28.particles.length=0;glow28.waves.length=0;glow28.dirty=true;$('coinArea').dataset.hit4920='0'});
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;delayChest4920();render()});
   $('retryChest4920').onclick=()=>openChest4920(null,true);
   for(const [suffix,kind,name] of [['Chest','Skin','Treasure Chest'],['Royal','Royal','Royal Chest']]){
