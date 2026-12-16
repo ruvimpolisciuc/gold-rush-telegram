@@ -1,6 +1,6 @@
 // Original mine props, shared by the mining screen and IIWII's workshop.
 // Cosmetic only: no account fields, timers on the server or reward mutations.
-import {animal38} from './studio38.js?v=4933-release1';
+import {animal38} from './studio38.js?v=4934-release1';
 
 const limit=n=>Math.max(0,Math.min(100,Math.floor(Number(n)||0)));
 const hue=(h,s,l)=>'hsl('+h+' '+s+'% '+l+'%)';

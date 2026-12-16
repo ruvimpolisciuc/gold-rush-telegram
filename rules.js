@@ -1,4 +1,4 @@
-import {mineIncomeUnits4933} from './mine4925.js?v=4933-release1';
+import {mineIncomeUnits4933} from './mine4925.js?v=4934-release1';
 const cases = {
   wood: { name: 'Деревянный сундук',nameEn:'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Золотой сундук',nameEn:'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
@@ -6,12 +6,12 @@ const cases = {
   obsidian: { name: 'Обсидиановый сундук',nameEn:'Obsidian Chest', image: 'pixel_lava_chest.webp', cost: 1550, coinChance:35, coinPrize:10, bonusBase: 150, min: 72, max: 96 }
 };
 const upgrades = {
-  duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить клики и коины за касание.', base:120, scale:1, icon:'icon_1_fist' },
-  tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: '+0,01 кликов за уровень. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
-  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,10 кликов в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
-  rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между кликами. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1.5, stepTenths: 2, icon: 'icon_3_rhythm' },
+  duo: { cap:120, name:'ДВА КАСАНИЯ', desc:'Навсегда. Касайся монеты двумя пальцами одновременно, чтобы удвоить токины и коины за касание.', base:120, scale:1, icon:'icon_1_fist' },
+  tap: { cap:1000000, name: 'СИЛЬНЫЙ КУЛАК', desc: '+0,01 токинов за уровень. Серия не умножает бонус.', base: 1, scale: 1, icon: 'icon_1_fist' },
+  auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,10 токинов в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
+  rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между нажатиями. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1.5, stepTenths: 2, icon: 'icon_3_rhythm' },
   magnet: { limit:10, cap:600, name: 'МАГНИТ КОИНОВ', desc: 'От 0,3% до 1% за 10 уровней. Коин гарантирован за 250 попыток в серии.', base: 18, scale: 1.5, icon: 'icon_4_magnet' },
-  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 кликов за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
+  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 токинов за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
 };
 const skins = {
   luck: { name: 'Удача',nameEn:'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -143,7 +143,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=4933-release1';
+export {closet,slots} from './closet2.js?v=4934-release1';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {

@@ -378,7 +378,7 @@ test('4.2 feeding debits once and caps hunger',t=>{
  assert.throws(()=>act('feed','feed42',{key:'apple',price:10,force:true}),/Цена/);
  assert.equal(act('feed','feed42',{key:'apple',price:300,force:true}).state.coins,5);
  seed('empty',{...defaults(),lastSave:100000,coins:0});
- assert.throws(()=>act('empty','feed42',{key:'pie',price:1200}),/золота/);
+ assert.throws(()=>act('empty','feed42',{key:'pie',price:1200}),/токинов/);
 });
 test('4.2 shelf slots are scoped to the host and survive a move',t=>{
  const {seed,act}=fixture(t);
@@ -766,3 +766,13 @@ test('Wall doors can be bought at the edge, replaced and moved. Window stays ind
  assert.ok(s.decorOn.sageDoor&&s.decorOn.ivoryPane&&!s.decorOn.moonDoor&&!s.decorOn.clearPane);
 });
 
+
+test('4.9.34 tutorial toggle is reversible, per-account, persistent and validates booleans',t=>{
+ const {act,restart}=fixture(t);
+ assert.ok(!act('first').state.noTips44);
+ assert.equal(act('first','setTips4934',{enabled:false}).state.noTips44,true);
+ restart();assert.equal(act('first').state.noTips44,true);assert.ok(!act('second').state.noTips44);
+ assert.throws(()=>act('first','setTips4934',{enabled:'false'}),{status:400});
+ assert.equal(act('first','setTips4934',{enabled:true}).state.noTips44,false);
+ restart();assert.equal(act('first').state.noTips44,false);
+});

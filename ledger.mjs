@@ -139,7 +139,7 @@ function applyAction(player, input, now) {
         if(kind==='depth')requireThat(next<=miningLevel4925(state),'Нужен соответствующий уровень майнинга.');
         const cost=mineSpec4925(kind,next).cost;
         requireThat(input.price===cost,'Цена изменилась. Обнови игру.',409);
-        requireThat(free||state.coins>=cost,'Недостаточно золота.');
+        requireThat(free||state.coins>=cost,'Недостаточно токинов.');
         if(!free)state.coins-=cost;
         m[kind]=next;result={kind,level:next,spent:free?0:cost};
       }else requireThat(false,'Выбери улучшение шахты.');
@@ -168,18 +168,22 @@ function applyAction(player, input, now) {
     case 'skip44':
       state.noTips44=true;
       return {};
+    case 'setTips4934':
+      requireThat(typeof input.enabled==='boolean','Некорректная настройка обучения.');
+      state.noTips44=!input.enabled;
+      return {enabled:!state.noTips44};
     case 'feed42': {
       requireThat(Object.hasOwn(food42,key),'Выбери еду.');
       const [,cost,gain]=food42[key],before=fullness42(state,now);
       requireThat(input.price===cost,'Цена изменилась. Обнови игру.');
       requireThat(before<100||input.force===true,'Я уже сыт!');
-      requireThat(free||state.coins>=cost,'Недостаточно золота.');
+      requireThat(free||state.coins>=cost,'Недостаточно токинов.');
       if(!free)state.coins-=cost;
       state.meals44=(state.meals44||0)+1;state.meal42=now;state.fed42=Math.min(100,before+gain);
       return {fullness:state.fed42};
     }
     case 'gold411':
-      requireThat(false,'Обмен коинов на клики отключён.',409);
+      requireThat(false,'Обмен коинов на токины отключён.',409);
       break;
     case 'rubies411': {
       requireThat(Number.isSafeInteger(count)&&count>0,'Введи целое количество коинов больше нуля.');
@@ -217,7 +221,7 @@ function applyAction(player, input, now) {
       requireThat(Object.hasOwn(cases, key) && isCount(count) && count<=100 && Number.isSafeInteger(cases[key].cost * count),
         'Укажи целое количество сундуков.');
       const cost = cases[key].cost * count;
-      requireThat(free || (state.coins >= cost), 'Недостаточно золота.');
+      requireThat(free || (state.coins >= cost), 'Недостаточно токинов.');
       if(!free) state.coins -= cost;
       requireThat(Number.isSafeInteger(state.inventory[key]+count),'Слишком много сундуков.');
       state.inventory[key] += count;
@@ -364,7 +368,7 @@ function applyAction(player, input, now) {
         requireThat(item.cost && !Object.hasOwn(state.decorOwned,key),'Уже куплено.');
         requireThat(!item.copyOf||state.decorOwned[item.previousCopy],'Сначала купи предыдущую копию.');
         requireThat(input.price===item.cost,'Цена изменилась. Обнови игру.');
-        requireThat(free || state.coins>=item.cost,'Недостаточно золота.');
+        requireThat(free || state.coins>=item.cost,'Недостаточно токинов.');
         if(!free) state.coins-=item.cost;
         state.decorOwned[key]=true;
       }else{
@@ -567,6 +571,7 @@ export function createLedger(db, transaction, sandbox=false) {
         db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(target.public_id);
         const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,public4915:old.public4915,resetEpoch4918:(old.resetEpoch4918||0)+1,heartCursor:randomInt(1,4294967296),historyAfter:db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM sales),0),COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0)) n').get().n,noteIndex:(old.noteIndex||0)+1};
         if(old.mine4925)fresh.mine4925=newMine4925();
+        if(typeof old.noTips44==='boolean')fresh.noTips44=old.noTips44;
         fresh.mail=[{id:fresh.noteIndex,at:now,text:'Прогресс сброшен администратором. Причина: '+reason}];
         write({...target,state:fresh,tap:{at:now,credit:3,combo:0}});
         return fresh;

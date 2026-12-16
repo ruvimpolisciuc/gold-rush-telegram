@@ -623,12 +623,12 @@ test('4.9.33: only ruby exchange is offered; amounts and lost-response retries r
  const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  assert.match(html,/<div id="currency411"[^>]*>[\s\S]*?3 за 1 коин/); assert.match(html,/<div id="clickSwap4922"/);
- assert.match(html,/data-sort="clicks"[^>]*><img[^>]*>Нажатия<\/button><button data-sort="gold"[^>]*><img[^>]*>Клики/);
+ assert.match(html,/data-sort="clicks"[^>]*><img[^>]*>Нажатия<\/button><button data-sort="gold"[^>]*><img[^>]*>Токины/);
  assert.match(html,/<div id="mineScene4922">\s*<div id="companion"[\s\S]*?<section id="click"/);
  assert.match(css,/#mineScene4922 #click \.arena\{background:transparent\}/);
  assert.match(css,/#gameShell\[data-home=no\] #mineScene4922,#gameShell\[data-developer=yes\] #mineScene4922\{display:none!important\}/);
  const {english44}=await import('./locale44.js');
- assert.equal(english44('Клики'),'Clicks');assert.equal(english44('Нажатия'),'Taps');
+ assert.equal(english44('Токины'),'Tokens');assert.equal(english44('Нажатия'),'Taps');
  const els=new Map(),choices=[{value:'rubies',checked:true},{value:'gold',checked:false}],packets=[];
  let seq=0,fail=false,gate;
  const get=id=>{
@@ -702,7 +702,7 @@ test('4.9.24: a fast click pair and another chest cannot start a second purchase
  assert.equal(packets.length,3);
 });
 
-test('4.9.33: tutorial visits thirteen current destinations, supports back and replay without spending',()=>{
+test('4.9.34: tutorial visits fourteen current destinations, supports back, reversible setting, skip and replay',async()=>{
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8'),html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
  const code=src.slice(src.indexOf(' const lessons=[',src.indexOf('function setup42')),src.indexOf('\n}\nconst spoken42'));
  const elements=new Map(),visited=[],highlighted=[],stored=new Map();
@@ -712,16 +712,49 @@ test('4.9.33: tutorial visits thirteen current destinations, supports back and r
    const parts=sel.split(' ');
    for(const p of parts){if(p.startsWith('#'))assert.ok(html.includes('id="'+p.slice(1)+'"'),sel);else if(p.startsWith('.'))assert.ok(new RegExp('class="[^"]*'+p.slice(1)).test(html),sel);else if(p.startsWith('[data-tab='))assert.ok(html.includes(p.slice(1,-1)),sel)}
    return el(sel)
- },querySelectorAll(){return []},hidden:false};
- let timer;
- const env=vm.createContext({$:el,document,settings:el('settings'),tour:el('tour42'),staffMode4920:()=>false,localPlayerKey:()=> 'test',read44:(k,d)=>stored.get(k)||d,write44:(k,v)=>stored.set(k,v),setInterval:f=>{timer=f},setTimeout(){},performance:{now:()=>0},signedIn:true,state:{mine4925:{},clicks:0},drag33:false,busy31:false,confirm31:false});
- vm.runInContext(code,env);timer();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 13');
- for(let i=1;i<13;i++)el('next42').onclick();
- assert.equal(el('tourProgress4933').textContent,'13 / 13');
- el('prev42').onclick();assert.equal(el('tourProgress4933').textContent,'12 / 13');
+ },querySelectorAll(){return []},addEventListener(){},hidden:false};
+ let timer; const state={mine4925:{},clicks:0},packets=[];
+ const env=vm.createContext({$:el,document,settings:el('settings'),tour:el('tour42'),staffMode4920:()=>false,localPlayerKey:()=> 'test',read44:(k,d)=>stored.get(k)||d,write44:(k,v)=>stored.set(k,v),setInterval:f=>{timer=f},clearTimeout(){},setTimeout(){},performance:{now:()=>0},signedIn:true,state,drag33:false,busy31:false,confirm31:false,guidanceEvent4934(){},crypto:{randomUUID:()=> 'uuid'},enqueue:f=>f(),flushTaps:async()=>{},send:async p=>{packets.push(p);state.noTips44=!p.enabled},report:e=>{throw e}});
+ vm.runInContext(code,env);timer();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 14');
+ for(let i=1;i<14;i++)el('next42').onclick();
+ assert.equal(el('tourProgress4933').textContent,'14 / 14');
+ el('prev42').onclick();assert.equal(el('tourProgress4933').textContent,'13 / 14');
  el('next42').onclick();el('next42').onclick();assert.equal(el('tour42').open,false);
  assert.ok(visited.includes('#chestNav [data-tab="owned"]'));assert.ok(visited.includes('#dock28 [data-tab="leaders4915"]'));
- assert.ok(highlighted.includes('.mineNav4930'));assert.ok(stored.get('guidance4933:test').includes(-1));
- el('learn42').onclick();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 13');
+ assert.ok(highlighted.includes('.mineNav4930'));assert.ok(stored.get('guidance4934:test').finished);assert.ok(highlighted.includes('#skinInfo497'));
+ el('learn42').onclick();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 14');
+ el('skip42').onclick();assert.equal(el('tour42').open,false);assert.equal(packets.length,0);
+ el('tipsEnabled4934').checked=false;await el('tipsEnabled4934').onchange();
+ assert.equal(state.noTips44,true);assert.equal(el('learn42').disabled,true);assert.equal(packets[0].type,'setTips4934');
+ el('learn42').onclick();assert.equal(el('tour42').open,false);
+ el('tipsEnabled4934').checked=true;await el('tipsEnabled4934').onchange();assert.equal(state.noTips44,false);
+ el('learn42').onclick();assert.equal(el('tour42').open,true);
+ 
 });
 
+
+test('4.9.34 contextual guidance uses real impediments, revisits and better owned skins without judging inactivity',async()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8'),mine=await import('./mine4925.js');
+ const pick=vm.runInNewContext(src.slice(src.indexOf('function guideTopic4934('),src.indexOf('function hintIndex44('))+';guideCandidate4934',{...rules,...mine});
+ const now=10000000,state={...rules.defaults(),mine4925:mine.newMine4925(),clicks:65,coins:1000,ownedSkins:{luck:true,legendary:true}};
+ const sig={activity:now-5000,blocks:[],nav:[],page:'click'};
+ assert.equal(pick(state,sig,{},now).topic,5);
+ assert.equal(pick({...state,noTips44:true},sig,{},now),null);
+ assert.equal(pick(state,{...sig,activity:now-31000},{},now),null);
+ assert.equal(pick(state,sig,{5:now-1000},now),null);
+ const blocks=[{topic:9,at:now-1500},{topic:9,at:now-1000}];
+ assert.equal(pick(state,{...sig,blocks},{},now).reason,'blocked');
+ const nav=['skins','shop','skins','market','skins'].map((page,i)=>({page,at:now-10000+i*1000}));
+ assert.equal(pick(state,{...sig,nav},{},now).reason,'nav');
+ assert.equal(pick({...state,ownedSkins:{luck:true}},{...sig,nav:nav.slice(0,4)},{},now),null);
+});
+
+test('4.9.34 token currency and tap count are separate; mining keeps its destination',async()=>{
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ assert.match(html,/<small id="coinLabel">Токины<\/small>/);
+ assert.match(html,/data-tab="click"[^>]*><img[^>]*>Майнинг<\/button>/);
+ assert.match(html,/data-sort="clicks"[^>]*><img[^>]*>Нажатия<\/button><button data-sort="gold"[^>]*><img[^>]*>Токины/);
+ assert.match(src,/XP зависит от числа нажатий, а не от редкости/);
+ const {english44}=await import('./locale44.js');
+ assert.equal(english44('Токины'),'Tokens');assert.equal(english44('Майнинг'),'Mining');
+});

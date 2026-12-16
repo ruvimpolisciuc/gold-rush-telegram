@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=4933-release1">
-  <script type="module" src="locale44.js?v=4933-release1"></script>
-  <script type="module" src="game.js?v=4933-release1"></script>
+  <link rel="stylesheet" href="style.css?v=4934-release1">
+  <script type="module" src="locale44.js?v=4934-release1"></script>
+  <script type="module" src="game.js?v=4934-release1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -26,11 +26,11 @@
     </header>
     <div id="profiles36" hidden><button id="personal36">Личный</button><button id="developer4920">Разработчик</button></div>
     <section class="stats" aria-label="Баланс и доход">
-      <div id="clickSwap4922" class="stat stat-gold" aria-label="Клики"><span class="stat-icon"><img id="balanceSkin" src="assets/currency.webp" alt=""></span><span><small id="coinLabel">Клики</small><strong id="coins">0</strong></span></div>
+      <div id="clickSwap4922" class="stat stat-gold" aria-label="Токины"><span class="stat-icon"><img id="balanceSkin" src="assets/currency.webp" alt=""></span><span><small id="coinLabel">Токины</small><strong id="coins">0</strong></span></div>
       <button id="ruby411" class="stat stat-ruby" aria-label="Обмен коинов"><span class="stat-icon"><img src="assets/ruby.webp" alt=""></span><span><small>Рубины</small><strong id="gems">0</strong></span></button>
       <button id="koin411" class="stat stat-power" aria-label="Обмен коинов"><img width="22" src="assets/koin495.svg" alt=""><span><small>Коины</small><strong id="hearts">0</strong></span></button></section>
     <nav class="dock" id="dock28" aria-label="Разделы игры">
-      <button class="tab active" aria-current="page" data-tab="click"><img src="assets/nav/game-29.webp" alt="">Майнить</button>
+      <button class="tab active" aria-current="page" data-tab="click"><img src="assets/nav/game-29.webp" alt="">Майнинг</button>
       <button class="tab" data-tab="cabin"><svg viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffce74" d="M14 1h5v4h-5zM16 5h1v4h-1z"/><path fill="#6c489b" stroke="#cdabfc" stroke-width="2" d="M4 9h24v17H4zM7 28h5v1H7zm13 0h5v1h-5z"/><path fill="#211135" d="M7 12h18v11H7z"/><path fill="#f2d9ff" d="M10 15h3v4h-3zm9 0h3v4h-3zm-5 5h4v1h-4z"/></svg>IIWII</button>
       <button class="tab" data-tab="skins"><img src="assets/nav/skins-29.webp" alt="">Скины</button>
       <button class="tab" id="transferTab" data-tab="market"><img src="assets/nav/market-29.webp" alt="">Маркет</button>
@@ -50,19 +50,19 @@
     </section>
     <div id="mineScene4922">
     <div id="companion" class="companion" data-mood="idle">
-      <div class="companion-copy"><button type="button" id="chatButton">IIWII</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель кликов">×1</span></div>
+      <div class="companion-copy"><button type="button" id="chatButton">IIWII</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель токинов">×1</span></div>
       <canvas id="mineMainLife4930" class="mineLife4930" width="320" height="126" aria-hidden="true"></canvas><div id="walker" aria-hidden="true"><div class="robotBody"><canvas id="mineWalker4925" width="96" height="82" hidden aria-hidden="true"></canvas><span id="costume"></span><canvas id="act27" width="80" height="44"></canvas><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="arm4928 left"><i class="forearm4929"><i class="hand4929"></i></i></i><i class="arm4928 right"><i class="forearm4929"><i class="hand4929"><i class="pick"></i></i></i></i><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div></div>
     </div>
     <canvas id="mineMainBg4926" width="640" height="360" hidden aria-hidden="true"></canvas>
-    <section id="click" class="page active" aria-label="Майнить">
+    <section id="click" class="page active" aria-label="Майнинг">
       <div class="play-layout">
         <article class="arena">
           <div class="coin-area" id="coinArea">
             <button type="button" class="info497" id="workInfo497" aria-label="О скине">i</button><canvas id="aura28" width="540" height="540" aria-hidden="true"></canvas><div class="halo" aria-hidden="true"></div>
-            <button id="coinButton" aria-label="Получить клики"><img id="coinImage" src="assets/skins/luck.png" alt="Монета «Удача»" draggable="false"></button>
+            <button id="coinButton" aria-label="Получить токины"><img id="coinImage" src="assets/skins/luck.png" alt="Монета «Удача»" draggable="false"></button>
             <div id="particles" aria-hidden="true"></div>
           </div>
-        <b class="gain">За клик <span id="power"></span><small id="meter498"></small></b></article>
+        <b class="gain">За нажатие <span id="power"></span><small id="meter498"></small></b></article>
         <aside class="play-info" aria-label="Прогресс и добыча">
           <article class="panel level">
             <div class="panel-head"><h3>Опыт</h3><small id="miningRank4925"></small><small id="xpText">0 / 50 XP</small></div>
@@ -71,7 +71,7 @@
           <article class="panel rhythm">
             <div class="panel-head"><h3>Серия</h3><b id="comboText">0</b></div>
             <progress id="rhythmMeter" max="100" value="0" aria-label="Время до сброса серии"></progress>
-            <small>6 кликов подряд открывают шанс на коин. С 20-го клика клики ×1,5, с 60-го — ×2.</small>
+            <small>6 нажатий подряд открывают шанс на коин. С 20-го нажатия токины ×1,5, с 60-го — ×2.</small>
           </article>
           <article class="panel income">
             <div><i class="botIcon" aria-hidden="true"></i><span>Добыча IIWII</span><b id="autoRate">0 / сек</b></div>
@@ -112,10 +112,10 @@
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
 </template>
-    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Майнинг растёт за подтверждённые нажатия: 50 × уровень² XP. Глубина шахты не может превышать уровень майнинга.</p><p>Улучшения шахты, Иви и кирки увеличивают добычу. Чтобы ручная игра оставалась выгоднее, Иви добывает не более половины базового ручного клика в секунду и не более 0,25 клика/с.</p><p>С первого улучшения Иви с ним всегда будет собака. Каждое улучшение шахты добавляет новую деталь. Вагонетка приезжает и уезжает автоматически.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
+    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Майнинг растёт за подтверждённые нажатия: 50 × уровень² XP. Глубина шахты не может превышать уровень майнинга.</p><p>Улучшения шахты, Иви и кирки увеличивают добычу. Чтобы ручная игра оставалась выгоднее, Иви добывает не более половины дохода от базового ручного нажатия в секунду и не более 0,25 токина/с.</p><p>С первого улучшения Иви с ним всегда будет собака. Каждое улучшение шахты добавляет новую деталь. Вагонетка приезжает и уезжает автоматически.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
     <section id="leaders4915" class="page">
       <header class="section-head"><h2>Рейтинг игроков</h2></header>
-      <div id="rankSort4915" role="group" aria-label="Рейтинг по" data-value="clicks"><button data-sort="clicks" aria-pressed="true"><img src="assets/nav/game-29.webp" alt="">Нажатия</button><button data-sort="gold" aria-pressed="false"><img src="assets/currency.webp" alt="">Клики</button><button data-sort="rubies" aria-pressed="false"><img src="assets/ruby.webp" alt="">Рубины</button><button data-sort="koins" aria-pressed="false"><img src="assets/koin495.svg" alt="">Коины</button></div>
+      <div id="rankSort4915" role="group" aria-label="Рейтинг по" data-value="clicks"><button data-sort="clicks" aria-pressed="true"><img src="assets/nav/game-29.webp" alt="">Нажатия</button><button data-sort="gold" aria-pressed="false"><img src="assets/currency.webp" alt="">Токины</button><button data-sort="rubies" aria-pressed="false"><img src="assets/ruby.webp" alt="">Рубины</button><button data-sort="koins" aria-pressed="false"><img src="assets/koin495.svg" alt="">Коины</button></div>
       <small>Нажатия — за всё время. Доход — с обновления 4.9.15.</small>
       <label class="rankPrivacy4915"><input type="checkbox" id="rankPublic4915"> Показывать моё игровое имя другим игрокам</label>
       <p id="rankStatus4915" role="status"></p><div id="rankRows4915"></div><button id="rankMore4916" hidden>Показать ещё</button><div id="rankProfile4915" hidden></div>
@@ -181,7 +181,7 @@
       
     </section>
 
-      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.33 <span id="online498" hidden></span></small>
+      <small style="display:block;text-align:center;color:var(--muted);margin:8px">GOLD RUSH · 4.9.34 <span id="online498" hidden></span></small>
   </main>
   <dialog id="dawn28"><h2>First Ray</h2><p>Купить и надеть за 150 коинов и 250 рубинов? Скин останется в твоей коллекции. Продажа недоступна.</p><button class="action" id="buyDawn28">Купить</button><button id="cancelDawn28">Отмена</button></dialog>
   <dialog id="intro" aria-labelledby="hello"><form id="nameForm">
@@ -220,18 +220,18 @@
     <div><button id="duplicates35">Только дубликаты</button><button id="all35">Продать всё</button></div>
   </div>
   <p aria-live="polite"></p><form method="dialog"><button class="action" value="no">Отмена</button><button class="action" value="yes">Продать</button></form></dialog><dialog id="about497" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><div id="facts497"></div></dialog><dialog id="options42"  class="sheet42">
-<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.33</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
+<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.34</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
 <div id="prefs44">
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Звук <input type="checkbox" id="sound44"></label>
 <label>Иви <input type="range" min="0" max="100" id="bot44"></label>
 <label>Погода <input type="range" min="0" max="100" id="rain44"></label></div>
-<div class="services472"><button id="promoOpen46">Промокоды</button></div><button id="editName">Изменить имя</button><button id="openModeration4915">Жалобы и модерация</button><button id="learn42">Обучение с IIWII</button>
+<div class="services472"><button id="promoOpen46">Промокоды</button></div><button id="editName">Изменить имя</button><button id="openModeration4915">Жалобы и модерация</button><section id="training4934" aria-label="Обучение"><label class="trainingSwitch4934" for="tipsEnabled4934"><span><b>Обучение и подсказки</b><small>Иви поможет освоиться в игре и подскажет при затруднениях.</small></span><input id="tipsEnabled4934" type="checkbox" role="switch" checked></label><button id="learn42">Пройти обучение заново</button></section>
 
 <button data-close42>Закрыть</button></dialog>
-<dialog class="sheet42" id="food42"><h2>Обед для IIWII</h2><p>Сытость снижается на 1% за 6 минут. При нулевой сытости нажатия и автодобыча дают на 20% меньше кликов. Любая еда вернёт полный доход.</p><div id="dishes42"></div><button data-close42>Назад</button></dialog>
-<aside id="hint44" hidden><b class="botIcon"></b><span id="tip44"></span><button id="show44">Показать</button><button id="stop44">Пропустить</button></aside>
-<dialog class="sheet42" id="tour42" aria-labelledby="lessonTitle4933"><div id="guide42"><span class="botIcon"></span><b>IIWII</b><span id="tourProgress4933"></span><button id="skip42" aria-label="Пропустить обучение">Пропустить ✕</button></div><progress id="tourProgressBar4933" max="13" value="1" aria-label="Обучение"></progress><h3 id="lessonTitle4933"></h3><p id="lesson42"></p><div class="tourControls4933"><button id="prev42">Назад</button><button id="next42">Далее</button></div></dialog>
+<dialog class="sheet42" id="food42"><h2>Обед для IIWII</h2><p>Сытость снижается на 1% за 6 минут. При нулевой сытости нажатия и автодобыча дают на 20% меньше токинов. Любая еда вернёт полный доход.</p><div id="dishes42"></div><button data-close42>Назад</button></dialog>
+<aside id="hint44" hidden aria-live="polite"><b class="botIcon"></b><span id="tip44"></span><button id="show44">Показать</button><button id="stop44">Не сейчас</button></aside>
+<dialog class="sheet42" id="tour42" aria-labelledby="lessonTitle4933"><div id="guide42"><span class="botIcon"></span><b>IIWII</b><span id="tourProgress4933"></span><button id="skip42" aria-label="Закрыть обучение">Закрыть ✕</button></div><progress id="tourProgressBar4933" max="14" value="1" aria-label="Обучение"></progress><h3 id="lessonTitle4933"></h3><p id="lesson42"></p><div class="tourControls4933"><button id="prev42">Назад</button><button id="next42">Далее</button></div></dialog>
 <dialog id="swap411" class="sheet42">
 <button class="close48" data-close42 aria-label="Закрыть">×</button>
 <h2>Обмен коинов</h2>
@@ -262,7 +262,7 @@
 <dialog id="moderation4915" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><h2>Жалобы и модерация</h2>
   <form id="reportForm4915" class="moderationForm4915"><label>Тип жалобы<select id="reportKind4915"><option value="cheat">Подозрение на читы</option><option value="bug">Ошибка игры</option></select></label>
     <label>ID игрока (для читов обязательно)<input id="reportId4915" maxlength="19" placeholder="GR-…"></label><label>Что произошло?<textarea id="reportReason4915" required minlength="3" maxlength="500" rows="4"></textarea></label><button class="action">Отправить жалобу</button></form>
-  <section id="moderationAdmin4915" hidden><form id="moderationForm4915" class="moderationForm4915"><label>ID игрока<input id="moderationId4915" required maxlength="19" placeholder="GR-…"></label><label>Действие<select id="moderationMode4915"><option value="ban">Заблокировать</option><option value="unban">Разблокировать</option><option value="reset">Сбросить личный прогресс</option><option value="adjust">Изменить баланс</option></select></label><div id="balanceAdjustment4920" hidden><label>Валюта<select id="adjustCurrency4920"><option value="gold">Клики</option><option value="rubies">Рубины</option><option value="koins">Коины</option></select></label><label>Изменение (+ / −)<input id="adjustAmount4920" inputmode="text" placeholder="+100 или -100"></label></div><label>Причина<textarea id="moderationReason4915" required minlength="3" maxlength="500" rows="3"></textarea></label><button class="action">Подтвердить</button></form><h3>Аккаунты</h3><div class="developerActions4920"><button id="lookup4920" type="button">Найти по ID</button><button id="listPlayers4920" type="button">Список игроков</button></div><div id="playerDetails4920" role="status"></div><div id="playerList4920"></div><button id="morePlayers4920" type="button" hidden>Следующие игроки</button><h3>Жалобы игроков</h3><button id="reloadReports4915">Обновить</button><div id="reports4915"></div></section>
+  <section id="moderationAdmin4915" hidden><form id="moderationForm4915" class="moderationForm4915"><label>ID игрока<input id="moderationId4915" required maxlength="19" placeholder="GR-…"></label><label>Действие<select id="moderationMode4915"><option value="ban">Заблокировать</option><option value="unban">Разблокировать</option><option value="reset">Сбросить личный прогресс</option><option value="adjust">Изменить баланс</option></select></label><div id="balanceAdjustment4920" hidden><label>Валюта<select id="adjustCurrency4920"><option value="gold">Токины</option><option value="rubies">Рубины</option><option value="koins">Коины</option></select></label><label>Изменение (+ / −)<input id="adjustAmount4920" inputmode="text" placeholder="+100 или -100"></label></div><label>Причина<textarea id="moderationReason4915" required minlength="3" maxlength="500" rows="3"></textarea></label><button class="action">Подтвердить</button></form><h3>Аккаунты</h3><div class="developerActions4920"><button id="lookup4920" type="button">Найти по ID</button><button id="listPlayers4920" type="button">Список игроков</button></div><div id="playerDetails4920" role="status"></div><div id="playerList4920"></div><button id="morePlayers4920" type="button" hidden>Следующие игроки</button><h3>Жалобы игроков</h3><button id="reloadReports4915">Обновить</button><div id="reports4915"></div></section>
   <p id="moderationStatus4915" role="status"></p><button data-close42>Закрыть</button>
 </dialog></body>
 </html>

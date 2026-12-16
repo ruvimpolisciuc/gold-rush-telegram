@@ -1498,3 +1498,17 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .tourControls4933{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
 #tour42 #next42,#tour42 #prev42{width:100%;margin:0}
 #tour42 #prev42:disabled{opacity:.42}
+
+/* Account-level tutorial preference. */
+#training4934{margin:10px 0;padding:11px 12px;background:#2e2337;border:1px solid #7c617c;border-radius:11px}
+.trainingSwitch4934{display:flex;align-items:center;gap:14px;justify-content:space-between;cursor:pointer}
+.trainingSwitch4934 span{display:grid;gap:5px;min-width:0}
+.trainingSwitch4934 b{font-size:14px;color:#ffe5b0}
+.trainingSwitch4934 small{font-size:12px;line-height:1.35;color:#d4bfdb}
+#tipsEnabled4934{appearance:none;-webkit-appearance:none;flex:none;width:43px;height:25px;background:#574956;border:1px solid #a38b9f;border-radius:16px;margin:0;position:relative;cursor:pointer}
+#tipsEnabled4934::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;background:#e8d9eb;border-radius:50%}
+#tipsEnabled4934:checked{background:#b28d55;border-color:#e8c88d}
+#tipsEnabled4934:checked::after{left:21px;background:#fff0c9}
+#tipsEnabled4934:disabled{opacity:.6}
+#training4934 #learn42{width:100%;margin:10px 0 0}
+#training4934 #learn42:disabled{opacity:.45;cursor:default}

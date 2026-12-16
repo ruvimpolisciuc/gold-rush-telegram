@@ -2,35 +2,37 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4933-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4933-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4933-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4933-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4933-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4933-release1';
-import {createMineLife4930} from './mine-life4930.js?v=4933-release1';
-import {createGameApi} from './online.js?v=4933-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4934-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4934-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4934-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4934-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4934-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4934-release1';
+import {createMineLife4930} from './mine-life4930.js?v=4934-release1';
+import {createGameApi} from './online.js?v=4934-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
 const staffMode4920=()=>developerMode4920&&!!state.canTest;
 let toastTimer;
+let guidanceEvent4934=()=>{};
 const coinImage = $('coinImage');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const coinSpring = { depth: 0, speed: 0, tilt: 0, spin: 0 };
 let combo = 0, lastTap = -Infinity;
 const caseKeys = Object.keys(cases);
 const koinIcon='<img class="heart-icon" src="assets/koin495.svg" alt="коин">';
-function gold498(){return '<img class="heart-icon gold498" src="'+skinSource(skins[state.activeSkin],'glint')+'" alt="клики">'}
+function gold498(){return '<img class="heart-icon gold498" src="'+skinSource(skins[state.activeSkin],'glint')+'" alt="токины">'}
 const rubyIcon = '<img class="ruby-icon" src="assets/ruby.webp" alt="рубинов">';
 
 function toast(message) {
   const element = $('toast');
   const host=document.querySelector?.('dialog[open]')||document.body;
   if(host?.appendChild&&element.parentElement!==host)host.appendChild(element);
-  element.textContent = message.replace(/Недостаточно золота/g,'Недостаточно кликов');
+  element.textContent = message.replace(/Недостаточно золота/g,'Недостаточно токинов');
   element.style.color=/недостаточно|не хватает|нужно/i.test(message)?'#ff9797':'';
   element.classList.add('show');
+  if(/недостаточно|не хватает|нужен уровень|not enough|level required/i.test(message))guidanceEvent4934('blocked',page);
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => element.classList.remove('show'), 1900);
 }
@@ -135,7 +137,7 @@ function paintXP(animate=false){
 function paintTool(){
   if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture="yes";pick.style.backgroundImage="url("+pickImage4926(spec.level)+")"}return;}
   const n=state.levels.auto, tool=gear(n), next=tools25.find(t=>t[0]>n);
-  $('equipment').textContent=(tool?tool[1]+' кирка · '+income42(state)+' кликов/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
+  $('equipment').textContent=(tool?tool[1]+' кирка · '+income42(state)+' токинов/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
     (next?' · '+next[1]+' с ур. '+next[0]:'');
   if(tool) companion.style.setProperty?.('--ore',tool[2]);
 }
@@ -740,7 +742,7 @@ function acceptClick(event, now) {
     lastTap = -Infinity;
     if (now - lastGuardNotice > 4000) {
       lastGuardNotice = now;
-      companionMessage('alert', 'Слишком ровный или быстрый поток кликов. Сделай короткую паузу.', 1900, now);
+      companionMessage('alert', 'Слишком ровный или быстрый поток нажатий. Сделай короткую паузу.', 1900, now);
     }
     return false;
   }
@@ -758,7 +760,7 @@ function mine(event, factor=1) {
   combo = protect||gap <= comboWindow(state) ? combo + 1 : 1;
   lastTap = now;
   if(firstTouch){firstTouch=false;say('first',['Вот он, первый звон!','Я поймал этот звук.']);}
-  if(combo===20 || combo===60) say(combo===60?'max':'streak',['Антенна в такт!','Слышу ровный ритм.'],'excited',2,'Клики ×'+comboMultiplier(combo).toLocaleString('ru-RU')+'.');
+  if(combo===20 || combo===60) say(combo===60?'max':'streak',['Антенна в такт!','Слышу ровный ритм.'],'excited',2,'Токины ×'+comboMultiplier(combo).toLocaleString('ru-RU')+'.');
   if(factor===2)doubles.push(pendingTaps.length);
   pendingTaps.push(Math.min(5001, Math.round(gap)));
   paintXP(true);
@@ -884,7 +886,7 @@ function lootMarkup33(drops){
    const amount=(n,src,alt)=>'<span><img loading="lazy" decoding="async" src="assets/'+src+'" alt="'+alt+'">+'+Number(n)+'</span>';
    const num='<b class="dropNo4923">#'+(i+1)+'</b>';
    if(skin)return '<figure style="--rim:'+skin.tier.color+'">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+skin.image+'.png" alt=""><figcaption><strong>'+skin.name+'</strong><small>'+skin.tier.label+'</small></figcaption></figure>';
-   if(chest)return '<figure style="--rim:#ff9da8">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+chest.image+'" alt=""><figcaption><strong>'+chest.name+'</strong><div class="dropAmounts4923">'+amount(gems,'ruby.webp','Рубины')+(bonus?amount(bonus,'currency.webp','Клики'):'')+(koins?amount(koins,'koin495.svg','Коины'):'')+'</div></figcaption></figure>';
+   if(chest)return '<figure style="--rim:#ff9da8">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+chest.image+'" alt=""><figcaption><strong>'+chest.name+'</strong><div class="dropAmounts4923">'+amount(gems,'ruby.webp','Рубины')+(bonus?amount(bonus,'currency.webp','Токины'):'')+(koins?amount(koins,'koin495.svg','Коины'):'')+'</div></figcaption></figure>';
    return '<figure style="--rim:#ffd581">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/koin495.svg" alt=""><figcaption><strong>+'+Number(koins)+'</strong><small>Коины</small></figcaption></figure>';
  }).join('');
 }
@@ -928,7 +930,7 @@ async function purchaseChest4924(details,retry=false){
   const n=details.count;
   if(!Number.isSafeInteger(n)||n<0||n>100)return;
   const missing=Math.max(1,n)*unit-balance;
-  if(!state.unlimited&&missing>0)return toast('Недостаточно '+(details.type==='buyCases'?'кликов':'коинов')+'. Не хватает '+(details.type==='buyCases'?money26(missing):format(missing)));
+  if(!state.unlimited&&missing>0)return toast('Недостаточно '+(details.type==='buyCases'?'токинов':'коинов')+'. Не хватает '+(details.type==='buyCases'?money26(missing):format(missing)));
   if(!n)return;
  }
  const epochAtTap=state.resetEpoch4918||0,revisionAtTap=state.chestPurchaseRev4924||0;
@@ -1138,7 +1140,7 @@ async function rank4915(id,loadMore=false){
      const back=document.createElement('button');back.textContent='Назад к рейтингу';back.onclick=()=>rank4915();profile.append(back);
      const heading=document.createElement('h2');heading.textContent=(p.name||p.id)+' · уровень '+p.level;profile.append(heading);
      const info=document.createElement('p');info.textContent=p.id+' · '+format(p.clicks)+' нажатий';profile.append(info);
-     const stats=document.createElement('p');stats.textContent='Заработано: '+format(p.gold)+' кликов · '+format(p.rubies)+' рубинов · '+format(p.koins)+' коинов';profile.append(stats);
+     const stats=document.createElement('p');stats.textContent='Заработано: '+format(p.gold)+' токинов · '+format(p.rubies)+' рубинов · '+format(p.koins)+' коинов';profile.append(stats);
      profile.append(renderMineProfile4925(p));
      const collection=document.createElement('div');collection.className='rankCollection4915';
      for(const k of p.skins){if(!Object.hasOwn(skins,k))continue;const item=document.createElement('div');item.innerHTML=skinImg(k);const label=document.createElement('p');label.textContent=skins[k].name;item.append(label);collection.append(item)}
@@ -1180,7 +1182,7 @@ function moderationSetup4915(){
      if(!data.result.length)reports.textContent='Жалоб пока нет.';
    }catch(e){out.textContent=e.message}
  }
- function showPlayer(p){detail.textContent=(p.name||'Без имени')+' · '+p.id+'\nУровень '+p.level+' · '+(p.banned?'Заблокирован':'Активен')+'\nКлики: '+format(p.gold)+' · Рубины: '+format(p.rubies)+' · Коины: '+format(p.koins);$('moderationId4915').value=p.id}
+ function showPlayer(p){detail.textContent=(p.name||'Без имени')+' · '+p.id+'\nУровень '+p.level+' · '+(p.banned?'Заблокирован':'Активен')+'\nТокины: '+format(p.gold)+' · Рубины: '+format(p.rubies)+' · Коины: '+format(p.koins);$('moderationId4915').value=p.id}
  $('lookup4920').onclick=async()=>{try{const data=await action({type:'moderation4915',mode:'inspect',target:$('moderationId4915').value.trim().toUpperCase()});showPlayer(data.result)}catch(e){out.textContent=e.message}};
  async function players(reset){
    if(loadingPlayers)return;loadingPlayers=true;more.disabled=true;
@@ -1194,7 +1196,7 @@ function moderationSetup4915(){
  form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value,packet={type:'moderation4915',target,reason,mode,confirm:true};
    if(mode==='adjust'){const raw=$('adjustAmount4920').value.trim();if(!/^[+-]?\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||!Number(raw))return out.textContent='Введи ненулевое целое изменение баланса.';packet.currency=$('adjustCurrency4920').value;packet.amount=Number(raw)}
    if(adminPending&&adminPending.key!==JSON.stringify(packet))return out.textContent='Сначала повтори предыдущую операцию с теми же параметрами.';
-   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены.':mode==='adjust'?'Изменить баланс '+target+' на '+packet.amount+' ('+({gold:'Клики',rubies:'Рубины',koins:'Коины'}[packet.currency]||packet.currency)+')?':'Подтвердить '+mode+' для '+target+'?'))return;
+   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены.':mode==='adjust'?'Изменить баланс '+target+' на '+packet.amount+' ('+({gold:'Токины',rubies:'Рубины',koins:'Коины'}[packet.currency]||packet.currency)+')?':'Подтвердить '+mode+' для '+target+'?'))return;
    const button=form.querySelector('button.action');button.disabled=true;
    const key=JSON.stringify(packet);if(!adminPending)adminPending={key,requestId:crypto.randomUUID()};packet.requestId=adminPending.requestId;
    try{await enqueue(async()=>{await flushTaps();await action(packet);adminPending=null;if(target===currentPlayerId)await send({type:'sync'})});out.textContent=mode==='reset'?'Личный прогресс сброшен.':'Действие выполнено.';if(mode!=='reset')$('lookup4920').click();else detail.textContent='';}catch(e){if(e.status&&e.status<500)adminPending=null;out.textContent=e.message}finally{button.disabled=false}
@@ -1496,7 +1498,7 @@ let pendingCoins = 0, sendingCoins = 0;
 const projectedBalance = () => state.coins*100+(state.cents||0) + pendingCoins + sendingCoins + previewAuto;
 function paintBalance() {
   $('coins').textContent = state.unlimited?'∞':projectedBalance()>=1e7?compact42(projectedBalance()/100):money26(projectedBalance());
-  $('coinLabel').textContent = !state.unlimited && (pendingCoins || sendingCoins || previewAuto) ? 'Клики ≈' : 'Клики';
+  $('coinLabel').textContent = !state.unlimited && (pendingCoins || sendingCoins || previewAuto) ? 'Токины ≈' : 'Токины';
 }
 const localPlayerKey = () => currentPlayerId + (state.resetVersion ? '_reset'+state.resetVersion : '');
 const queueKey = () => 'goldrush_minute_v1_' + localPlayerKey()+(state.resetEpoch4918?'_epoch'+state.resetEpoch4918:'');
@@ -1568,7 +1570,8 @@ function report(error) {
 async function send(payload) {
   const data = await api(payload);
   applySnapshot(data);
-  if(payload.resume && data.mined) companionMessage('happy','С последнего сохранения я добыл '+money26(data.mined)+' кликов!',4900);
+  if(['skin','upgrade35','upgrade','mineAction4925','openCases','openSkinChest','openRoyalChest','openBatch4923','buyCases','buySkinChest','buyRoyalChest','rubies411'].includes(payload.type))guidanceEvent4934('resolved',page);
+  if(payload.resume && data.mined) companionMessage('happy','С последнего сохранения я добыл '+money26(data.mined)+' токинов!',4900);
   return data.result;
 }
 
@@ -1624,7 +1627,7 @@ async function sendBatch() {
 
   if (result.accepted < sent) {
     combo = 0;
-    companionMessage('alert', 'Часть слишком быстрых кликов не засчиталась.', 2200);
+    companionMessage('alert', 'Часть слишком быстрых нажатий не засчиталась.', 2200);
   } else if (next > level && next>beforeSyncLevel) {
     say('level',['Звёздочка на корпус!'],'excited',3,'Уровень '+next+'.');
   }
@@ -1822,7 +1825,7 @@ function draw26(result){
   $('lots26').innerHTML=rows26.map((r,j)=>{
     const s=skins[r.skin], own=r.seller===currentPlayerId;
     const star=!own&&['all','favorites'].includes(view26);
-    const price=view26==='history'?(own?'Продано':'Куплено')+' · '+(r.currency==='gold'?money26(r.price)+' кликов':marketMoney4915(r.price)):
+    const price=view26==='history'?(own?'Продано':'Куплено')+' · '+(r.currency==='gold'?money26(r.price)+' токинов':marketMoney4915(r.price)):
       view26==='stats'?(r.low?'от '+marketMoney4915(r.low):'Нет лотов'):
       view26==='offers'?(own?'Предлагают ':'Моя цена ')+marketMoney4915(r.amount):
       r.price?marketMoney4915(r.price):'Выставить';
@@ -1839,7 +1842,7 @@ function details27(r){
   const s=skins[r.skin],own=r.seller===currentPlayerId;
   const a=k=>action26(k,0),fee=Math.round(r.price/5);
   let body=r.price?marketMoney4915(r.price)+' '+koinIcon:'Из коллекции',actions='';
-  if(view26==='history'){const currency=r.currency==='gold'?' кликов':' коинов',money=r.currency==='gold'?money26:marketMoney4915;body=date26(r.created)+'<br>'+(own?'Продано за '+money(r.price)+' · получено '+money(r.price-r.fee):'Куплено за '+money(r.price))+currency;}
+  if(view26==='history'){const currency=r.currency==='gold'?' токинов':' коинов',money=r.currency==='gold'?money26:marketMoney4915;body=date26(r.created)+'<br>'+(own?'Продано за '+money(r.price)+' · получено '+money(r.price-r.fee):'Куплено за '+money(r.price))+currency;}
   else if(view26==='stats'){
     body=chart28(r);actions=action26('find',0,'Смотреть лоты');
   }else if(view26==='offers'){
@@ -2053,7 +2056,7 @@ async function signIn() {
     $('gameShell').hidden = false;
     document.querySelector('#dock28 [data-tab="click"]').click();
     layoutDirty=true;lastActivity=performance.now();
-    companionMessage('happy',data.mined ? 'С последнего сохранения я добыл '+money26(data.mined)+' кликов!' :
+    companionMessage('happy',data.mined ? 'С последнего сохранения я добыл '+money26(data.mined)+' токинов!' :
       'До следующего уровня '+(xpNow().need-xpNow().remain)+' XP.',5000,performance.now(),0);
     if(!log26.some(m=>m.text.includes('«First Ray» теперь')))record26('«First Ray» теперь в коллекции за 150 коинов и 250 рубинов.');
     if(window.firstLanguage45)await new Promise(resolve=>{
@@ -2225,7 +2228,7 @@ function setupCabin(){
         $('room31').scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'});
         return;
       }
-      if(!owned&&!state.unlimited&&shortage>0)return toast('Недостаточно кликов. Не хватает '+money26(shortage));
+      if(!owned&&!state.unlimited&&shortage>0)return toast('Недостаточно токинов. Не хватает '+money26(shortage));
     }
     const proposal=buy&&mode!=='remove'?proposal493(key):{};
     busy31=true;renderCabin();
@@ -3323,14 +3326,14 @@ function setup42(){
  [
   "click",
   "#coinButton",
-  "Майнить",
-  "Нажимай на монету, чтобы получать клики и XP. Серия из 6 нажатий даёт шанс на коин, а длинные серии увеличивают заработок."
+  "Майнинг",
+  "Нажимай на монету, чтобы получать токины и XP. Серия из 6 нажатий даёт шанс на коин, а длинные серии увеличивают заработок."
  ],
  [
   "cabin",
   ".mineScene4925",
   "Шахта IIWII",
-  "Во вкладке IIWII живёт Иви. Он добывает клики даже офлайн до 24 часов, но ручная игра приносит больше."
+  "Во вкладке IIWII живёт Иви. Он добывает токины даже офлайн до 24 часов, но ручная игра приносит больше."
  ],
  [
   "cabin",
@@ -3342,13 +3345,19 @@ function setup42(){
   "cabin",
   ".mineProgress4925",
   "Уровень майнинга",
-  "Опыт зарабатывается ручными нажатиями. Глубина шахты ограничена уровнем майнинга; Иви и кирку можно улучшать за клики."
+  "Опыт зарабатывается ручными нажатиями. Глубина шахты ограничена уровнем майнинга; Иви и кирку можно улучшать за токины."
  ],
  [
   "skins",
   "#skins .section-head",
   "Скины",
   "Дважды коснись своего скина, чтобы надеть его. Кнопка i показывает свойства и бонусы."
+ ],
+ [
+  "skins",
+  "#skinInfo497",
+  "Редкость и добыча",
+  "Бонусы даёт именно надетый скин. Чем выше его редкость, тем больше токинов за нажатие и бонус к добыче Иви. Обычный: +1% за нажатие; мифический: +15% за нажатие и +10% к автодобыче до ограничения баланса. XP зависит от числа нажатий, а не от редкости. Нажми i, чтобы сравнить бонусы."
  ],
  [
   "market",
@@ -3360,7 +3369,7 @@ function setup42(){
   "cases",
   "#chestNav",
   "Купить сундуки",
-  "Во вкладке «Купить» выбирай сундуки. За клики покупаются сундуки с рубинами, за коины — сундуки со скинами."
+  "Во вкладке «Купить» выбирай сундуки. За нажатиеи покупаются сундуки с рубинами, за коины — сундуки со скинами."
  ],
  [
   "owned",
@@ -3384,7 +3393,7 @@ function setup42(){
   "click",
   "#koin411",
   "Обмен коинов",
-  "Нажми на баланс коинов или рубинов. За 1 коин получишь 3 рубина. Клики нельзя купить за коины."
+  "Нажми на баланс коинов или рубинов. За 1 коин получишь 3 рубина. Токины нельзя купить за коины."
  ],
  [
   "click",
@@ -3396,12 +3405,29 @@ function setup42(){
   "click",
   "#settings42",
   "Настройки",
-  "Здесь можно изменить язык, настроить звук и повторить обучение. Теперь возвращайся к добыче!"
+  "Здесь можно изменить язык, настроить звук и включить или отключить обучение и подсказки. Если обучение включено, Иви поможет, когда ты затрудняешься."
  ]
 ];
- let i=0,single=false,autoStarted=false;
- const key='guidance4933:'+localPlayerKey(),seen=new Set(read44(key,[]));
- function mark(n){seen.add(n);write44(key,[...seen])}
+ let i=0,single=false,autoStarted=false,preferencePending=null,offer=-1,hintTimer=null;
+ let guideKey='',progress={finished:false,shown:{}},next=Date.now()+15000,started=Date.now(),shownThisSession=0;
+ let signals={activity:0,blocks:[],nav:[],page:'click'};
+ const learn=$('learn42'),toggle=$('tipsEnabled4934'),hint=$('hint44');
+ function refreshGuideAccount(){
+   const account=localPlayerKey(),key='guidance4934:'+account;
+   if(key===guideKey)return;
+   guideKey=key;const saved=read44(key,{});
+   progress={finished:!!saved.finished||read44('guidance4933:'+account,[]).includes(-1),shown:saved.shown||{}};
+   autoStarted=false;offer=-1;shownThisSession=0;started=Date.now();next=started+15000;
+   signals={activity:0,blocks:[],nav:[],page:'click'};
+ }
+ function saveProgress(){write44(guideKey,progress)}
+ function enabled(){return preferencePending!==null?preferencePending:!state.noTips44}
+ function hideHint(){clearTimeout(hintTimer);hintTimer=null;hint.hidden=true;offer=-1}
+ function refreshPreference(){
+   const on=enabled();toggle.checked=on;toggle.disabled=preferencePending!==null;
+   learn.disabled=!on||preferencePending!==null;
+   if(!on){hideHint();if(tour.open)tour.close()}
+ }
  function clearFocus(){document.querySelectorAll('.focus44').forEach(el=>el.classList.remove('focus44'))}
  function lesson(){
    const [page,sel,title,copy]=lessons[i];clearFocus();
@@ -3417,32 +3443,84 @@ function setup42(){
    $('tourProgressBar4933').value=i+1;
    $('prev42').disabled=i===0||single;
    $('next42').textContent=single||i===lessons.length-1?'Готово':'Далее';
-   mark(i);
  }
- function start(){if(staffMode4920())setDeveloper4920(false);$('hint44').hidden=true;single=false;i=0;lesson();if(!tour.open)tour.showModal()}
- $('learn42').onclick=()=>{settings.close();start()};
- $('prev42').onclick=()=>{if(i>0&&!single){i--;lesson()}};
- $('next42').onclick=()=>{if(single||i===lessons.length-1){if(!single)mark(-1);tour.close()}else{i++;lesson()}};
- function skip(){
-   mark(-1);$('hint44').hidden=true;
-   if(tour.open)tour.close();
-   enqueue(async()=>{await flushTaps();await send({type:'skip44',requestId:crypto.randomUUID()})}).catch(report);
+ function finish(){
+   if(!single){progress.finished=true;saveProgress()}
+   next=Date.now()+120000;hideHint();if(tour.open)tour.close();
  }
- $('skip42').onclick=$('stop44').onclick=skip;
- tour.oncancel=e=>{e.preventDefault();skip()};
- tour.onclose=()=>{clearFocus();if(!single)document.querySelector('#dock28 [data-tab="click"]')?.click()};
- let offer=-1;
- $('show44').onclick=()=>{if(offer<0)return;single=true;i=offer;$('hint44').hidden=true;lesson();tour.showModal()};
- let next=performance.now()+18000;
+ function start(){
+   refreshGuideAccount();if(!enabled())return;
+   if(staffMode4920())setDeveloper4920(false);
+   hideHint();single=false;i=0;lesson();if(!tour.open)tour.showModal()
+ }
+ learn.onclick=()=>{if(!enabled())return;settings.close();start()};
+ $('settings42').onclick=()=>{hideHint();refreshGuideAccount();refreshPreference();settings.showModal()};
+ toggle.onchange=async()=>{
+   if(preferencePending!==null||!signedIn){refreshPreference();return}
+   const value=toggle.checked;preferencePending=value;refreshPreference();
+   signals.blocks=[];signals.nav=[];next=Date.now()+60000;
+   const packet={type:'setTips4934',enabled:value,resetEpoch4918:state.resetEpoch4918||0,requestId:crypto.randomUUID()};
+   try{
+     await enqueue(async()=>{await flushTaps();return send(packet)});
+   }catch(e){report(e)}
+   finally{preferencePending=null;refreshPreference()}
+ };
+ $('prev42').onclick=()=>{if(enabled()&&i>0&&!single){i--;lesson()}};
+ $('next42').onclick=()=>{if(!enabled())return;if(single||i===lessons.length-1)finish();else{i++;lesson()}};
+ $('skip42').onclick=finish;
+ $('stop44').onclick=()=>{hideHint();next=Date.now()+120000};
+ tour.oncancel=e=>{e.preventDefault();finish()};
+ tour.onclose=()=>{clearFocus();if(!single&&enabled())document.querySelector('#dock28 [data-tab="click"]')?.click()};
+ $('show44').onclick=()=>{if(offer<0||!enabled())return;single=true;i=offer;hideHint();lesson();tour.showModal()};
+ // Only recent actions in this device's session are evaluated. No action history is sent.
+ guidanceEvent4934=(kind,destination)=>{
+   if(!signedIn||!enabled()||staffMode4920()||tour.open)return;
+   const now=Date.now();signals.activity=now;
+   if(kind==='resolved'){
+     signals.blocks=[];signals.nav=[];hideHint();return;
+   }
+   if(kind==='blocked'){
+     const topic=guideTopic4934(destination);
+     if(topic>=0){signals.blocks.push({topic,at:now});signals.blocks=signals.blocks.slice(-12)}
+   }
+   if(kind==='nav'){
+     signals.page=destination;signals.nav.push({page:destination,at:now});signals.nav=signals.nav.slice(-12);
+   }
+ };
+ document.addEventListener('pointerdown',e=>{
+   if(!e.isTrusted||!signedIn||!enabled()||tour.open)return;
+   guidanceEvent4934('activity');
+   const b=e.target.closest?.('button:disabled');
+   if(b?.closest('.minePanel4925')&&$('mineRetry4925').hidden){
+     const card=b.closest('.minePanel4925'),kind=card.id.replace('mine-card-',''),m=state.mine4925;
+     if(m&&m[kind]<100){
+       const level=m[kind]+1;
+       if(kind==='depth'&&level>miningLevel4925(state))guidanceEvent4934('blocked','depth');
+       else if(projectedBalance()/100<mineSpec4925(kind,level).cost)guidanceEvent4934('blocked','cabin');
+     }
+   }
+ },true);
+ document.addEventListener('click',e=>{
+   if(!e.isTrusted||!signedIn||!enabled()||tour.open)return;
+   const b=e.target.closest?.('#dock28 [data-tab],#chestNav [data-tab]');
+   if(b)guidanceEvent4934('nav',b.dataset.tab);
+   else guidanceEvent4934('activity');
+ },true);
+ refreshGuideAccount();refreshPreference();
  setInterval(()=>{
-   if(!signedIn||document.hidden||tour.open||document.querySelector('dialog[open]')||drag33||busy31||confirm31||staffMode4920())return;
-   if(state.mine4925&&state.clicks<=20&&!state.noTips44&&!seen.has(-1)&&!autoStarted){autoStarted=true;start();return}
-   if(!state.mine4925||seen.has(-1))return;
-   const n=hintIndex44(state,seen,serverTime());
-   if(n<0||performance.now()<next||!$('hint44').hidden)return;
-   offer=n;mark(n);next=performance.now()+180000;
-   $('tip44').textContent=lessons[n][2];
-   $('hint44').hidden=false;setTimeout(()=>$('hint44').hidden=true,14000);
+   if(!signedIn)return;
+   refreshGuideAccount();refreshPreference();
+   if(!enabled()||preferencePending!==null||document.hidden||tour.open||document.querySelector('dialog[open]')||drag33||busy31||confirm31||staffMode4920())return;
+   if(state.mine4925&&state.clicks<=20&&!progress.finished&&!autoStarted){autoStarted=true;start();return}
+   const now=Date.now();
+   if(!state.mine4925||now<next||!hint.hidden)return;
+   signals.page=page;
+   const candidate=guideCandidate4934(state,signals,progress.shown,now);
+   if(!candidate||(candidate.reason==='opportunity'&&(now-started<60000||shownThisSession>=4)))return;
+   offer=candidate.topic;shownThisSession++;progress.shown[offer]=now;saveProgress();
+   next=now+120000;
+   $('tip44').textContent=candidate.reason==='blocked'?'Нужна помощь? '+lessons[offer][2]+' — покажу, как это работает.':candidate.reason==='nav'?'Хочешь разобраться? '+lessons[offer][2]+'.':lessons[offer][2]+' — могу подсказать.';
+   hint.hidden=false;hintTimer=setTimeout(hideHint,18000);
  },4000);
 }
 const spoken42=new Set();
@@ -3492,11 +3570,50 @@ function read44(key,fallback){
  try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
 }
 function write44(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function guideTopic4934(destination){
+ return ({click:0,cabin:2,depth:3,skins:4,market:6,cases:7,owned:8,shop:9,leaders4915:10})[destination]??-1;
+}
+function guideCandidate4934(s,signals,shown,now){
+ if(s.noTips44||!s.mine4925||!signals.activity||now-signals.activity>30000)return null;
+ const ready=topic=>!shown[topic]||now-shown[topic]>=20*60000;
+ const choice=(topic,reason)=>ready(topic)?{topic,reason}:null;
+ // Two recent impediments on the same action are stronger evidence than slow play.
+ const blocks=signals.blocks.filter(v=>now-v.at<=45000);
+ for(const b of [...blocks].reverse()){
+   if(blocks.filter(v=>v.topic===b.topic).length>=2&&ready(b.topic))return choice(b.topic,'blocked');
+ }
+ // Revisiting the same destination three times while exploring multiple tabs.
+ const nav=signals.nav.filter(v=>now-v.at<=40000);
+ if(nav.length>=5&&new Set(nav.map(v=>v.page)).size>=2){
+   const latest=nav[nav.length-1].page,topic=guideTopic4934(latest);
+   if(topic>=0&&nav.filter(v=>v.page===latest).length>=3&&ready(topic))return choice(topic,'nav');
+ }
+ // Offer only actionable opportunities on the relevant screen; never judge tempo.
+ const m=s.mine4925,where=signals.page,worked=s.clicks>=60,balance=s.coins+(s.cents||0)/100;
+ const active=perks498(s.activeSkin);
+ const betterSkin=Object.keys(s.ownedSkins||{}).some(k=>{
+   if(!s.ownedSkins[k]||!skins[k])return false;
+   const p=perks498(k);return p.tap>active.tap||p.auto>active.auto;
+ });
+ const stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests;
+ const lvl=miningLevel4925(s);
+ const canDepth=m.depth<100&&lvl>m.depth&&balance>=mineSpec4925('depth',m.depth+1).cost;
+ const canMine=(kind)=>m[kind]<100&&balance>=mineSpec4925(kind,m[kind]+1).cost;
+ const options=[
+   [5,betterSkin&&worked&&(where==='skins'||where==='click')],
+   [8,stock&&(where==='cases'||where==='owned')],
+   [3,where==='cabin'&&canDepth&&lvl-m.depth>=2],
+   [2,where==='cabin'&&worked&&((m.robot===0&&canMine('robot'))||(m.pick===0&&canMine('pick')))],
+   [9,where==='shop'&&worked&&s.levels.tap===0&&s.gems>=upgradePrice(s,'tap')]
+ ];
+ for(const [topic,ok] of options)if(ok&&ready(topic))return choice(topic,'opportunity');
+ return null;
+}
 function hintIndex44(s,seen,now){
  if(s.noTips44||seen.has(-1))return -1;
  const worked=s.clicks>=60,stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests;
  if(s.mine4925){
-  const m=s.mine4925,options=[[1,true],[3,miningLevel4925(s)>m.depth],[0,!s.clicks],[7,worked&&stock],[8,s.gems>=1],[4,Object.values(s.extras||{}).some(Boolean)],[2,worked&&(m.pick===0||m.robot===0)]];
+  const m=s.mine4925,options=[[1,true],[3,miningLevel4925(s)>m.depth],[0,!s.clicks],[8,worked&&stock],[9,s.gems>=1],[4,Object.values(s.extras||{}).some(Boolean)],[2,worked&&(m.pick===0||m.robot===0)]];
   return options.find(([id,ok])=>ok&&!seen.has(id))?.[0]??-1;
  }
  const options=[
