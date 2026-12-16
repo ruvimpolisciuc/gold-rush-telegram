@@ -1223,3 +1223,18 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #playerList4920 button{width:100%;text-align:left;overflow-wrap:anywhere;background:#302039;color:#f5dfef;border:1px solid #715071;border-radius:9px;padding:8px}
 #playerDetails4920{white-space:pre-line;overflow-wrap:anywhere;color:#f7ddb3;padding:8px 0}
 #retryChest4920{width:100%;margin:8px 0}
+
+
+/* 4.9.21 – the aura is an isolated, oversized square layer, not a clipped card effect. */
+#click.active{position:relative;z-index:4}
+#click .arena{overflow:visible}
+#click #coinArea{--aura-side:min(calc(100% + 12px),calc(clamp(146px,30dvh,250px) + 184px),520px);z-index:1;overflow:visible}
+#click #aura28{position:absolute;width:var(--aura-side);height:auto;max-width:none;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:-1;opacity:1;image-rendering:auto}
+#click #coinArea .halo{position:absolute;width:var(--aura-side);max-height:none;aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);z-index:-2;pointer-events:none;background:radial-gradient(circle,transparent 20%,color-mix(in srgb,var(--aura) 22%,transparent) 38%,transparent 69%);opacity:1}
+#click #coinArea::before{inset:auto;left:50%;top:50%;width:var(--aura-side);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;background:repeating-conic-gradient(from 12deg at 50% 50%,transparent 0deg 17deg,color-mix(in srgb,var(--aura) 13%,transparent) 19deg 24deg,transparent 27deg 36deg);-webkit-mask-image:radial-gradient(circle,transparent 24%,black 39%,black 48%,transparent 70%);mask-image:radial-gradient(circle,transparent 24%,black 39%,black 48%,transparent 70%);opacity:.7}
+#click #coinArea[data-hit4920="1"]::before{opacity:1}
+#click .gain{position:relative;z-index:2;text-shadow:0 1px 3px #170d21,0 0 8px #170d21}
+#click .play-info{position:relative;z-index:2}
+#click .play-info .panel-head{position:relative;text-shadow:0 1px 3px #170d21}
+#click #particles{overflow:visible;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#click #coinArea::before{transition:none}}
