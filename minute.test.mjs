@@ -670,3 +670,33 @@ test('4.9.23: a maximum 100 selections and all 100 numbered reward cards, with s
  assert.match(src,/open\.max=Math\.max\(1,Math\.min\(n,100\)\)/);
  assert.match(html,/id="lastChest4923"/);assert.match(css,/#modal\[data-batch4923=yes\] #loot33\{[^}]+overflow:auto/);
 });
+
+test('4.9.24: a fast click pair and another chest cannot start a second purchase; a saved lost response is replayed after restart',async()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8'),saved=new Map(),packets=[],receipts=[];
+ let now=1000,fail=true,ids=0,release;
+ const env=()=>vm.createContext({cases:rules.cases,chestPrice:rules.chestPrice,state:{chestPurchase4924:true,resetEpoch4918:0},currentPlayerId:'GR-test',signedIn:true,
+  heartPreview:{hearts:5000},projectedBalance:()=>10000000,format:String,money26:String,
+  $:id=>id,localStorage:{setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k),getItem:k=>saved.get(k)},
+  performance:{now:()=>now},crypto:{randomUUID:()=>String(++ids)},Date,clearTimeout(){},setTimeout(){return 1},
+  render(){},enqueue:f=>f(),flushTaps:async()=>{},toast(){},report(){},outcome(){},receipt:(button,count)=>receipts.push([button,count]),
+  send:async p=>{packets.push(p);if(fail)await new Promise((resolve,reject)=>{release=()=>reject(Error('offline'))});return {count:p.count}}
+ });
+ const boot=()=>{const c=env();vm.runInContext("const chestBusy=new Set();"+src.slice(src.indexOf('let pendingPurchase4924'),src.indexOf('function range32('))+';restorePurchase4924()',c);return c};
+ let c=boot();
+ const first=c.purchaseChest4924({type:'buyCases',key:'wood',count:100});
+ await Promise.resolve();await Promise.resolve();
+ await c.purchaseChest4924({type:'buyRoyalChest',count:10});
+ assert.equal(packets.length,1);
+ release();await first;
+ assert.equal(saved.size,1);
+ now+=700;c=boot();
+ await c.purchaseChest4924({type:'buySkinChest',count:20});
+ assert.equal(packets.length,1);
+ fail=false;await c.purchaseChest4924(null,true);
+ assert.equal(JSON.stringify(packets[0]),JSON.stringify(packets[1]));assert.equal(packets[1].count,100);
+ assert.deepEqual(receipts,[['case-buy-wood',100]]);assert.equal(saved.size,0);
+ await c.purchaseChest4924({type:'buyRoyalChest',count:1});
+ assert.equal(packets.length,2);
+ now+=700;await c.purchaseChest4924({type:'buyRoyalChest',count:1});
+ assert.equal(packets.length,3);
+});

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {createLedger} from './ledger.mjs';
-import {defaults,furnishings,roomBounds,closet,upgradePrice} from './rules.js';
+import {defaults,furnishings,roomBounds,closet,upgradePrice,cases,chestPrice} from './rules.js';
 import {art} from './outfit.js';
 const op=(type,fields={})=>({type,...fields,requestId:randomUUID()});
 const DEV='GR-7A65C97213AD45D4';
@@ -309,4 +309,39 @@ test('4.9.23: mythic ruby bonus is attributed to actual chest receipts and keeps
  const r=store.act('x',op('openCases',{counts:{wood:100},openRevision4920:0}),now);
  assert.equal(r.result.drops.reduce((a,d)=>a+d.gems,0),r.result.gems);
  assert.equal(r.state.gems,r.result.gems);assert.ok(r.state.rubyCarry498>=0&&r.state.rubyCarry498<20);
+});
+
+test('4.9.24: all six chest purchases charge their own currency exactly once; stale and invalid orders roll back',t=>{
+ const {store,now,seed}=setup(t);
+ const stock=s=>[...Object.keys(cases).map(k=>s.inventory[k]),s.skinChests||0,s.royalChests||0];
+ seed('p','GR-1234567890123456',{coins:500000,cents:73,hearts:5000,gems:20});
+ const options=[...Object.keys(cases).map(key=>({type:'buyCases',key,cost:cases[key].cost,currency:'clicks'})),
+   {type:'buySkinChest',cost:chestPrice,currency:'koins'},{type:'buyRoyalChest',cost:chestPrice,currency:'koins'}];
+ let rev=0;
+ const sync=()=>store.act('p',{type:'sync'},now).state;
+ for(let index=0;index<options.length;index++){
+  const {type,key,cost,currency}=options[index];
+  const before=sync(),fields=key?{key}:{};
+  for(const count of [0,-1,1.5,101,'1',null])assert.throws(()=>store.act('p',op(type,{...fields,count,purchaseRevision4924:rev}),now),{status:400});
+  assert.deepEqual(stock(sync()),stock(before));
+  const packet=op(type,{...fields,count:100,purchaseRevision4924:rev});
+  const first=store.act('p',packet,now);
+  assert.equal(first.state.chestPurchase4924,true);
+  assert.equal(first.state.chestPurchaseRev4924,++rev);
+  assert.deepEqual(first.result,{count:100,spent:100*cost,currency});
+  assert.equal(first.state.coins,before.coins-(currency==='clicks'?100*cost:0));
+  assert.equal(first.state.cents,73);assert.equal(first.state.gems,20);
+  assert.equal(first.state.hearts,before.hearts-(currency==='koins'?100*cost:0));
+  assert.deepEqual(stock(first.state),stock(before).map((n,i)=>n+(i===index?100:0)));
+  assert.deepEqual(store.act('p',packet,now).result,first.result);
+  assert.throws(()=>store.act('p',{...packet,requestId:randomUUID()},now),{status:409});
+  assert.deepEqual(stock(sync()),stock(first.state));
+  assert.equal(sync().coins,first.state.coins);assert.equal(sync().hearts,first.state.hearts);
+ }
+ assert.equal(sync().hearts,0);
+ for(const type of ['buySkinChest','buyRoyalChest'])assert.throws(()=>store.act('p',op(type,{count:1,purchaseRevision4924:rev}),now),{status:400});
+ seed('poor','GR-1234567890123457',{coins:cases.wood.cost-1,cents:99});
+ assert.throws(()=>store.act('poor',op('buyCases',{key:'wood',count:1,purchaseRevision4924:0}),now),{status:400});
+ const poor=store.act('poor',{type:'sync'},now).state;
+ assert.equal(poor.inventory.wood,0);assert.equal(poor.coins,cases.wood.cost-1);assert.equal(poor.cents,99);
 });
