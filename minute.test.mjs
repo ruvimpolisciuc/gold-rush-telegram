@@ -616,3 +616,43 @@ test('4.9.21: aura profiles vary by skin and rapid taps bound and expire all tra
  drawAuraScene4921(ctx,a,12000);
  assert.equal(a.particles.length,0);assert.equal(a.waves.length,0);
 });
+
+test('4.9.22: Clicks are a display name; exchange directions, amounts and lost-response retries remain compatible',async()=>{
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ assert.match(html,/<fieldset id="currency411">[\s\S]*?value="rubies" checked[\s\S]*?3 за 1 коин[\s\S]*?value="gold"[\s\S]*?500 за 1 коин/);
+ assert.match(html,/data-sort="clicks"[^>]*><img[^>]*>Нажатия<\/button><button data-sort="gold"[^>]*><img[^>]*>Клики/);
+ assert.match(html,/<div id="mineScene4922">\s*<div id="companion"[\s\S]*?<section id="click"/);
+ assert.match(css,/#mineScene4922 #click \.arena\{background:transparent\}/);
+ assert.match(css,/#gameShell\[data-home=no\] #mineScene4922,#gameShell\[data-developer=yes\] #mineScene4922\{display:none!important\}/);
+ const {english44}=await import('./locale44.js');
+ assert.equal(english44('Клики'),'Clicks');assert.equal(english44('Нажатия'),'Taps');
+ const els=new Map(),choices=[{value:'rubies',checked:true},{value:'gold',checked:false}],packets=[];
+ let seq=0,fail=false,gate;
+ const get=id=>{
+   if(!els.has(id)){const o={value:'1',src:'skin.png',open:false,showModal(){this.open=true},close(){this.open=false},querySelectorAll:()=>choices};
+     Object.defineProperty(o,'valueAsNumber',{get(){return Number(this.value)}});els.set(id,o)}
+   return els.get(id);
+ };
+ const context=vm.createContext({$:get,state:{hearts:10},heartPreview:null,signedIn:true,format:String,koinIcon:'K',rubyIcon:'R',gold498:()=> 'C',
+   crypto:{randomUUID:()=>String(++seq)},enqueue:f=>f(),flushTaps:async()=>{},toast(){},
+   send:async p=>{packets.push(p);if(fail)throw Error('offline');if(gate)await gate;return p.type==='gold411'?{gold:p.count*500}:{gems:p.count*3}}});
+ vm.runInContext(src.slice(src.indexOf('function setupSwap4922()'),src.indexOf('function setup() {'))+';setupSwap4922()',context);
+ get('clickSwap4922').onclick();assert.equal(choices[1].checked,true);
+ get('qty411').value='2';get('qty411').oninput();assert.match(get('quote411').innerHTML,/\+1000 C/);
+ const e={preventDefault(){}};
+ let finish;gate=new Promise(r=>finish=r);
+ const first=get('exchange411').onsubmit(e);await Promise.resolve();await Promise.resolve();
+ assert.equal(get('currency411').disabled,true);
+ await get('exchange411').onsubmit(e);assert.equal(packets.length,1);
+ finish();await first;gate=null;
+ assert.equal(packets[0].type,'gold411');assert.equal(packets[0].count,2);
+ get('ruby411').onclick();assert.equal(choices[0].checked,true);
+ get('plus411').onclick();assert.match(get('quote411').innerHTML,/\+6 R/);
+ fail=true;await get('exchange411').onsubmit(e);
+ assert.equal(get('currency411').disabled,true);
+ get('swap411').close();get('clickSwap4922').onclick();assert.equal(choices[0].checked,true);
+ fail=false;await get('exchange411').onsubmit(e);
+ assert.equal(packets[1].type,'rubies411');assert.deepEqual(packets[1],packets[2]);assert.equal(packets[2].count,2);
+});

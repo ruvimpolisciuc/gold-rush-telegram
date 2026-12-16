@@ -1238,3 +1238,44 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #click .play-info .panel-head{position:relative;text-shadow:0 1px 3px #170d21}
 #click #particles{overflow:visible;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#click #coinArea::before{transition:none}}
+
+/* 4.9.22: one uninterrupted mine scene and thumb-sized exchange cards. */
+#mineScene4922{--mine-height:clamp(126px,20dvh,166px);position:relative;isolation:isolate;min-width:0}
+#mineScene4922::before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--mine-height) * 1.4);background:url(assets/mine.png) center top/100% 100% no-repeat;pointer-events:none;z-index:-1;-webkit-mask-image:linear-gradient(#000 0 59%,#000c 72%,transparent 100%);mask-image:linear-gradient(#000 0 59%,#000c 72%,transparent 100%)}
+#mineScene4922 #companion{height:var(--mine-height);background:none;margin:0;border:0}
+#mineScene4922 #click.active{margin-top:-14px}
+#mineScene4922 #click .arena{background:transparent}
+#gameShell[data-home=no] #mineScene4922,#gameShell[data-developer=yes] #mineScene4922{display:none!important}
+.stats .stat small{display:block;font-size:clamp(9px,2.45vw,11px);font-weight:600;line-height:1.16;color:var(--muted)}
+.stats .stat>span:not(.stat-icon){min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+.stats .stat{min-height:46px;gap:5px}
+#swap411{width:min(94vw,400px);max-height:88dvh;padding:20px 16px 16px;text-align:left}
+#swap411 h2{font-size:22px;margin-bottom:16px;text-align:center}
+#swap411 #exchange411{display:grid;gap:10px}
+#swap411 #currency411{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:0;margin:0 0 6px;padding:0;min-inline-size:0}
+#swap411 legend{font-weight:700;font-size:14px;color:#e3cde9;margin-bottom:9px}
+#swap411 .swapChoice4922{position:relative;min-width:0;cursor:pointer;display:block}
+#swap411 .swapChoice4922 input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer;z-index:2}
+#swap411 .swapCard4922{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:120px;padding:12px 5px 10px;border:1px solid #9c6793;border-radius:14px;color:#f7e0ed;background:radial-gradient(ellipse at 50% 22%,#b6466455,transparent 80%),#38253f;box-shadow:inset 0 1px #ffffff15,0 3px #171021;transition:border-color .15s,background .15s}
+#swap411 .swapChoice4922:last-child .swapCard4922{background:radial-gradient(ellipse at 50% 22%,#dba4574d,transparent 80%),#382d3e;border-color:#9a8062}
+#swap411 .swapCard4922 img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 3px 5px #100817a0)}
+#swap411 .swapCard4922 strong{font-size:17px;line-height:1.2}
+#swap411 .swapCard4922>span{font-size:12px;color:#ecd2bd;font-weight:600}
+#swap411 .swapCard4922 i{position:absolute;top:9px;right:9px;width:15px;height:15px;border:1px solid #c4a3b6;border-radius:50%}
+#swap411 input:checked+.swapCard4922{border:2px solid #ffd580;padding:11px 4px 9px;color:#ffe5aa;box-shadow:inset 0 0 0 1px #ffd58025,0 3px #aa7443,0 0 16px #dbaa4625}
+#swap411 input:checked+.swapCard4922 i{background:#ffda8b;border-color:#ffda8b;box-shadow:inset 0 0 0 4px #493448}
+#swap411 input:focus-visible+.swapCard4922{outline:2px solid #fff0cf;outline-offset:3px}
+#swap411 #currency411:disabled .swapCard4922{opacity:.65}
+#swap411 #exchange411>label{font-size:14px;color:#e3cde9;font-weight:700}
+#swap411 .swapRow411{grid-template-columns:48px minmax(0,1fr) 48px;gap:8px}
+#swap411 .swapRow411 button{min-height:48px;margin:0;font-size:22px}
+#swap411 #qty411{height:48px;font-size:20px;font-weight:700}
+#swap411 #quote411{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:54px;padding:10px 8px;border:1px solid #8c6c854d;border-radius:12px;background:#1b1029a8;text-align:center;color:#ffdb91;font-size:14px}
+#swap411 .swapValue4922{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:800;font-size:clamp(14px,4.3vw,18px);overflow-wrap:anywhere}
+#swap411 .swapValue4922 img{width:24px;height:24px;object-fit:contain}
+#swap411 .swapValue4922.rubies4922{color:#ffadb6}
+#swap411 .swapValue4922.clicks4922{color:#ffe3a5}
+#swap411 .swapArrow4922{color:#ceafcb;font-size:20px}
+#swap411 #submit411{margin:3px 0 0;min-height:50px;font-size:17px;color:#2c1a21;border-color:#ffdfa0;background:linear-gradient(#ffe29a,#e8b05d);box-shadow:inset 0 1px #fff4d7,0 3px #976437}
+#swap411 #submit411:disabled{opacity:.45;box-shadow:none}
+@media(prefers-reduced-motion:reduce){#swap411 .swapCard4922{transition:none}}
