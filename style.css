@@ -1461,3 +1461,6 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #companion[data-rig4929=yes][data-mood=sleep] .eye,.mineDroid4926[data-rig4929=yes][data-mood=sleep] .eye{translate:0 2px}
 [data-rig4929=yes][data-motion=scan] .antenna:before{background:#b8efff;box-shadow:0 0 8px #b8efff}
 @media(prefers-reduced-motion:reduce){[data-rig4929=yes] .robotBody,[data-rig4929=yes] .arm4928,[data-rig4929=yes] .forearm4929{transform:none!important}[data-rig4929=yes] .dust{display:none!important}}
+/* The old walking keyframes must not compete with the new joint controller. */
+#companion[data-rig4929=yes] .robotBody{animation:none!important}
+#companion[data-rig4929=yes] .boot{animation:none!important}
