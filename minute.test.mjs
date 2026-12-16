@@ -514,3 +514,31 @@ test('4.9.18: isometric footprint snap rejects overlap and finds closest valid p
  const moved=home41.snapPlacement4918('bed38',rules.furnishings,plan.bed38,[bed],0,100);
  assert.ok(moved&&!home41.overlap4918(bed,home41.footprint4918('bed38',rules.furnishings,moved)));
 });
+
+test('4.9.19: mine background and feet share a single walkway anchor',()=>{
+ const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+ const stage=css.match(/#companion\{--mine-floor:([\d.]+)%;[^}]+background-size:100% calc\(var\(--mine-floor\) \* 2\);background-position:center top/);
+ assert.ok(stage);
+ assert.match(css,/#companion #walker\{[^}]+bottom:calc\(100% - var\(--mine-floor\)\);[^}]+transform-origin:50% 100%/);
+ assert.match(css,/#companion #walker \.robotBody\{[^}]+transform-origin:50% 100%/);
+ for(const height of [126,146,166]){
+   const floor=height*Number(stage[1])/100;
+   assert.ok(Math.abs(floor-height*(Number(stage[1])/100*2)*.5)<1e-6);
+   assert.ok(floor>=84 && height-floor>=35);
+ }
+ assert.match(css,/@keyframes workBoot492\{[^\n]+75%\{translate:0 0\}\}/);
+});
+
+test('4.9.19: companion poses cannot rotate the horizontal walking anchor or sink into the floor',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const context=vm.createContext({});
+ vm.runInContext(src.slice(src.indexOf('function groundPose4919('),src.indexOf('function updateCompanion(')),context);
+ for(const angle of [0,-11,11,45,90,135,180,270,359]){
+   const pose=context.groundPose4919(5,-3,angle,1.09);
+   const y=parseFloat(pose.translate.split(' ')[1]),a=angle*Math.PI/180;
+   assert.ok(y+(Math.abs(Math.sin(a))*18+Math.max(0,-Math.cos(a))*48)*1.09<=0.001,angle);
+ }
+ const play=src.slice(src.indexOf('function play27('),src.indexOf('function groundPose4919('));
+ assert.match(play,/body\.style\.translate=pose\.translate;body\.style\.rotate=pose\.rotate/);
+ assert.doesNotMatch(play,/robot\.style\.(rotate|translate|scale)=/);
+});

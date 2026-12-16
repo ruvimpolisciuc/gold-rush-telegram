@@ -1,13 +1,13 @@
 'use strict';
-import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4918-release1';
-import {room40,floor40,unproject40} from './loft40.js?v=4918-release1';
+import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4919-release1';
+import {room40,floor40,unproject40} from './loft40.js?v=4919-release1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4918-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4918-release1';
-import {createGameApi} from './online.js?v=4918-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4919-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4919-release1';
+import {createGameApi} from './online.js?v=4919-release1';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -594,8 +594,8 @@ function measureWalk(){
   layoutDirty=false;waitUntil=0;
 }
 function stopScene4918(){
-  const robot=$('walker'),canvas=$('act27');
-  scene27=null;robot.style.rotate='';robot.style.translate='';robot.style.scale='';
+  const body=$('walker').querySelector('.robotBody'),canvas=$('act27');
+  scene27=null;body.style.rotate='';body.style.translate='';body.style.scale='';
   canvas.getContext?.('2d')?.clearRect(0,0,canvas.width,canvas.height);
   companion.dataset.mining='off';companion.dataset.rest='off';mining=false;
   again27=performance.now()+5000;
@@ -606,7 +606,7 @@ const acts27=groups27.flatMap((group,prop)=>Array.from({length:5},(_,score)=>({g
 let scene27,first27=true,frame27=0,again27=0,react27=false;
 function play27(now){
   if(reduceMotion.matches||page!=='click')return false;
-  const canvas=$('act27'),robot=$('walker');
+  const canvas=$('act27'),robot=$('walker'),body=robot.querySelector('.robotBody');
   if(!canvas.getContext)return false;
   if(!scene27){
     if(now<again27)return false;
@@ -623,13 +623,14 @@ function play27(now){
   const ctx=canvas.getContext('2d');ctx.clearRect(0,0,80,44);
   if(t>6+s*.7){
     scene27=null;again27=now+9000+Math.random()*19000;
-    robot.style.rotate='';robot.style.translate='';robot.style.scale='';
+    body.style.rotate='';body.style.translate='';body.style.scale='';
     layoutDirty=true;companion.dataset.mood='idle';return false;
   }
   const wave=Math.sin(t*(3+s*.5)),hop=Math.abs(wave),beat=Math.floor(t*4),x=59,y=30;
-  robot.style.translate=['0 '+(-Math.round(hop*3))+'px',Math.round(wave*6)+'px 0','0 '+(-Math.round(hop*10))+'px',Math.round(wave*4)+'px '+Math.round(-hop*4)+'px','0 0'][s];
-  robot.style.rotate=[0,wave*9,wave*4,-wave*11,Math.sin(t*2)*3][s]+'deg';
-  robot.style.scale=s===4?String(1+wave*.09):'';
+  const dx=[0,Math.round(wave*6),0,Math.round(wave*4),0][s];
+  const dy=[-Math.round(hop*3),0,-Math.round(hop*10),-Math.round(hop*4),0][s];
+  let angle=[0,wave*9,wave*4,-wave*11,Math.sin(t*2)*3][s];
+  const scale=s===4?1+wave*.09:1;
   companion.dataset.mood=group==='nap'?'sleep':['happy','alert','excited','calm','idle'][s];
   const ink='#261331',gold='#ffc251',blue='#6bf5ec',pink='#ff7391',cream='#fff3ca',lilac='#c590ff';
   function box(a,b,w,h,c=gold){ctx.fillStyle=c;ctx.fillRect(Math.round(a),Math.round(b),w,h)}
@@ -651,7 +652,7 @@ function play27(now){
     case 8:box(52,28,15,4,blue);box(56+wave*3,26,6,3,cream);box(58+wave*3,23,1,4);break;
     case 9:case 10:case 11:case 12:
       for(let i=0;i<6;i++){const h=2+Math.round(9*Math.abs(Math.sin(t*(p-7)+i)));box((i<3?14:42)+i*4,39-h,3,h,[pink,blue,gold,lilac][(p+i)%4])}
-      text(19+wave*6,20-hop*8,['♪','♫','✦','♬'][p-9]);robot.style.rotate=wave*10+'deg';break;
+      text(19+wave*6,20-hop*8,['♪','♫','✦','♬'][p-9]);angle=wave*10;break;
     case 13:case 14:case 15:
       box(29,12,22,7,[blue,pink,lilac][p-13]);text(51,21-(beat%15),['zZ','...','Z'][p-13]);
       if(p===14)ball(58,10+wave*3);if(p===15)box(31,0,15,3,cream);break;
@@ -667,7 +668,7 @@ function play27(now){
     case 26:for(let i=0;i<beat%6;i++)ball(56+i*wave,36-i*4,pink);break;
     case 27:box(47,20,16,1);box(62,21,1,12);ball(62,34-hop*5);break;
     case 28:box(54,31,12,7);box(54,27,2,5);box(64,27,2,5);box(56,33,2,2,ink);box(62,33,2,2,ink);box(66,33-wave*3,4,2);break;
-    case 29:for(let i=0;i<12;i++)ball(40+Math.cos(t+i)*28,22+Math.sin(t+i)*16,[pink,blue,gold][i%3]);robot.style.rotate=t*180+'deg';break;
+    case 29:for(let i=0;i<12;i++)ball(40+Math.cos(t+i)*28,22+Math.sin(t+i)*16,[pink,blue,gold][i%3]);angle=t*180;break;
     case 30:case 31:case 32:case 33:case 34:
       text(53,30-hop*12,['!','?','+1','!!','XP'][p-30],[cream,blue,gold,pink,lilac][p-30]);break;
     case 35:ball(49,30-hop*5,pink);box(49,26-hop*5,2,2,blue);break;
@@ -676,7 +677,19 @@ function play27(now){
     case 38:box(24,13-hop*9,32,2,cream);for(const a of [21,55])box(a,10-hop*9,4,9,blue);break;
     case 39:ball(58+wave*8,36-hop*17,pink);box(49,39,20,1,cream);break;
   }
+  // Animate the inner body, not the translated walking anchor. Rotating the
+  // outer walker also rotates its horizontal travel and makes it sink at the edge.
+  const pose=groundPose4919(dx,dy,angle,scale);
+  body.style.translate=pose.translate;body.style.rotate=pose.rotate;body.style.scale=pose.scale;
   return true;
+}
+
+// Lift tilted poses just enough to keep their feet (or costume during a flip)
+// above the walkway, independently of horizontal position and screen size.
+function groundPose4919(dx,dy,angle,scale){
+  const a=angle*Math.PI/180;
+  const lift=Math.ceil(Math.max(0,(Math.abs(Math.sin(a))*18+Math.max(0,-Math.cos(a))*48)*scale-1e-8));
+  return {translate:dx+'px '+(Math.min(0,dy)-lift)+'px',rotate:angle+'deg',scale:String(scale)};
 }
 
 function updateCompanion(now){
