@@ -1011,6 +1011,7 @@ Object.assign(phrases,{
  'Нажми на любую валюту в балансе. Выбери рубины или клики, количество коинов и подтверди обмен. За 1 коин ты получишь 3 рубина или 500 кликов. Обратного обмена нет.':'Tap any currency in your balance. Choose rubies or clicks, enter the number of koins and confirm. Each koin gives 3 rubies or 500 clicks. Exchanges are one-way.'
 });
 Object.assign(phrases,{'Открыть 100 из':'Open 100 of','Открыть все':'Open all','Макс.':'Max','Последнее открытие':'Last opening','Все награды':'All rewards'});
+Object.assign(phrases,{'Проверить предыдущую покупку':'Recover previous purchase','Ответ не получен. Проверь предыдущую покупку — повторного списания не будет.':'No response received. Recover the previous purchase without another charge.','Покупки уже изменились. Обнови список и повтори выбор.':'Purchases have changed. Refresh and try again.'});
 const keys=Object.keys(phrases).sort((a,b)=>b.length-a.length);
 const matcher=new RegExp('(?<![а-яёА-ЯЁ])(?:'+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![а-яёА-ЯЁ])','gu');
 export function english44(s){
@@ -1058,3 +1059,4 @@ if(typeof document!=='undefined'){
   }
  }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attributes});
 }
+

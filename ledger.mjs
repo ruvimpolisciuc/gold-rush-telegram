@@ -50,7 +50,7 @@ const requestIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const developerId = 'GR-7A65C97213AD45D4';
 const testId='TEST-ROOM-36';
 const unlimited = row => row.public_id === testId;
-const snapshot = (row,state) => ({...state,release4915:true,chestBatch4923:true,levels:{...state.levels,
+const snapshot = (row,state) => ({...state,release4915:true,chestBatch4923:true,chestPurchase4924:true,levels:{...state.levels,
   epic:Math.min(500,state.levels.epic),auto:Math.min(500,state.levels.auto),rhythm:Math.min(1000,state.levels.rhythm)},canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
 function applyAction(player, input, now) {
   const free=unlimited(player);
@@ -201,7 +201,7 @@ function applyAction(player, input, now) {
       if(!free) state.coins -= cost;
       requireThat(Number.isSafeInteger(state.inventory[key]+count),'Слишком много сундуков.');
       state.inventory[key] += count;
-      return { count };
+      return { count,spent:free?0:cost,currency:'clicks' };
     }
     case 'openCases': {
       requireThat(counts && typeof counts === 'object' && !Array.isArray(counts), 'Выбери сундуки.');
@@ -243,7 +243,7 @@ function applyAction(player, input, now) {
       const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
       state[stock]=(state[stock]||0)+n;
       requireThat(Number.isSafeInteger(state[stock]),'Слишком много сундуков.');
-      return {count:n};
+      return {count:n,spent:free?0:chestPrice*n,currency:'koins'};
     }
     case 'wallpaper': {
       requireThat(typeof key==='string'&&Object.hasOwn(wallpapers,key),'Нет таких обоев.');
@@ -793,6 +793,9 @@ export function createLedger(db, transaction, sandbox=false) {
       const prior = mutation && previous.get(telegramId, input.requestId);
       let result;
       const opening4920=['openCases','openSkinChest','openRoyalChest','openBatch4923'].includes(input.type);
+      const purchasing4924=['buyCases','buySkinChest','buyRoyalChest'].includes(input.type);
+      if(purchasing4924&&!prior&&input.purchaseRevision4924!==undefined)
+        requireThat(Number.isSafeInteger(input.purchaseRevision4924)&&input.purchaseRevision4924===(player.state.chestPurchaseRev4924||0),'Покупки уже изменились. Обнови список и повтори выбор.',409);
       if(opening4920&&!prior&&input.openRevision4920!==undefined)
         requireThat(Number.isSafeInteger(input.openRevision4920)&&input.openRevision4920===(player.state.chestOpenRev4920||0),'Сундуки уже изменились. Обнови список и повтори выбор.',409);
       if (prior) {
@@ -855,6 +858,7 @@ export function createLedger(db, transaction, sandbox=false) {
         result = applyAction(player, input, now);
       }
       if(opening4920&&!prior)player.state.chestOpenRev4920=(player.state.chestOpenRev4920||0)+1;
+      if(purchasing4924&&!prior)player.state.chestPurchaseRev4924=(player.state.chestPurchaseRev4924||0)+1;
       if (JSON.stringify(player.state) !== row.state || JSON.stringify(player.tap) !== row.tap)
         write(player);
       if (mutation && !prior) remember.run(telegramId, input.requestId, payload, JSON.stringify(result), now);

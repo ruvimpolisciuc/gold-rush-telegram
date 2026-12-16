@@ -1,14 +1,14 @@
 'use strict';
-import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4923-release1';
-import {room40,floor40,unproject40} from './loft40.js?v=4923-release1';
+import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4924-release1';
+import {room40,floor40,unproject40} from './loft40.js?v=4924-release1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4923-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4923-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4923-release1';
-import {createGameApi} from './online.js?v=4923-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4924-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4924-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4924-release1';
+import {createGameApi} from './online.js?v=4924-release1';
 let state = defaults();
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
 const staffMode4920=()=>developerMode4920&&!!state.canTest;
@@ -410,7 +410,7 @@ function render() {
     limit42($('buy-count-'+key),projectedBalance(),cases[key].cost*100);
     const price = quantity($('buy-count-' + key)) * cases[key].cost;
     const buy = $('case-buy-' + key);
-    buy.disabled = chestBusy.has('buyCases');
+    buy.disabled = chestPurchaseBlocked4924();
     buy.innerHTML = price ? 'КУПИТЬ · ' + format(price) + ' ' + gold498() + '' : 'Нужно '+format(cases[key].cost)+' '+gold498();
     const stock = state.inventory[key];
     total += stock;
@@ -423,7 +423,7 @@ function render() {
     $('case-open-' + key).textContent='Открыть ×'+quantity(openCount);
   }
   const stock = state.skinChests || 0;
-  $('buyChest').disabled = chestBusy.has('buySkinChest');
+  $('buyChest').disabled = chestPurchaseBlocked4924();
 
   $('chestStock').hidden = !stock;
   $('openChest').disabled = !stock || chestOpeningBlocked4920();
@@ -433,7 +433,7 @@ function render() {
   $('royalStock').hidden=!count;
   $('royalCount').textContent='В наличии · '+count;
   $('openRoyal').disabled=!count||chestOpeningBlocked4920();
-  $('buyRoyal').disabled=chestBusy.has('buyRoyalChest');
+  $('buyRoyal').disabled=chestPurchaseBlocked4924();
   total += stock+count;
   for(const [suffix,n] of [['Chest',stock],['Royal',count]]){
     const buy=$('buy-count-'+suffix),open=$('open-count-'+suffix);
@@ -441,6 +441,7 @@ function render() {
     open.max=Math.max(1,Math.min(n,100));
     if(quantity(open)>Number(open.max))open.value=1;
     $('buy'+suffix).innerHTML='Купить · '+format(Math.max(1,quantity(buy))*chestPrice)+' <img class="heart-icon" src="assets/koin495.svg" alt="коинов">';
+    if(!quantity(buy))$('buy'+suffix).innerHTML='Нужно '+format(chestPrice)+' '+koinIcon;
     $('open'+suffix).textContent='Открыть ×'+quantity(open);
   }
   const available=state.chestBatch4923?total:rubyTotal;
@@ -449,6 +450,7 @@ function render() {
   $('lastChest4923').hidden=!lastChest4923;$('lastChest4923').disabled=chestBusy.has('open')||$('modal').open;
   document.querySelectorAll?.('.quantity input').forEach(updateRange);
   $('emptyCases').hidden = total > 0||!!pendingChest4920;
+  $('retryPurchase4924').hidden=!pendingPurchase4924;$('retryPurchase4924').disabled=chestBusy.has('buy');
   $('retryChest4920').hidden=!pendingChest4920;$('retryChest4920').disabled=chestBusy.has('open')||$('modal').open||performance.now()<chestUnlock4920;
 }
 const rapidInputs = [];
@@ -777,10 +779,8 @@ function buyUpgrade(key,count=1) {
   if(!state.unlimited&&missing>0)return toast('Недостаточно '+(key==='duo'?'коинов':'рубинов')+'. Не хватает '+format(missing));
   return runAction('upgrade', { key,count }); }
 function buyCases(key) {
-  const missing=Math.max(1,quantity($('buy-count-'+key)))*cases[key].cost*100-projectedBalance();
-  if(!state.unlimited&&missing>0)return toast('Недостаточно кликов. Не хватает '+money26(missing));
-  if(chestBusy.has('buyCases'))return;chestBusy.add('buyCases');render();
-  return Promise.resolve(runAction('buyCases', { key, count: Math.min(100,Math.max(1,quantity($('buy-count-' + key)))) })).finally(()=>{chestBusy.delete('buyCases');render()}); }
+  return purchaseChest4924({type:'buyCases',key,count:quantity($('buy-count-'+key))});
+}
 function openCases(counts) { return openChest4920({type:'openCases',counts}); }
 const chestBusy = new Set();
 let pendingChest4920=null,chestUnlock4920=0,chestUnlockTimer4920,lastChest4923=null;
@@ -862,15 +862,73 @@ function showBatchReward4923(result){
  $('loot33').innerHTML=lootMarkup33(drops);
  modal.showModal();$('loot33').scrollTop=0;$('closeModal').focus({preventScroll:true});
 }
+// Persist the exact purchase command, not a second purchase, if the response was lost.
+let pendingPurchase4924=null,purchaseUnlock4924=0,purchaseTimer4924;
+const purchaseTypes4924=new Set(['buyCases','buySkinChest','buyRoyalChest']);
+const purchaseKey4924=()=> 'goldrush_purchase4924_'+currentPlayerId+'_'+(state.resetEpoch4918||0);
+function savePurchase4924(packet){
+ pendingPurchase4924=packet;
+ try{if(packet)localStorage.setItem(purchaseKey4924(),JSON.stringify({at:Date.now(),packet}));else localStorage.removeItem(purchaseKey4924())}catch{}
+}
+function restorePurchase4924(){
+ pendingPurchase4924=null;
+ try{const saved=JSON.parse(localStorage.getItem(purchaseKey4924()));
+  if(saved&&Date.now()-saved.at<47*3600000&&purchaseTypes4924.has(saved.packet?.type)&&saved.packet.requestId)pendingPurchase4924=saved.packet;
+  else localStorage.removeItem(purchaseKey4924());
+ }catch{}
+}
+function chestPurchaseBlocked4924(){return chestBusy.has('buy')||!!pendingPurchase4924||performance.now()<purchaseUnlock4924}
+function purchaseButton4924(packet){
+ return $(packet.type==='buyCases'?'case-buy-'+packet.key:packet.type==='buyRoyalChest'?'buyRoyal':'buyChest');
+}
+async function purchaseChest4924(details,retry=false){
+ if(!signedIn||chestBusy.has('buy')||(!retry&&chestPurchaseBlocked4924())||(retry&&!pendingPurchase4924))return;
+ const packetAtTap=retry?pendingPurchase4924:details;
+ if(!purchaseTypes4924.has(packetAtTap.type)||packetAtTap.type==='buyCases'&&!Object.hasOwn(cases,packetAtTap.key))return;
+ if(!retry){
+  const unit=details.type==='buyCases'?cases[details.key].cost*100:chestPrice;
+  const balance=details.type==='buyCases'?projectedBalance():heartPreview.hearts;
+  const n=details.count;
+  if(!Number.isSafeInteger(n)||n<0||n>100)return;
+  const missing=Math.max(1,n)*unit-balance;
+  if(!state.unlimited&&missing>0)return toast('Недостаточно '+(details.type==='buyCases'?'кликов':'коинов')+'. Не хватает '+(details.type==='buyCases'?money26(missing):format(missing)));
+  if(!n)return;
+ }
+ const epochAtTap=state.resetEpoch4918||0,revisionAtTap=state.chestPurchaseRev4924||0;
+ chestBusy.add('buy');render();
+ try{
+  await enqueue(async()=>{
+   await flushTaps();if(!signedIn)return;
+   if((state.resetEpoch4918||0)!==epochAtTap)return;
+   if(retry&&!pendingPurchase4924)return;
+   const packet=pendingPurchase4924||{...details,resetEpoch4918:epochAtTap,requestId:crypto.randomUUID(),...(state.chestPurchase4924?{purchaseRevision4924:revisionAtTap}:{})};
+   if(!pendingPurchase4924)savePurchase4924(packet);
+   const result=await send(packet);
+   savePurchase4924(null);
+   if(packet.type==='buySkinChest')outcome(packet.type,result);
+   receipt(purchaseButton4924(packet),result.count);
+  });
+ }catch(error){
+  if(error.status&&error.status<500&&error.status!==401){
+    savePurchase4924(null);
+    if(error.status===409){try{await enqueue(()=>send({type:'sync'}))}catch{}}
+  }
+  if(error.status===401||!pendingPurchase4924)report(error);
+  else toast('Ответ не получен. Проверь предыдущую покупку — повторного списания не будет.');
+ }finally{
+  chestBusy.delete('buy');purchaseUnlock4924=performance.now()+650;
+  clearTimeout(purchaseTimer4924);purchaseTimer4924=setTimeout(()=>{if(signedIn)render()},670);render();
+ }
+}
 function range32(mode,id,name){
   const label=mode==='buy'?'Купить':'Открыть',max=100;
   const title=label+' · '+name;
-  return '<div class="quantity"><div class="step32"><button type="button" aria-label="Уменьшить · '+title+'" data-delta="-1">−</button><output>1</output><button type="button" aria-label="Увеличить · '+title+'" data-delta="1">+</button>'+(mode==='open'?'<button type="button" class="max4923" data-max4923>Макс.</button>':'')+'</div><input type="range" aria-label="'+title+'" id="'+mode+'-count-'+id+'" min="1" max="'+max+'" step="1" value="1"></div>';
+  return '<div class="quantity"><div class="step32"><button type="button" aria-label="Уменьшить · '+title+'" data-delta="-1">−</button><output>1</output><button type="button" aria-label="Увеличить · '+title+'" data-delta="1">+</button>'+'<button type="button" class="max4923" data-max4923>Макс.</button>'+'</div><input type="range" aria-label="'+title+'" id="'+mode+'-count-'+id+'" min="1" max="'+max+'" step="1" value="1"></div>';
 }
 function updateRange(el){
   const step=el.previousElementSibling;
   step.querySelector('output').textContent=el.value;
-  step.firstElementChild.disabled=+el.value<=1;
+  step.firstElementChild.disabled=el.disabled||+el.value<=1;
   const capped=el.disabled||+el.value>=Math.min(+el.max,+(el.dataset.limit??Infinity));
   step.querySelector('[data-delta="1"]').disabled=capped;
   const max=step.querySelector('[data-max4923]');if(max)max.disabled=capped;
@@ -880,12 +938,7 @@ async function chestAction(type) {
   const suffix=type.includes('Royal')?'Royal':'Chest';
   const count=quantity($(type.startsWith('buy')?'buy-count-'+suffix:'open-count-'+suffix));
   if(type.startsWith('open'))return openChest4920({type,count});
-  if(!state.unlimited&&heartPreview.hearts<Math.max(1,count)*chestPrice)
-    return toast('Недостаточно коинов. Не хватает '+format(Math.max(1,count)*chestPrice-heartPreview.hearts));
-  if(!signedIn||chestBusy.has(type))return;
-  chestBusy.add(type);render();
-  try{await enqueue(async()=>{await flushTaps();if(!signedIn)return;const result=await send({type,count,requestId:crypto.randomUUID()});if(suffix==='Chest')outcome(type,result);receipt($('buy'+suffix),count)})}
-  catch(error){report(error)}finally{chestBusy.delete(type);render()}
+  return purchaseChest4924({type,count});
 }
 function showSkinReward4920(result){
       if(result.drops){showBatchReward4923(result);outcome('openSkinChest',result);return}
@@ -1225,6 +1278,7 @@ function setup() {
   reduceMotion.addEventListener?.('change',()=>{glow28.particles.length=0;glow28.waves.length=0;glow28.dirty=true;$('coinArea').dataset.hit4920='0'});
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;delayChest4920();render()});
   $('retryChest4920').onclick=()=>openChest4920(null,true);
+  $('retryPurchase4924').onclick=()=>purchaseChest4924(null,true);
   for(const [suffix,kind,name] of [['Chest','Skin','Treasure Chest'],['Royal','Royal','Royal Chest']]){
     for(const mode of ['buy','open']){
       const button=$(mode+suffix);
@@ -1457,7 +1511,7 @@ function applySnapshot(data) {
     pendingTaps.length=0;doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=0;outstanding=null;combo=0;lastTap=-Infinity;clearTimeout(tapTimer);tapTimer=undefined;
     confirm31='';draft493=null;undo4918=null;dirty43=false;target44=null;
     try{localStorage.removeItem(queueKey())}catch{}
-    saveChest4920(null);lastChest4923=null;
+    saveChest4920(null);savePurchase4924(null);lastChest4923=null;
   }
   state = data.state;
   receive26();
@@ -1928,7 +1982,7 @@ async function signIn() {
     $('developer4920').setAttribute('aria-pressed','false');
     $('personal36').onclick=()=>setDeveloper4920(false);
     $('developer4920').onclick=()=>setDeveloper4920(true);
-    restoreChest4920();restoreLastChest4923();
+    restoreChest4920();restoreLastChest4923();restorePurchase4924();
     restoreLog();
     if (!installed) {
       refreshHearts();
@@ -2991,8 +3045,8 @@ function flame391(canvas,time,lit){
 function compact42(n){return n<100000?format(n):n.toLocaleString('ru-RU',{notation:'compact',maximumFractionDigits:1})}
 function income42(s){return (rate42(s)*incomeFactor43(s,serverTime())/500).toLocaleString('ru-RU',{maximumFractionDigits:4})}
 function limit42(el,balance,unit){
- const cap=Math.min(Number(el.max)||100,state.unlimited?Infinity:Math.max(0,Math.floor(balance/unit)));
- el.min=cap?1:0;
+ const cap=Math.min(100,state.unlimited?Infinity:Math.max(0,Math.floor(balance/unit)));
+ el.min=cap?1:0;el.max=Math.max(1,cap);
  el.value=Math.min(cap,Math.max(1,Number(el.value)||1));
  el.disabled=!cap;
  el.dataset.limit=String(cap);
