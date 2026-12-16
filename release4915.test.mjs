@@ -193,3 +193,25 @@ test('Moving and returning existing furniture is atomic and never charges again'
  const restored=store.act('1',op('decorate',{key:'tree',mode:'equip',place:{x:145,y:188},turns:0}),now).state;
  assert.equal(restored.decorOn.tree,true);assert.equal(restored.coins,12345);
 });
+
+test('4.9.18: developer can reset own personal progress without losing developer access or player identity',t=>{
+ const {store,db,seed,now}=setup(t);seed('3',DEV,{coins:8000,clicks:150,hearts:25,xp:150,public4915:true,decorOn:{tree:true}});
+ const request={type:'test36',action:op('moderation4915',{mode:'reset',target:DEV,reason:'Test personal reset',confirm:true})};
+ assert.throws(()=>store.act('3',{type:'resetTest4918',target:'TEST-ROOM-36',confirm:true,requestId:randomUUID()},now),{status:403});
+ store.act('3',request,now);store.act('3',request,now);
+ const result=store.act('3',{type:'sync'},now);assert.equal(result.playerId,DEV);assert.equal(result.state.canTest,true);assert.equal(result.state.coins,0);assert.equal(result.state.clicks,0);assert.equal(result.state.resetEpoch4918,1);
+ assert.equal(result.state.public4915,true);assert.equal(db.prepare('SELECT count(*) n FROM reset4915_backup').get().n,1);
+ assert.throws(()=>store.act('3',op('tap',{gaps:[500]}),now+1000),{status:409});
+ assert.doesNotThrow(()=>store.act('3',op('tap',{gaps:[500],resetEpoch4918:1}),now+1000));
+ assert.throws(()=>store.act('3',{type:'test36',action:op('moderation4915',{mode:'ban',target:DEV,reason:'Test',confirm:true})},now),{status:400});
+});
+test('4.9.18: isolated test reset preserves unlimited developer mode and is idempotent',t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ const store=createLedger(db,fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}},true);
+ const now=Date.now(),first=store.act('3',{type:'sync'},now);assert.equal(first.playerId,'TEST-ROOM-36');
+ db.prepare('UPDATE players SET state=? WHERE telegram_id=?').run(JSON.stringify({...first.state,coins:8000,xp:300,clicks:300,levels:{...first.state.levels,auto:50},decorOn:{tree:true},decorOwned:{tree:true}}),'3');
+ const request=op('resetTest4918',{target:'TEST-ROOM-36',confirm:true}),reset=store.act('3',request,now+1000);
+ assert.equal(reset.state.testMode,true);assert.equal(reset.state.unlimited,true);assert.equal(reset.state.clicks,0);assert.equal(reset.state.levels.auto,0);assert.equal(reset.state.coins,0);assert.equal(reset.state.resetEpoch4918,1);
+ assert.equal(store.act('3',request,now+1000).state.resetEpoch4918,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM reset4915_backup').get().n,1);
+});

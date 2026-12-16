@@ -1,6 +1,8 @@
 export function createGameApi(initData, testMode=false) {
   // The economy-29 wire format is unchanged; keep compatible with the previous Worker during rollout.
+  let resetEpoch4918=0;
   return async function request(payload) {
+    if(resetEpoch4918&&payload.requestId)payload={...payload,resetEpoch4918:payload.resetEpoch4918??resetEpoch4918};
     for (let attempt = 0; ; attempt++) {
       try {
         const response = await fetch(window.location.origin === 'https://ruvimpolisciuc.github.io'
@@ -18,6 +20,7 @@ export function createGameApi(initData, testMode=false) {
         if (response.ok) {
           if(data.state?.economy!==29 || (payload.type==='sync' && data.state.resetVersion!==490)) throw Object.assign(new Error('Обновление сервера. Открой игру через минуту.'),{status:409});
           if(!!data.state.testMode!==testMode)throw Object.assign(Error('Профиль не совпадает. Перезапусти игру.'),{status:409});
+          if(data.playerId&&data.state)resetEpoch4918=data.state.resetEpoch4918||0;
           return data;
         }
         throw Object.assign(new Error(data.error || 'Операция отклонена.'), { status: response.status });
