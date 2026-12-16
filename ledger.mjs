@@ -1,3 +1,4 @@
+import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925,mineSpec4925,mineCents4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
@@ -50,12 +51,16 @@ const requestIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const developerId = 'GR-7A65C97213AD45D4';
 const testId='TEST-ROOM-36';
 const unlimited = row => row.public_id === testId;
-const snapshot = (row,state) => ({...state,release4915:true,chestBatch4923:true,chestPurchase4924:true,levels:{...state.levels,
+const snapshot = (row,state) => ({...state,release4915:true,chestBatch4923:true,chestPurchase4924:true,mineFeature4925:true,levels:{...state.levels,
   epic:Math.min(500,state.levels.epic),auto:Math.min(500,state.levels.auto),rhythm:Math.min(1000,state.levels.rhythm)},canTest:row.public_id===developerId||unlimited(row),testMode:unlimited(row),unlimited:unlimited(row)});
 function applyAction(player, input, now) {
   const free=unlimited(player);
   const state = player.state;
   const { type, key, count, counts, gaps } = input;
+  if(state.mine4925){
+    requireThat(!['feed42','wallpaper','displaySkin','save43','layout41','turn39','placeExisting4917','moveFurniture','decorate','dress'].includes(type),'Дом IIWII закрыт. Открой шахту.',409);
+    requireThat(!(['upgrade','upgrade35'].includes(type)&&key==='auto'),'Улучшай IIWII в шахте.',409);
+  }
   // A drag fixes the other visible items at their current floor coordinates.
   if((type==='moveFurniture'||type==='decorate'||type==='save43')&&state.auto41!==false&&input.anchors){
     state.fixed42??={};
@@ -119,8 +124,40 @@ function applyAction(player, input, now) {
       delete state.charges42;
       state.clicks += accepted;
       state.xp += accepted;
+      if(state.mine4925)state.mine4925.charge=Math.min(COMBO_TAPS4925,state.mine4925.charge+accepted);
       state.hearts += hearts;
       return { accepted, hearts, coins, combo: player.tap.combo };
+    }
+    case 'mineAction4925': {
+      const m=state.mine4925;
+      requireThat(m,'Обнови игру и открой шахту.',409);
+      requireThat(Number.isSafeInteger(input.revision)&&input.revision===m.revision,'Прогресс шахты изменился. Обнови игру.',409);
+      const kind=input.kind;
+      let result;
+      if(['robot','depth','pick'].includes(kind)){
+        const next=m[kind]+1;
+        requireThat(next<=MINE_MAX4925&&input.level===next,'Выбери следующее улучшение.',409);
+        if(kind==='depth')requireThat(next<=miningLevel4925(state),'Нужен соответствующий уровень майнинга.');
+        const cost=mineSpec4925(kind,next).cost;
+        requireThat(input.price===cost,'Цена изменилась. Обнови игру.',409);
+        requireThat(free||state.coins>=cost,'Недостаточно золота.');
+        if(!free)state.coins-=cost;
+        m[kind]=next;result={kind,level:next,spent:free?0:cost};
+      }else if(kind==='dynamite'){
+        const n=input.count,unit=dynamitePrice4925(m);
+        requireThat(Number.isSafeInteger(n)&&n>=1&&n<=10&&m.dynamite+n<=MAX_DYNAMITE4925,'Не больше 50 зарядов динамита.');
+        requireThat(input.price===unit,'Цена изменилась. Обнови игру.',409);
+        requireThat(free||state.coins>=unit*n,'Недостаточно золота.');
+        if(!free)state.coins-=unit*n;
+        m.dynamite+=n;result={kind,count:n,spent:free?0:unit*n};
+      }else if(kind==='blast'){
+        requireThat(m.dynamite>0,'Сначала купи динамит.');
+        const reward=blastReward4925(m,perks498(state.activeSkin).auto);
+        m.dynamite--;if(reward.superCombo)m.charge=0;
+        addCoins(state,reward.cents);earned4915(state,'gold',reward.cents);
+        result={kind,...reward};
+      }else requireThat(false,'Выбери улучшение шахты.');
+      m.revision++;return result;
     }
     case 'nickname': {
       const name = input.name;
@@ -540,6 +577,7 @@ export function createLedger(db, transaction, sandbox=false) {
         db.prepare('UPDATE pieces SET owner=NULL WHERE owner=?').run(target.public_id);
         db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(target.public_id);
         const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,public4915:old.public4915,resetEpoch4918:(old.resetEpoch4918||0)+1,heartCursor:randomInt(1,4294967296),historyAfter:db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM sales),0),COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0)) n').get().n,noteIndex:(old.noteIndex||0)+1};
+        if(old.mine4925)fresh.mine4925=newMine4925();
         fresh.mail=[{id:fresh.noteIndex,at:now,text:'Прогресс сброшен администратором. Причина: '+reason}];
         write({...target,state:fresh,tap:{at:now,credit:3,combo:0}});
         return fresh;
@@ -628,7 +666,7 @@ export function createLedger(db, transaction, sandbox=false) {
       return {state:{economy:29,testMode:false},result:{ok:true}};
     });
     if(input.type==='issue471')requireThat(admin,'Нет доступа.',403);
-    if(input.type==='leaders4915'||input.type==='profile4915')return transaction(()=>{
+    if(input.type==='leaders4915'||input.type==='profile4915'||input.type==='mineProfile4925')return transaction(()=>{
       const viewer=byTelegram.get(telegramId);
       requireThat(viewer,'Нет доступа.',403);
       requireThat(!sandbox,'Рейтинг доступен в личном профиле.',403);
@@ -639,11 +677,15 @@ export function createLedger(db, transaction, sandbox=false) {
           gold:(e.gold||0)/100,rubies:(e.rubies||0)/10,koins:e.koins||0,level:levelInfo(s).level,skin:Object.hasOwn(skins,s.activeSkin)?s.activeSkin:'luck'};
         if(detail){
           profile.skins=Object.keys(s.ownedSkins||{}).filter(k=>s.ownedSkins[k]&&Object.hasOwn(skins,k));
-          profile.home=Object.fromEntries(['decorOn','placement','shellColor','frame','wallpaper','coinRug','ornaments','turns39','fixed42','manual41','auto41','outfit','extraFurniture4915'].map(k=>[k,s[k]]));
+          if(input.type==='mineProfile4925'||s.mine4925){
+            const m=s.mine4925||newMine4925(s);
+            profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:mineCents4925(m,perks498(s.activeSkin).auto)};
+            profile.balance={clicks:(s.coins||0)+(s.cents||0)/100,rubies:s.gems||0,koins:s.hearts||0};
+          }else profile.home=Object.fromEntries(['decorOn','placement','shellColor','frame','wallpaper','coinRug','ornaments','turns39','fixed42','manual41','auto41','outfit','extraFurniture4915'].map(k=>[k,s[k]]));
         }
         return profile;
       };
-      if(input.type==='profile4915'){
+      if(input.type==='profile4915'||input.type==='mineProfile4925'){
         requireThat(typeof input.id==='string'&&publicIdPattern.test(input.id),'Игрок не найден.',404);
         const row=byPublic.get(input.id);
         requireThat(row&&!db.prepare('SELECT 1 FROM bans4915 WHERE player=?').get(input.id),'Игрок не найден.',404);
@@ -764,7 +806,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (!(state.frame?.length>4) && state.economy===29 && state.resetVersion===490 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && (!state.levels.auto || now - state.lastSave < 1000))
+        if (!(state.frame?.length>4) && state.economy===29 && state.resetVersion===490 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
           return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }
@@ -787,7 +829,12 @@ export function createLedger(db, transaction, sandbox=false) {
       market.migrate(player);
       player.state.heartCursor ||= randomInt(1, 4294967296);
       const before = player.state.coins*100+player.state.cents;
-      if (mutation || player.state.levels.auto) accrue(player.state, now);
+      if (mutation || player.state.levels.auto || player.state.mine4925) accrue(player.state, now);
+      if(input.type==='sync'&&input.mine4925===true&&!player.state.mine4925){
+        // Lazy, once-per-account migration. No global write or destructive reset.
+        player.state.mine4925=newMine4925(player.state);
+        player.state.lastSave=now;
+      }
       const mined = player.state.coins*100+player.state.cents-before;
       const payload = JSON.stringify(input);
       const prior = mutation && previous.get(telegramId, input.requestId);

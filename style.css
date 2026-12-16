@@ -1311,3 +1311,50 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
  #modal[data-batch4923=yes] #rewardText{margin:2px 0 5px;font-size:12px}
  #modal[data-batch4923=yes] #loot33{margin-bottom:6px}
 }
+
+/* 4.9.25 · Mining progression */
+#mine4925{display:grid;gap:12px;padding:4px 0 12px}
+.mineTitle4925{display:flex;justify-content:space-between;align-items:center}
+.mineTitle4925 h2{margin:0}
+.mineInfo4925{width:38px;height:38px;padding:0;border-radius:100%;font:bold 22px Georgia;color:#ffda8e;background:#2d2036;border:1px solid #cfa36a}
+#mineContent4925{display:grid;gap:12px}
+#mineContent4925[hidden],#mineCatalog4925[hidden]{display:none!important}
+.mineScene4925{position:relative;aspect-ratio:16/9;border:1px solid #96734c;border-radius:16px;overflow:hidden;isolation:isolate;background:#23172b;box-shadow:0 0 24px #0007}
+.mineScene4925 canvas,.mineProfile4925>canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.mineScene4925 canvas{position:absolute;inset:0;pointer-events:none}
+.mineRegion4925{position:absolute;left:8px;top:8px;background:#191323d9;padding:6px 9px;border-radius:8px;color:#f7d999;max-width:80%;display:grid;gap:2px;font-size:13px}
+.mineRegion4925 small{color:#e1c5a3}
+#mineRobotHot4925{position:absolute;left:43%;top:40%;width:33%;height:42%;padding:0;background:none;border:none;box-shadow:none;display:flex;align-items:flex-end;justify-content:center}
+#mineRobotHot4925 span{background:#22192bdc;color:#ffe3a3;border:1px solid #b58a55;padding:3px 9px;border-radius:7px;font-size:12px}
+.mineStats4925{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mineStats4925>div{background:#2c2036;border:1px solid #675171;border-radius:11px;padding:9px 3px;text-align:center;display:grid;gap:5px}
+.mineStats4925 small{color:#cfc0d4;font-size:11px}
+.mineStats4925 b{font-size:14px;color:#ffdb91}
+.mineProgress4925{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;color:#dac7e2}
+.mineProgress4925 progress{grid-column:1/-1;width:100%;height:10px;accent-color:#ffd37e}
+.mineProgress4925 b{font-size:12px;color:#ffdb91}
+.mineTabs4925,.mineBuyRow4925{display:flex;gap:6px}
+.mineTabs4925 button,.mineBuyRow4925 button{flex:1;min-width:0;min-height:46px;font-size:13px}
+.mineTabs4925 button[aria-pressed=true],.mineCard4925[aria-pressed=true]{border-color:#ffda8e;background:#4c3654;color:#ffe6aa}
+.minePanel4925,.mineProfile4925{background:linear-gradient(145deg,#32223b,#21192b);border:1px solid #735879;border-radius:15px;padding:12px;display:grid;gap:10px}
+.minePanel4925 h3,.minePanel4925 p,.mineProfile4925 h3,.mineProfile4925 p{margin:0}
+.minePreviewRow4925{display:grid;grid-template-columns:minmax(88px,38%) 1fr;gap:10px;align-items:center}
+.minePreviewRow4925 canvas{width:100%;image-rendering:pixelated;background:#191421;border:1px solid #675171;border-radius:9px}
+.minePreviewRow4925 h3{font-size:16px;overflow-wrap:anywhere;margin:4px 0}
+.minePreviewRow4925 small,.minePreviewRow4925 p{font-size:12px;color:#ddc6df;line-height:1.4}
+.mineGold4925{background:linear-gradient(180deg,#ffe59d,#dc9b44)!important;color:#352016!important;border:1px solid #ffdb99!important;border-radius:10px;min-height:48px;font-weight:800}
+.mineGold4925:disabled{opacity:.45}
+#mineCatalogGrid4925{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mineCard4925{text-align:center;min-width:0;display:grid;gap:3px;justify-items:center;padding:6px;border:1px solid var(--mineAccent);border-radius:9px}
+.mineCard4925 canvas{width:100%;max-height:90px;object-fit:contain;image-rendering:pixelated}
+.mineCard4925 b{font-size:12px;overflow-wrap:anywhere}
+.mineCard4925 small{font-size:11px;color:#d5bddc}
+.mineCard4925[data-owned=true]{background:#323a32}
+.minePage4925{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.minePage4925 button{min-width:42px;min-height:42px;font-size:22px}
+.mineProfile4925>canvas{height:auto;border-radius:10px}
+#mineStatus4925{font-size:13px;color:#ffdb91;min-height:1em;margin:0}
+#companion[data-newmine=yes] #walker .robotBody>:not(#mineWalker4925):not(#yield){display:none!important}
+#mineWalker4925{position:absolute;width:78px;height:67px;bottom:0;left:50%;transform:translateX(-50%);image-rendering:pixelated;pointer-events:none}
+#chatButton{background:none;box-shadow:none;border:none;padding:0;color:inherit;min-height:0}
+#miningRank4925{color:#ffdb91;font-size:11px}

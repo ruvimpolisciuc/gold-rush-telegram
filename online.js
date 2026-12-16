@@ -2,6 +2,7 @@ export function createGameApi(initData, testMode=false) {
   // The economy-29 wire format is unchanged; keep compatible with the previous Worker during rollout.
   let resetEpoch4918=0;
   return async function request(payload) {
+    if(!testMode&&payload.type==='sync')payload={...payload,mine4925:true};
     if(resetEpoch4918&&payload.requestId)payload={...payload,resetEpoch4918:payload.resetEpoch4918??resetEpoch4918};
     for (let attempt = 0; ; attempt++) {
       try {
