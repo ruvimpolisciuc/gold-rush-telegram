@@ -987,7 +987,7 @@ html[lang=en] .legend32:before{content:'Legendary'}
  #companion[data-moving=walk] .antenna{animation:workAerial492 .36s ease-in-out infinite alternate;transform-origin:bottom}
 }
 @keyframes workStep492{0%,100%{translate:0 0}50%{translate:0 -1.4px}}
-@keyframes workBoot492{0%,100%{translate:0 0}25%{translate:0 -2px}75%{translate:0 1.4px}}
+@keyframes workBoot492{0%,100%{translate:0 0}25%{translate:0 -2px}75%{translate:0 0}}
 @keyframes workAerial492{from{rotate:-10deg}to{rotate:10deg}}
 #snack492{display:none;position:absolute;left:12px;top:21px;width:12px;height:12px;transform:translate3d(0,calc(-1 * var(--bite)),7px);z-index:6}
 #snack492 svg{display:block;width:100%;height:100%}
@@ -1183,10 +1183,12 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #pieces33 .rug3d4917 canvas,.visitRug4915 canvas{width:100%;height:100%;object-fit:contain}
 
 /* 4.9.18: direct-touch placement, safe mining stage. */
-#companion{height:clamp(126px,20dvh,166px);background-size:100% 100%;background-position:center;overflow:hidden}
-#companion #walker{left:25px;bottom:clamp(26px,24%,40px);top:auto;transform-origin:50% 85%;z-index:4}
+/* mine.png: the top of the stone walkway is at 50% of the source image.
+   Crop the unused lower cavern; keep the walking plane and sprite anchor in sync. */
+#companion{--mine-floor:70%;height:clamp(126px,20dvh,166px);background-size:100% calc(var(--mine-floor) * 2);background-position:center top;overflow:hidden}
+#companion #walker{left:25px;bottom:calc(100% - var(--mine-floor));top:auto;transform-origin:50% 100%;z-index:4}
 #companion .companion-copy{position:relative;z-index:6}
-#companion #walker .robotBody{overflow:visible}
+#companion #walker .robotBody{overflow:visible;transform-origin:50% 100%}
 #pieces33.editing33 .piece33[data-trying]{outline:2px solid #ffda76;outline-offset:2px;border-radius:4px}
 #pieces33.editing33 .piece33.invalid4918{outline:2px solid #ff7786!important;filter:drop-shadow(0 0 4px #ff7786)}
 #pieces33.editing33 .piece33.lifting33{cursor:grabbing;z-index:450!important}
