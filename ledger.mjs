@@ -421,6 +421,11 @@ function applyAction(player, input, now) {
       return {};
     }
     case 'dress': {
+      if(input.mode==='appearance'){
+        requireThat(!!state.mine4925&&['classic','level','base'].includes(key),'Неизвестный облик IIWII.');
+        state.appearance4927=key;
+        return {appearance:key};
+      }
       const item=closet.find(x=>x.key===key);
       requireThat(item&&(state.mine4925||![1,2].includes(item.slot)||input.mode==='remove'),'Такого предмета нет.');
       const {slot,currency,price,name}=item;
@@ -439,7 +444,7 @@ function applyAction(player, input, now) {
           if(state.fixed42)delete state.fixed42[key];
         requireThat(state.outfit[slot]===key,'Предмет уже снят.');
         delete state.outfit[slot];
-      }else state.outfit[slot]=key;
+      }else{state.outfit[slot]=key;if(state.appearance4927==='base')state.appearance4927='classic'}
       return {name};
     }
     case 'skin': {
@@ -680,6 +685,8 @@ export function createLedger(db, transaction, sandbox=false) {
           if(input.type==='mineProfile4925'||s.mine4925){
             const m=s.mine4925||newMine4925(s);
             profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:mineCents4925(m,perks498(s.activeSkin).auto)};
+            profile.mining.appearance=['classic','level','base'].includes(s.appearance4927)?s.appearance4927:'classic';
+            profile.mining.shellColor=Object.hasOwn(furnishings,s.shellColor)&&furnishings[s.shellColor].paint?s.shellColor:'lilac';
             profile.mining.outfit=Object.fromEntries(closet.filter(item=>s.outfit?.[item.slot]===item.key&&s.clothes?.[item.key]).map(item=>[item.slot,item.key]));
             profile.balance={clicks:(s.coins||0)+(s.cents||0)/100,rubies:s.gems||0,koins:s.hearts||0};
           }else profile.home=Object.fromEntries(['decorOn','placement','shellColor','frame','wallpaper','coinRug','ornaments','turns39','fixed42','manual41','auto41','outfit','extraFurniture4915'].map(k=>[k,s[k]]));
