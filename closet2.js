@@ -85,3 +85,11 @@ export function miningLook4926(level=0,manual={}){
  for(const item of closet)if(manual?.[item.slot]===item.key)result[item.slot]=item.key;
  return result;
 }
+
+// A progression set is never mixed with another tier or a purchased accessory.
+export function progressLook4928(level=0){
+ const result={};if(!Number.isInteger(level)||level<=0)return result;
+ const tier=Math.min(9,Math.floor((level-1)/10)),stage=(level-1)%10+1,n=33+tier;
+ for(const [slot,unlock] of [[0,1],[1,3],[2,5],[3,7],[4,9]])if(tier>0||stage>=unlock)result[slot]='wear'+slot+'_'+n;
+ return result;
+}

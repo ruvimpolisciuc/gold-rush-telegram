@@ -153,7 +153,7 @@ export function createMarket(db,check,load,write,unlimited){
     if(i.view==='favorites')where.push('f.lot IS NOT NULL');
     if(i.query){
       const q=String(i.query).trim().toLowerCase().slice(0,48);
-      const matches=keys.filter(k=>skins[k].name.toLowerCase().includes(q)||oldTitle[k]?.includes(q));
+      const matches=keys.filter(k=>skins[k].name.toLowerCase().includes(q)||skins[k].nameEn?.toLowerCase().includes(q)||oldTitle[k]?.includes(q));
       if(!matches.length)return {rows:[],more:false};
       where.push('p.skin IN ('+matches.map(()=>'?').join(',')+')');params.push(...matches);
     }
