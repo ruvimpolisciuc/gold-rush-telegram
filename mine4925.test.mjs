@@ -55,3 +55,36 @@ test('Offline earning is capped at one day, not three days',t=>{
  const f=fixture(t,{coins:0});let s=f.sync();
  s=f.sync(f.now+3*86400000);assert.equal(s.coins,8640);assert.equal(f.sync(f.now+3*86400000).coins,8640);
 });
+
+import {closet,miningLook4926} from './closet2.js';
+import {art,clothesMarkup} from './outfit.js';
+import {avatarMarkup4926,mineMotion4926} from './mine-avatar4926.js';
+test('Restored IIWII wardrobe: 202 items, 50 new, all 100 distinct progression looks',()=>{
+ assert.equal(closet.length,202);
+ assert.equal(new Set(closet.map(i=>i.key)).size,202);
+ assert.equal(closet.filter(i=>i.miningTheme!==undefined).length,50);
+ for(const item of closet.filter(i=>i.miningTheme!==undefined))assert.ok(art(item).includes('<svg'));
+ const looks=Array.from({length:100},(_,i)=>miningLook4926(i+1));
+ assert.equal(new Set(looks.map(v=>JSON.stringify(v))).size,100);
+ assert.deepEqual(miningLook4926(0),{});
+ const old=closet.find(i=>i.slot===1&&i.miningTheme===undefined);
+ assert.equal(miningLook4926(100,{1:old.key})[1],old.key);
+ assert.ok(clothesMarkup({1:old.key},true).includes('<svg'));
+ assert.match(avatarMarkup4926(0),/companion-face/);
+ assert.equal(new Set(Array.from({length:8},(_,i)=>mineMotion4926(i*6500).mode)).size,5);
+ assert.equal(mineMotion4926(100,0,200).mode,'blast');
+});
+test('Migrated mining accounts can buy, wear and remove legacy and new wardrobe items safely',t=>{
+ const old=closet.find(i=>i.slot===1&&i.miningTheme===undefined),item=closet.find(i=>i.slot===2&&i.miningTheme!==undefined);
+ const f=fixture(t,{gems:10000,hearts:10000,clothes:{[old.key]:true},outfit:{1:old.key}});
+ let s=f.sync();assert.equal(s.outfit[1],old.key);assert.equal(s.clothes[old.key],true);
+ const payload={type:'dress',key:item.key,mode:'buy',currency:item.currency,price:item.price,requestId:randomUUID()};
+ assert.throws(()=>f.act({...payload,price:1}));
+ assert.throws(()=>f.act({type:'dress',key:item.key,mode:'equip',requestId:randomUUID()}));
+ s=f.act(payload).state;assert.equal(s.outfit[2],item.key);assert.equal(s.clothes[item.key],true);
+ assert.equal(f.act(payload).state.gems,s.gems);
+ const p=f.act({type:'mineProfile4925',id:ID}).result;
+ assert.equal(p.mining.outfit[1],old.key);assert.equal(p.mining.outfit[2],item.key);
+ s=f.act({type:'dress',key:item.key,mode:'remove',requestId:randomUUID()}).state;
+ assert.equal(s.outfit[2],undefined);assert.equal(s.clothes[item.key],true);
+});

@@ -1,4 +1,4 @@
-import {mineCents4925} from './mine4925.js?v=4925-release1';
+import {mineCents4925} from './mine4925.js?v=4926-release1';
 const cases = {
   wood: { name: 'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
@@ -143,7 +143,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=4915-release1';
+export {closet,slots} from './closet2.js?v=4926-release1';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {

@@ -2,14 +2,15 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4925-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4925-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4925-release1';
-import {mineSpec4925,miningLevel4925,drawRobot4925} from './mine4925.js?v=4925-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4925-release1';
-import {createGameApi} from './online.js?v=4925-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4926-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4926-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4926-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4926-release1';
+import {robotLook4926,pickImage4926} from './mine-avatar4926.js?v=4926-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4926-release1';
+import {createGameApi} from './online.js?v=4926-release1';
 let state = defaults();
-let mineController4925=null,mineWalkerFrame4925=-Infinity;
+let mineController4925=null,mainMineDepth4926=-1;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
 const staffMode4920=()=>developerMode4920&&!!state.canTest;
 let toastTimer;
@@ -131,7 +132,7 @@ function paintXP(animate=false){
   shownLevel=info.level;
 }
 function paintTool(){
-  if(state.mine4925){$("equipment").textContent=mineSpec4925("pick",state.mine4925.pick).name+" · IIWII · "+income42(state)+" / сек";return;}
+  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture="yes";pick.style.backgroundImage="url("+pickImage4926(spec.level)+")"}return;}
   const n=state.levels.auto, tool=gear(n), next=tools25.find(t=>t[0]>n);
   $('equipment').textContent=(tool?tool[1]+' кирка · '+income42(state)+' кликов/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
     (next?' · '+next[1]+' с ур. '+next[0]:'');
@@ -386,6 +387,7 @@ function render() {
   $('name28').textContent=state.nickname||'Игрок';
   paintOutfit();
   if(page==='cabin')mineController4925?.render();
+  paintMainMine4926();
   paintBalance();
   $('gems').textContent = state.unlimited?'∞':compact42(state.gems);
   $('power').textContent = '+' + money26(tapReward(heartPreview||state,1,pendingTaps.length+(outstanding?.gaps?.length||0),serverTime()));
@@ -557,7 +559,7 @@ function stopScene4918(){
   again27=performance.now()+5000;
 }
 // 40 prop routines, each performed with five timed movement scores.
-const groups27=['game','game','game','game','game','film','film','film','film','dance','dance','dance','dance','nap','nap','nap','study','study','study','study','dig','dig','dig','dig','odd','odd','odd','odd','odd','odd','react','react','react','react','react','food','food','food','sport','sport'];
+const groups27=['game','game','game','game','game','film','film','film','film','dance','dance','dance','dance','nap','nap','nap','study','study','study','study','dig','dig','dig','dig','odd','odd','odd','odd','odd','odd','react','react','react','react','react','food','food','food','sport','sport','dig','dig','study','odd','reaction','dance','odd','sport','study','nap'];
 const acts27=groups27.flatMap((group,prop)=>Array.from({length:5},(_,score)=>({group,prop,score})));
 let scene27,first27=true,frame27=0,again27=0,react27=false;
 function play27(now){
@@ -578,7 +580,7 @@ function play27(now){
   const {prop:p,score:s,start,group}=scene27,t=(now-start)/1000;
   const ctx=canvas.getContext('2d');ctx.clearRect(0,0,80,44);
   if(t>6+s*.7){
-    scene27=null;again27=now+9000+Math.random()*19000;
+    scene27=null;again27=now+3500+Math.random()*9000;
     body.style.rotate='';body.style.translate='';body.style.scale='';
     layoutDirty=true;companion.dataset.mood='idle';return false;
   }
@@ -632,6 +634,16 @@ function play27(now){
     case 37:box(49,28,3,6);ball(50,26-hop*2,lilac);ball(50,23-hop*2,pink);break;
     case 38:box(24,13-hop*9,32,2,cream);for(const a of [21,55])box(a,10-hop*9,4,9,blue);break;
     case 39:ball(58+wave*8,36-hop*17,pink);box(49,39,20,1,cream);break;
+    case 40:box(47,30,23,7,'#7c4a39');for(let i=0;i<3;i++)ball(51+i*7,27-hop*3,[gold,blue,lilac][i]);break;
+    case 41:box(54,24,10,14,'#54344f');box(56,27,6,8,gold);box(58,23,2,5,cream);for(let i=0;i<4;i++)ball(60+Math.cos(t+i)*8,26+Math.sin(t+i)*6,gold);break;
+    case 42:box(47,24,22,14,ink);box(49,26,18,1,blue);for(let i=0;i<3;i++)box(50,29+i*3,5+(beat+i)%12,1,lilac);break;
+    case 43:for(let i=0;i<5;i++)ball(44+i*6,27-hop*10-Math.abs(Math.sin(t+i))*5,[pink,blue,gold][i%3]);break;
+    case 44:text(48,21-hop*8,'★',gold);for(let i=0;i<6;i++)ball(38+Math.cos(t+i)*19,22+Math.sin(t+i)*12,i%2?blue:gold);break;
+    case 45:for(let i=0;i<6;i++)box(48+i*4,37-Math.abs(Math.sin(t*4+i))*15,2,4,[gold,lilac,pink][i%3]);angle=wave*14;break;
+    case 46:box(49,27,17,10,blue);box(51,29,13,6,ink);ball(57+wave*4,31,gold);box(53,23,8,4,cream);break;
+    case 47:ball(58+wave*8,25-hop*9,pink);box(47,38,24,2,blue);for(let i=0;i<3;i++)box(46+i*8,35,2,3,gold);break;
+    case 48:box(49,24,18,14,'#9e6e48');box(51,26,14,10,cream);box(53,28,8,1,ink);box(53,31,5+(beat%4),1,ink);break;
+    case 49:box(27,12,23,5,lilac);for(let i=0;i<3;i++)text(52+i*4,25-(beat+i*4)%16,'z',blue);break;
   }
   // Animate the inner body, not the translated walking anchor. Rotating the
   // outer walker also rotates its horizontal travel and makes it sink at the edge.
@@ -657,7 +669,9 @@ function updateCompanion(now){
   }
   if(page!=='click')return;
   if(now>=nextTalk27&&now-lastTap>3500)say('idle',['Как тихо в шахте.','Интересно, что в следующем сундуке?','Проверяю рельсы.'],'calm');
-  if(mineIdle(now)||(!state.mine4925&&play27(now)))return;
+  if(scene27&&play27(now))return;
+  if(now>=again27&&now-lastActivity>1800&&((now-lastActivity)%30000)>19500&&play27(now))return;
+  if(mineIdle(now)||play27(now))return;
   if(!sleeping && now-lastActivity>39000){
     sleeping=true;
     say('idle',['Свернусь на минутку.','Ставлю антенну на зарядку.'],'sleep',1,
@@ -1231,6 +1245,10 @@ function setup() {
   $("walker").addEventListener("animationend",e=>{if(e.animationName==="jump25"||e.animationName==="jump26")delete companion.dataset.party});
   mineController4925=createMineUI4925({getState:()=>state,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
   $('chatButton').onclick=()=>document.querySelector('#dock28 [data-tab="cabin"]').click();
+  $('walker').onclick=()=>openLog();
+  $('mineWardrobe4926').onclick=()=>openLog();
+  initDress();
+  loadMineArt4926().then(()=>{mainMineDepth4926=-1;paintMainMine4926()});
   initMarket();
   initCollection();
   initName();
@@ -1418,7 +1436,6 @@ function tick(now) {
   requestAnimationFrame(tick);
   updateCompanion(now);
   if(signedIn&&page==="cabin"&&!document.hidden)mineController4925?.tick(now);
-  if(signedIn&&page==="click"&&!document.hidden&&state.mine4925&&now-mineWalkerFrame4925>65){mineWalkerFrame4925=now;const c=$("mineWalker4925").getContext("2d");c.clearRect(0,0,96,82);drawRobot4925(c,state.mine4925.robot,state.mine4925.pick,43,77,1.05,now,mining&&!reduceMotion.matches)}
   if(signedIn&&page==='click'&&!document.hidden)drawAura28(now);
   animateCoin(Math.min((now - previous) / 1000, .25));
   previous = now;
@@ -1684,28 +1701,34 @@ function showLog(){
   }
   if(!log26.length)box.textContent='Здесь появятся мои сообщения.';
 }
-let dressSlot=-1,dressKey='',onlyMine=false,busyDress=false,dressConfirm=false;
+let dressSlot=-1,dressKey='',onlyMine=false,busyDress=false,dressConfirm=false,dressPage4926=0;
 const unitDress={hearts:'коинов',gems:'рубинов'};
 const costDress=i=>format(i.price)+' '+(i.currency==='hearts'?koinIcon:rubyIcon);
 const itemDress=()=>closet.find(i=>i.key===dressKey);
+function paintMainMine4926(){
+ const level=state.mine4925?.depth||0,canvas=$('mineMainBg4926');
+ if(!canvas||mainMineDepth4926===level)return;
+ mainMineDepth4926=level;canvas.hidden=true;
+ if(level>0){const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);canvas.hidden=!drawTexturedMine4926(ctx,level,90)}
+}
 function paintOutfit(){
-  if(state.mine4925){companion.dataset.newmine="yes";$("mineWalker4925").hidden=false;return;}
-  delete companion.dataset.newmine;$("mineWalker4925").hidden=true;
-  const stamp=JSON.stringify(state.outfit||{});
-  const el=$('costume');
-  if(el.dataset.stamp!==stamp){
-    el.dataset.stamp=stamp;
-    el.innerHTML=clothesMarkup(state.outfit);
-    $('walker').dataset.hat=state.outfit?.[0]?'yes':'no';
-  }
+ delete companion.dataset.newmine;$("mineWalker4925").hidden=true;
+ const look=state.mine4925?robotLook4926(state.mine4925.robot,state.outfit):state.outfit||{};
+ const stamp=JSON.stringify(look),el=$('costume');
+ const paint=furnishings[state.shellColor]||furnishings.lilac;
+ if(paint){document.documentElement?.style?.setProperty('--body31',paint.paint);document.documentElement?.style?.setProperty('--edge31',paint.edge)}
+ if(el.dataset.stamp!==stamp){
+    el.dataset.stamp=stamp;el.innerHTML=clothesMarkup(look,true);
+    $('walker').dataset.hat=look[0]?'yes':'no';
+ }
 }
 function drawDress(){
  const i=itemDress(),have=state.clothes?.[dressKey],equipped=!!i&&state.outfit?.[i.slot]===dressKey;
- const look={...state.outfit};
+ const look=robotLook4926(state.mine4925?.robot||0,state.outfit);
  if(i)look[i.slot]=dressKey;
- $('dummyGear').innerHTML=clothesMarkup(look);
+ $('dummyGear').innerHTML=clothesMarkup(look,true);
  $('dummy').dataset.hat=look[0]?'yes':'no';
- $('closetCount').textContent=closet.filter(j=>![1,2].includes(j.slot)&&state.clothes?.[j.key]).length+' / '+closet.filter(j=>![1,2].includes(j.slot)).length;
+ $('closetCount').textContent=closet.filter(j=>state.clothes?.[j.key]).length+' / '+closet.length;
  $('dressTitle').textContent=i?(i.mythic?'Мифическое · ':i.legendary?'Легендарное · ':'')+i.name:'Гардероб';
  $('dressFunds').innerHTML=i?(have?(equipped?'Надето':'Уже куплено'):'У тебя '+(state.unlimited?'∞':format(state[i.currency]))+' '+(i.currency==='hearts'?koinIcon:rubyIcon)):'';
  const btn=$('dressBuy');
@@ -1713,27 +1736,32 @@ function drawDress(){
  btn.innerHTML=busyDress?'Сохраняю…':!i?'Нажми на вещь для примерки':equipped?'Снять':have?'Надеть':(dressConfirm?'Подтвердить · ':'Купить · ')+costDress(i);
  $('dressCancel').hidden=!i;
  $('dressMine').textContent=onlyMine?'Все вещи':'Мои вещи';
- $('dressGrid').innerHTML=closet.filter(j=>![1,2].includes(j.slot)&&(dressSlot===-1||j.slot===dressSlot)&&(!onlyMine||state.clothes?.[j.key])).sort((a,b)=>Number(b.currency==='hearts')-Number(a.currency==='hearts')||Number(!!b.isNew)-Number(!!a.isNew)||b.price-a.price||closet.indexOf(b)-closet.indexOf(a)).map(j=>
+ const items=closet.filter(j=>(dressSlot===-1||j.slot===dressSlot)&&(!onlyMine||state.clothes?.[j.key])).sort((a,b)=>Number(!!b.isNew)-Number(!!a.isNew)||Number(b.currency==='hearts')-Number(a.currency==='hearts')||b.price-a.price||closet.indexOf(b)-closet.indexOf(a));
+ const pages=Math.max(1,Math.ceil(items.length/24));dressPage4926=Math.min(dressPage4926,pages-1);
+ $('dressPage4926').textContent=(dressPage4926+1)+' / '+pages;$('dressPrevious4926').disabled=!dressPage4926;$('dressNext4926').disabled=dressPage4926>=pages-1;
+ $('dressGrid').innerHTML=items.slice(dressPage4926*24,dressPage4926*24+24).map(j=>
  '<button class="'+(j.mythic?'myth4915':j.legendary?'legend32':'')+'" data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(state.outfit?.[j.slot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
 }
 function setDressTab(open){
  $('dressing').hidden=!open;$('logPane').hidden=open;
  $('logTab').setAttribute('aria-pressed',String(!open));$('dressTab').setAttribute('aria-pressed',String(open));
  dressConfirm=false;
- if(open){dressSlot=-1;dressKey='';onlyMine=false;$('dressSlot').value='-1';$('dressGrid').scrollTop=0;$('dressNote').textContent='Нажми на вещь для примерки';drawDress()}
+ if(open){dressSlot=-1;dressKey='';onlyMine=false;dressPage4926=0;$('dressSlot').value='-1';$('dressGrid').scrollTop=0;$('dressNote').textContent='Нажми на вещь для примерки';drawDress()}
  else{showLog();$('messages26').scrollTop=$('messages26').scrollHeight}
 }
 function initDress(){
  $('dressTab').onclick=()=>setDressTab(true);
  $('logTab').onclick=()=>setDressTab(false);
- $('dressSlot').innerHTML='<option value="-1">Все вещи</option>'+slots.map((label,n)=>[1,2].includes(n)?'':'<option value="'+n+'">'+label+'</option>').join('');
+ $('dressSlot').innerHTML='<option value="-1">Все вещи</option>'+slots.map((label,n)=>'<option value="'+n+'">'+label+'</option>').join('');
  $('dressSlot').value=String(dressSlot);
  const reset=()=>{
-   dressKey='';
+   dressKey='';dressPage4926=0;
    dressConfirm=false;$('dressNote').textContent='Нажми на вещь для примерки';drawDress();$('dressGrid').scrollTop=0;
  };
  $('dressSlot').onchange=e=>{dressSlot=Number(e.target.value);reset()};
  $('dressMine').onclick=()=>{onlyMine=!onlyMine;reset()};
+ $('dressPrevious4926').onclick=()=>{dressPage4926=Math.max(0,dressPage4926-1);drawDress();$('dressGrid').scrollTop=0};
+ $('dressNext4926').onclick=()=>{dressPage4926++;drawDress();$('dressGrid').scrollTop=0};
  let dressTap4916=null;
  $('dressGrid').onclick=e=>{
   const b=e.target.closest('[data-gear]');if(!b||busyDress)return;

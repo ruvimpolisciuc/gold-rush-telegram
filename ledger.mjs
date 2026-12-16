@@ -58,7 +58,7 @@ function applyAction(player, input, now) {
   const state = player.state;
   const { type, key, count, counts, gaps } = input;
   if(state.mine4925){
-    requireThat(!['feed42','wallpaper','displaySkin','save43','layout41','turn39','placeExisting4917','moveFurniture','decorate','dress'].includes(type),'Дом IIWII закрыт. Открой шахту.',409);
+    requireThat(!['feed42','wallpaper','displaySkin','save43','layout41','turn39','placeExisting4917','moveFurniture','decorate'].includes(type),'Дом IIWII закрыт. Открой шахту.',409);
     requireThat(!(['upgrade','upgrade35'].includes(type)&&key==='auto'),'Улучшай IIWII в шахте.',409);
   }
   // A drag fixes the other visible items at their current floor coordinates.
@@ -422,7 +422,7 @@ function applyAction(player, input, now) {
     }
     case 'dress': {
       const item=closet.find(x=>x.key===key);
-      requireThat(item&&(![1,2].includes(item.slot)||input.mode==='remove'),'Такого предмета нет.');
+      requireThat(item&&(state.mine4925||![1,2].includes(item.slot)||input.mode==='remove'),'Такого предмета нет.');
       const {slot,currency,price,name}=item;
       state.clothes??={};
       state.outfit??={};
@@ -680,6 +680,7 @@ export function createLedger(db, transaction, sandbox=false) {
           if(input.type==='mineProfile4925'||s.mine4925){
             const m=s.mine4925||newMine4925(s);
             profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:mineCents4925(m,perks498(s.activeSkin).auto)};
+            profile.mining.outfit=Object.fromEntries(closet.filter(item=>s.outfit?.[item.slot]===item.key&&s.clothes?.[item.key]).map(item=>[item.slot,item.key]));
             profile.balance={clicks:(s.coins||0)+(s.cents||0)/100,rubies:s.gems||0,koins:s.hearts||0};
           }else profile.home=Object.fromEntries(['decorOn','placement','shellColor','frame','wallpaper','coinRug','ornaments','turns39','fixed42','manual41','auto41','outfit','extraFurniture4915'].map(k=>[k,s[k]]));
         }
