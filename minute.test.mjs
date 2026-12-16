@@ -656,3 +656,17 @@ test('4.9.22: Clicks are a display name; exchange directions, amounts and lost-r
  fail=false;await get('exchange411').onsubmit(e);
  assert.equal(packets[1].type,'rubies411');assert.deepEqual(packets[1],packets[2]);assert.equal(packets[2].count,2);
 });
+
+test('4.9.23: a maximum 100 selections and all 100 numbered reward cards, with static images',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8'),html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
+ const env=vm.createContext({...rules});
+ vm.runInContext(src.slice(src.indexOf('function allChestCounts4923'),src.indexOf('function chestOpeningBlocked4920'))+src.slice(src.indexOf('function lootMarkup33'),src.indexOf('function showBatchReward4923')),env);
+ const counts=vm.runInContext('allChestCounts4923({skinChests:50,royalChests:30,inventory:{wood:100,gold:50}})',env);
+ assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),100);
+ assert.equal(counts.treasure,50);assert.equal(counts.royal,30);assert.equal(counts.wood,20);
+ const markup=vm.runInContext("lootMarkup33(Array.from({length:100},(_,i)=>i%3===0?{kind:'wood',gems:2,bonus:4,koins:1}:i%3===1?{id:'epic',kind:'treasure'}:{kind:'royal',koins:3}))",env);
+ assert.equal((markup.match(/<figure /g)||[]).length,100);
+ assert.match(markup,/#100<\/b>/);assert.doesNotMatch(markup,/\.gif/);assert.match(markup,/loading="lazy"/);
+ assert.match(src,/open\.max=Math\.max\(1,Math\.min\(n,100\)\)/);
+ assert.match(html,/id="lastChest4923"/);assert.match(css,/#modal\[data-batch4923=yes\] #loot33\{[^}]+overflow:auto/);
+});

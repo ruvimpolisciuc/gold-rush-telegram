@@ -1279,3 +1279,23 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #swap411 #submit411{margin:3px 0 0;min-height:50px;font-size:17px;color:#2c1a21;border-color:#ffdfa0;background:linear-gradient(#ffe29a,#e8b05d);box-shadow:inset 0 1px #fff4d7,0 3px #976437}
 #swap411 #submit411:disabled{opacity:.45;box-shadow:none}
 @media(prefers-reduced-motion:reduce){#swap411 .swapCard4922{transition:none}}
+
+/* 4.9.23 — up to 100 individually numbered rewards, one bounded scroll area. */
+#owned #openAll{margin:0;width:100%;min-height:45px;border-radius:12px}
+#owned #lastChest4923{width:100%;margin:0 0 9px;padding:10px;background:#3a2949;border:1px solid #8e6e97;border-radius:10px;color:#ffdda0;font-weight:700}
+.case .quantity .step32 .max4923{width:auto;min-width:46px;padding:0 6px;font-size:12px;font-weight:700;color:#ffdfa2}
+#modal[open][data-batch4923=yes]{display:flex;flex-direction:column;width:min(96vw,500px);max-height:88dvh;overflow:hidden;padding:14px 12px;border-radius:18px;text-align:center;background:linear-gradient(145deg,#32213f,#190f28);border:1px solid #9e7b9c}
+#modal[data-batch4923=yes] #rewardTitle{font-size:clamp(20px,6vw,26px);flex:none;margin:0 0 4px}
+#modal[data-batch4923=yes] #rewardText{flex:none;margin:3px 0 10px;color:#ffe1a7;font-weight:700;font-size:14px}
+#modal[data-batch4923=yes] #loot33{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:4px;margin:0 0 10px;align-content:start}
+#modal[data-batch4923=yes] #loot33 figure{position:relative;min-height:108px;border-radius:10px;padding:12px 3px 6px;border:1px solid var(--rim);background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--rim) 16%,#24172e),#1c1028 83%);content-visibility:auto;contain-intrinsic-size:auto 130px}
+#loot33 .dropNo4923{position:absolute;top:4px;left:5px;font-size:10px;color:#d9c3db;font-variant-numeric:tabular-nums;z-index:1}
+#loot33 figure .dropArt4923{width:100%;max-width:60px;height:60px;object-fit:contain;display:block;margin:0 auto}
+#loot33 figcaption{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;line-height:1.2}
+#loot33 figcaption strong{font-size:12px;overflow-wrap:anywhere;color:#fff0db}
+#loot33 figcaption small{font-size:10px;line-height:1.1;color:var(--rim)}
+#loot33 .dropAmounts4923{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;font-variant-numeric:tabular-nums}
+#loot33 .dropAmounts4923 span{display:flex;align-items:center;gap:2px;color:#ffe1ad;font-size:12px;line-height:1.2}
+#loot33 .dropAmounts4923 img{width:14px;height:14px;margin:0;object-fit:contain}
+#modal[data-batch4923=yes] #closeModal{flex:none;min-height:44px;margin:0;border-radius:10px}
+@media(max-width:335px){#modal[data-batch4923=yes] #loot33{grid-template-columns:repeat(2,minmax(0,1fr))}}
