@@ -41,6 +41,9 @@ test('Every quick upgrade is a native button referring to an existing upgrade ta
  assert.match(ui,/set\('mineIncome4925','\+'\+fmt\(rate\/100\)\+tr\(' клика\/с',' clicks\/s'\)\)/);
  const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
  assert.match(css,/\.mineNav4930\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.doesNotMatch(html,/mineRobotLabel4926/);
+ assert.match(html,/<button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span id="mineAvatar4926"><\/span><\/button>/);
+ assert.match(ui,/\$\('mineRobotHot4925'\)\.onclick=\(\)=>jump\('robot'\)/);
  assert.match(html,/id="mineStatDepth4930"/);assert.match(ui,/set\('mineStatDepth4930',m\.depth/);
 });
 test('Props and cart paint at every depth on both the main and workshop floors',()=>{
