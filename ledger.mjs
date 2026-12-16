@@ -283,6 +283,7 @@ function applyAction(player, input, now) {
       requireThat(typeof input.auto==='boolean','Выбери расстановку.');
       state.auto41=input.auto;
       state.manual41={};state.fixed42={};
+      if(input.auto&&input.reorient4918===true)state.turns39={};
       return {};
     }
     case 'turn39': {
@@ -527,6 +528,19 @@ export function createLedger(db, transaction, sandbox=false) {
     const next=db.prepare('SELECT min(sent) AS ts FROM news498').get().ts;
     return next==null?null:next+ttl411;
   }
+
+  function resetProgress4918(target,reason,now){
+        db.exec('CREATE TABLE IF NOT EXISTS reset4915_backup(id INTEGER PRIMARY KEY, player TEXT, state TEXT, tap TEXT, at INTEGER)');
+        db.prepare('INSERT INTO reset4915_backup(player,state,tap,at) VALUES(?,?,?,?)').run(target.public_id,target.state,target.tap,now);
+        for(const [table,field] of [['bids','buyer'],['stars','account']])db.prepare('DELETE FROM '+table+' WHERE '+field+'=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(target.public_id,target.public_id);
+        db.prepare('DELETE FROM lots WHERE seller=?').run(target.public_id);
+        db.prepare('UPDATE pieces SET owner=NULL WHERE owner=?').run(target.public_id);
+        db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(target.public_id);
+        const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,public4915:old.public4915,resetEpoch4918:(old.resetEpoch4918||0)+1,heartCursor:randomInt(1,4294967296),historyAfter:db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM sales),0),COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0)) n').get().n,noteIndex:(old.noteIndex||0)+1};
+        fresh.mail=[{id:fresh.noteIndex,at:now,text:'Прогресс сброшен администратором. Причина: '+reason}];
+        write({...target,state:fresh,tap:{at:now,credit:3,combo:0}});
+        return fresh;
+  }
   function act(telegramId, input, now = Date.now()) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Некорректный запрос.');
     const admin=!sandbox&&input.type==='test36';
@@ -540,6 +554,14 @@ export function createLedger(db, transaction, sandbox=false) {
       const banned=db.prepare('SELECT reason FROM bans4915 WHERE player=?').get(existing.public_id);
       requireThat(!banned,'Аккаунт заблокирован: '+(banned?.reason||''),403);
     }
+    if(input.type==='resetTest4918')return transaction(()=>{
+      requireThat(sandbox&&existing&&existing.public_id===testId,'Сброс тестового профиля доступен только разработчику.',403);
+      requireThat(input.confirm===true&&input.target===testId&&typeof input.requestId==='string'&&requestIdPattern.test(input.requestId),'Подтверди сброс тестового профиля.');
+      const prior=db.prepare('SELECT id FROM moderation4915 WHERE actor=? AND target=? AND action=? AND prior=?').get(testId,testId,'reset',input.requestId);
+      const fresh=prior?JSON.parse(existing.state):resetProgress4918(existing,'Сброс тестового профиля',now);
+      if(!prior)db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(testId,testId,'reset','Сброс тестового профиля',now,input.requestId);
+      return {state:snapshot(existing,fresh),playerId:testId,serverTime:now,result:{ok:true}};
+    });
     if(input.type==='moderation4915')return transaction(()=>{
       invalidateRank4917();
       requireThat(admin&&!sandbox&&existing?.public_id===developerId,'Нет доступа.',403);
@@ -550,7 +572,7 @@ export function createLedger(db, transaction, sandbox=false) {
         db.prepare('UPDATE reports4915 SET resolved=1 WHERE id=?').run(input.id);
         return {state:{economy:29,testMode:true},result:{}};
       }
-      requireThat(['ban','unban','reset'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&input.target!==developerId&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
+      requireThat(['ban','unban','reset'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&(input.target!==developerId||mode==='reset')&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
       requireThat(typeof input.requestId==='string'&&requestIdPattern.test(input.requestId),'Нет номера операции.');
       const target=byPublic.get(input.target);requireThat(target,'Игрок не найден.',404);
       const prior=db.prepare('SELECT id FROM moderation4915 WHERE actor=? AND target=? AND action=? AND prior=?').get(developerId,input.target,mode,input.requestId);
@@ -562,15 +584,7 @@ export function createLedger(db, transaction, sandbox=false) {
       }
       if(mode==='unban')db.prepare('DELETE FROM bans4915 WHERE player=?').run(input.target);
       if(mode==='reset'){
-        db.exec('CREATE TABLE IF NOT EXISTS reset4915_backup(id INTEGER PRIMARY KEY, player TEXT, state TEXT, tap TEXT, at INTEGER)');
-        db.prepare('INSERT INTO reset4915_backup(player,state,tap,at) VALUES(?,?,?,?)').run(target.public_id,target.state,target.tap,now);
-        for(const [table,field] of [['bids','buyer'],['stars','account']])db.prepare('DELETE FROM '+table+' WHERE '+field+'=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(input.target,input.target);
-        db.prepare('DELETE FROM lots WHERE seller=?').run(input.target);
-        db.prepare('UPDATE pieces SET owner=NULL WHERE owner=?').run(input.target);
-        db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(input.target);
-        const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,historyAfter:db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM sales),0),COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0)) n').get().n,noteIndex:(old.noteIndex||0)+1};
-        fresh.mail=[{id:fresh.noteIndex,at:now,text:'Прогресс сброшен администратором. Причина: '+reason}];
-        write({...target,state:fresh,tap:{at:now,credit:3,combo:0}});
+        resetProgress4918(target,reason,now);
       }
       db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(developerId,input.target,mode,reason,now,input.requestId);
       return {state:{economy:29,testMode:true},result:{ok:true}};
@@ -639,9 +653,9 @@ export function createLedger(db, transaction, sandbox=false) {
       const result={};
       const before=Number.isSafeInteger(input.before)?input.before:Number.MAX_SAFE_INTEGER;
       if(input.mode==='badge'){
-        const newPresence=db.prepare('INSERT OR IGNORE INTO presence498 VALUES(?,?)').run(row.public_id,now).changes;
-        if(!newPresence)db.prepare('UPDATE presence498 SET seen=? WHERE player=? AND seen<=?').run(now,row.public_id,now-40000);
-        if(newPresence||now>=online4917.until)online4917={until:now+10000,value:db.prepare('SELECT count(*) n FROM presence498 WHERE seen>?').get(now-120000).n};
+        const seen=db.prepare('SELECT seen FROM presence498 WHERE player=?').get(row.public_id);
+        if(!seen||seen.seen<=now-40000)db.prepare('INSERT INTO presence498(player,seen) VALUES(?,?) ON CONFLICT(player) DO UPDATE SET seen=excluded.seen').run(row.public_id,now);
+        if(!seen||now>=online4917.until)online4917={until:now+10000,value:db.prepare('SELECT count(*) n FROM presence498 WHERE seen>?').get(now-120000).n};
         result.online=online4917.value;
       }
       const viewer=admin?'staff':row.public_id;
@@ -736,6 +750,8 @@ export function createLedger(db, transaction, sandbox=false) {
         row = byTelegram.get(telegramId);
       }
       const player = decode(row);
+      if(mutation&&player.state.resetEpoch4918)requireThat(input.resetEpoch4918===player.state.resetEpoch4918,'Прогресс изменился. Синхронизируй игру и повтори действие.',409);
+
       player.state.ownedSkins.luck = true;
       player.state.meal42??=player.state.lastSave||now;
       if(player.state.frame?.length>4)player.state.frame=player.state.frame.slice(0,4);

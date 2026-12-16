@@ -1,13 +1,13 @@
 'use strict';
-import {plan41,paint41,model41,furnitureReady4916,fireBounds4917} from './home41.js?v=4917-release1';
-import {room40,floor40,unproject40} from './loft40.js?v=4917-release1';
+import {plan41,paint41,model41,footprint4918,snapPlacement4918,furnitureReady4916,fireBounds4917} from './home41.js?v=4918-release1';
+import {room40,floor40,unproject40} from './loft40.js?v=4918-release1';
 import {animal38,furniture38,village38} from './studio38.js';
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4917-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4917-release1';
-import {createGameApi} from './online.js?v=4917-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4918-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4918-release1';
+import {createGameApi} from './online.js?v=4918-release1';
 let state = defaults();
 let toastTimer;
 const coinImage = $('coinImage');
@@ -195,9 +195,11 @@ function mineIdle(now){
     mining=active;mineSince=now;lastMine=0;
     companion.dataset.mining=active?'on':'off';
     if(active){
+      if(scene27){stopScene4918();mining=true;companion.dataset.mining='on';}
       companion.dataset.moving='no';
       companion.dataset.mood='happy';
-      $('walker').style.transform='translate('+Math.round(Math.min(walker.x,Math.max(0,walker.w-84)))+'px,0px)';
+      walker.x=walker.tx=Math.max(0,Math.min(walker.x,walker.w-40));
+      $('walker').style.transform='translateX('+Math.round(walker.x)+'px)';
       walker.y=walker.ty=0;
       if(!reduceMotion.matches) say('mining',['Я пока покопаю.','Нашёл золотую жилу!'],'happy',1);
     }else {layoutDirty=true;companion.dataset.rest='off';}
@@ -553,6 +555,7 @@ function heartReaction(now){
 }
 function visit(tab){
   lastSkinTap=null;
+  if(tab!=='click')stopScene4918();
   page=tab; layoutDirty=true; awake(performance.now());
   const total=heartPreview.hearts, owned=(state.skinChests||0)+(state.royalChests||0);
   const extra=Object.values(state.extras||{}).reduce((a,b)=>a+b,0);
@@ -584,14 +587,18 @@ function outcome(type,result,key){
   if(type==='skin') say('skin',['Подходит к моей подсветке!'],'happy',3,'«'+result.name+'».');
 }
 function measureWalk(){
-  const rail=companion.getBoundingClientRect(), coin=$('coinButton').getBoundingClientRect();
-  const w=walker;
-  w.w=Math.max(0,rail.width-52);
-  w.h=0;
-  w.left=coin.left-rail.left>66?w.h:0;
-  w.right=rail.right-coin.right>66?w.h:0;
-  w.x=Math.min(w.x,w.w); w.y=0; $("walker").style.transform="translateX("+Math.round(w.x)+"px)"; w.tx=w.x; w.ty=0;
+  const rail=companion.getBoundingClientRect(),w=walker,robot=$('walker');
+  w.w=Math.max(0,rail.width-92);w.h=w.left=w.right=0;
+  w.x=Math.max(0,Math.min(w.x,w.w));w.y=w.ty=0;w.tx=w.x;
+  robot.style.transform='translateX('+Math.round(w.x)+'px)';
   layoutDirty=false;waitUntil=0;
+}
+function stopScene4918(){
+  const robot=$('walker'),canvas=$('act27');
+  scene27=null;robot.style.rotate='';robot.style.translate='';robot.style.scale='';
+  canvas.getContext?.('2d')?.clearRect(0,0,canvas.width,canvas.height);
+  companion.dataset.mining='off';companion.dataset.rest='off';mining=false;
+  again27=performance.now()+5000;
 }
 // 40 prop routines, each performed with five timed movement scores.
 const groups27=['game','game','game','game','game','film','film','film','film','dance','dance','dance','dance','nap','nap','nap','study','study','study','study','dig','dig','dig','dig','odd','odd','odd','odd','odd','odd','react','react','react','react','react','food','food','food','sport','sport'];
@@ -607,7 +614,7 @@ function play27(now){
     const options=acts27.filter(a=>rare?a.prop===29:react27?a.group==='react':a.prop!==29&&a.group!=='react');
     scene27={...(first27?acts27[0]:options[Math.floor(Math.random()*options.length)]),start:now};first27=false;
     react27=false;companion.dataset.moving='no';companion.dataset.mining='off';mining=false;
-    walker.x=Math.max(53,Math.min(walker.w-53,walker.x));
+    walker.x=Math.max(0,Math.min(walker.w,walker.w<90?walker.w/2:Math.max(40,Math.min(walker.w-40,walker.x))));
     robot.style.transform='translateX('+Math.round(walker.x)+'px)';
   }
   if(now-frame27<66)return true;
@@ -644,7 +651,7 @@ function play27(now){
     case 8:box(52,28,15,4,blue);box(56+wave*3,26,6,3,cream);box(58+wave*3,23,1,4);break;
     case 9:case 10:case 11:case 12:
       for(let i=0;i<6;i++){const h=2+Math.round(9*Math.abs(Math.sin(t*(p-7)+i)));box((i<3?14:42)+i*4,39-h,3,h,[pink,blue,gold,lilac][(p+i)%4])}
-      text(19+wave*6,20-hop*8,['♪','♫','✦','♬'][p-9]);robot.style.rotate=wave*(p*2)+'deg';break;
+      text(19+wave*6,20-hop*8,['♪','♫','✦','♬'][p-9]);robot.style.rotate=wave*10+'deg';break;
     case 13:case 14:case 15:
       box(29,12,22,7,[blue,pink,lilac][p-13]);text(51,21-(beat%15),['zZ','...','Z'][p-13]);
       if(p===14)ball(58,10+wave*3);if(p===15)box(31,0,15,3,cream);break;
@@ -674,14 +681,14 @@ function play27(now){
 
 function updateCompanion(now){
   if(!signedIn || document.hidden) return;
-  if(layoutDirty) measureWalk();
+  if(page==='click'&&layoutDirty) measureWalk();
   const w=walker, dt=Math.min(65,now-lastFrame); lastFrame=now;
   if(now>until && companionLine.textContent && !$('modal').open){
     companionLine.textContent=''; companion.dataset.mood=sleeping?'sleep':'idle';
   }
   if(page!=='click')return;
   if(now>=nextTalk27&&now-lastTap>3500)say('idle',['Как тихо в шахте.','Интересно, что в следующем сундуке?','Проверяю рельсы.'],'calm');
-  if(play27(now)||mineIdle(now))return;
+  if(mineIdle(now)||play27(now))return;
   if(!sleeping && now-lastActivity>39000){
     sleeping=true;
     say('idle',['Свернусь на минутку.','Ставлю антенну на зарядку.'],'sleep',1,
@@ -957,8 +964,8 @@ function visit4915(p){
    return {...b,...h.placement?.[k]};
  };
  const saved={...h.fixed42};
- for(const k of keys)if(h.manual41?.[k]&&h.placement?.[k]?.shelf===undefined){const b=position(k);saved[k]=floor40(k,b,b.x,b.y)}
- const plan=h.auto41===false?{}:plan41(keys,furnishings,saved);
+ for(const k of keys){const b=position(k);if(b.shelf!==undefined)saved[k]={shelf:b.shelf};else if(h.manual41?.[k]||h.auto41===false&&h.placement?.[k])saved[k]=floor40(k,b,b.x,b.y)}
+ const plan=plan41(keys,furnishings,saved,h.turns39||{});
  const coords=k=>{const b=position(k);return plan[k]||floor40(k,b,b.x,b.y)};
  const add=(k,x,y,w,height)=>{const el=document.createElement('div');el.className='visitPiece4915';el.style.cssText='left:'+x/2.56+'%;top:'+y/2.56+'%;width:'+w/2.56+'%;height:'+height/2.56+'%;z-index:'+Math.round(y);home.append(el);return el};
  const wp=coords('view39'),win=add('view39',wp.x,wp.y,95,60),view=document.createElement('canvas');
@@ -974,7 +981,7 @@ function visit4915(p){
    else if(k==='tree'){el.innerHTML='<img src="assets/fir33.webp" alt="Ёлка">'}
    else if(furnishings[k].kind==='chandelier4915'){el.remove();addChandelier4915(home,k)}
    else if(furnishings[k].group==='pet38'){const c=document.createElement('canvas');c.width=b.w;c.height=b.h;el.append(c);animal38(c.getContext('2d'),k,0)}
-   else if(model41(k,furnishings[k])){const c=document.createElement('canvas');el.append(c);const size=paint41(c,k,furnishings[k],((h.turns39?.[k]||0)+(q.x<128?1:0))%4,false);el.style.width=size.width/2.56+'%';el.style.height=size.height/2.56+'%'}
+   else if(model41(k,furnishings[k])){const c=document.createElement('canvas');el.append(c);const size=paint41(c,k,furnishings[k],(h.turns39?.[k]||0)%4,false);el.style.width=size.width/2.56+'%';el.style.height=size.height/2.56+'%'}
  }
  for(const [i,look] of [h,state].entries()){
    const paint=furnishings[look.shellColor]||furnishings.lilac;
@@ -1035,9 +1042,16 @@ function moderationSetup4915(){
  }
  $('reloadReports4915').onclick=load;
  form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value;
-   if(!confirm('Подтвердить '+mode+' для '+target+'?'))return;
+   if(mode==='reset'&&target==='TEST-ROOM-36'){$('resetTest4918').click();return}
+   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены. Тестовый профиль не изменится.':'Подтвердить '+mode+' для '+target+'?'))return;
    const button=form.querySelector('button');button.disabled=true;
-   try{await action({type:'moderation4915',target,reason,mode,confirm:true});out.textContent='Действие выполнено.';form.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
+   try{await action({type:'moderation4915',target,reason,mode,confirm:true});out.textContent=mode==='reset'?'Личный прогресс сброшен. Открой личный профиль, чтобы увидеть результат.':'Действие выполнено.';form.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
+ };
+ $('resetTest4918').onclick=async()=>{
+   if(!state.testMode||!confirm('Сбросить только тестовый профиль? Личный аккаунт останется без изменений.'))return;
+   const button=$('resetTest4918');button.disabled=true;
+   try{await enqueue(async()=>{await flushTaps();const data=await api({type:'resetTest4918',target:'TEST-ROOM-36',confirm:true,requestId:crypto.randomUUID()});applySnapshot(data);});out.textContent='Тестовый прогресс сброшен. Бесконечные ресурсы остаются доступны.';toast('Тестовый профиль сброшен')}
+   catch(e){out.textContent=e.message}finally{button.disabled=false}
  };
  $('reportForm4915').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,button=f.querySelector('button');button.disabled=true;
    try{await action({type:'report4915',kind:$('reportKind4915').value,target:$('reportId4915').value.trim().toUpperCase(),reason:$('reportReason4915').value.trim()});out.textContent='Жалоба отправлена.';f.reset()}catch(e){out.textContent=e.message}finally{button.disabled=false}
@@ -1322,7 +1336,7 @@ function paintBalance() {
   $('coinLabel').textContent = !state.unlimited && (pendingCoins || sendingCoins || previewAuto) ? 'Золото ≈' : 'Золото';
 }
 const localPlayerKey = () => currentPlayerId + (state.resetVersion ? '_reset'+state.resetVersion : '');
-const queueKey = () => 'goldrush_minute_v1_' + localPlayerKey();
+const queueKey = () => 'goldrush_minute_v1_' + localPlayerKey()+(state.resetEpoch4918?'_epoch'+state.resetEpoch4918:'');
 function saveQueue() {
   try {
     if (!pendingTaps.length && !outstanding) localStorage.removeItem(queueKey());
@@ -1360,6 +1374,11 @@ function applySnapshot(data) {
   previewAuto=0;
   lastSnapshot = performance.now();
   const changedSkin = state.activeSkin !== data.state.activeSkin;
+  if((state.resetEpoch4918||0)!==(data.state.resetEpoch4918||0)){
+    pendingTaps.length=0;doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=0;outstanding=null;combo=0;lastTap=-Infinity;clearTimeout(tapTimer);tapTimer=undefined;
+    confirm31='';draft493=null;undo4918=null;dirty43=false;target44=null;
+    try{localStorage.removeItem(queueKey())}catch{}
+  }
   state = data.state;
   receive26();
   refreshHearts();
@@ -1400,7 +1419,7 @@ async function sendBatch() {
   tapTimer = undefined;
   if (!outstanding && pendingTaps.length) {
     outstanding = { type:'tapMinute', voiceDay, gaps:pendingTaps.splice(0), doubles:doubles.splice(0), requestId:crypto.randomUUID(),
-      tail: Number.isFinite(lastTap) ? Math.min(60000, Math.max(0, Math.round(performance.now()-lastTap))) : 0 };
+      ...(state.resetEpoch4918?{resetEpoch4918:state.resetEpoch4918}:{}),tail: Number.isFinite(lastTap) ? Math.min(60000, Math.max(0, Math.round(performance.now()-lastTap))) : 0 };
     pendingAttempts = [];
     sendingCoins = pendingCoins;
     pendingCoins = 0;
@@ -1426,6 +1445,7 @@ async function sendBatch() {
       refreshHearts();
       saveQueue();
       render();
+      if(error.status===409){try{await send({type:'sync',voiceDay});}catch{}}
     } else {
       clearTimeout(tapTimer);
       tapTimer = undefined;
@@ -1905,7 +1925,7 @@ window.addEventListener('pagehide', saveBeforeExit);
 // A single clock drives the room, in sync with the existing game loop.
 let roomStart=0,dirty43=false,roomFrame=-100,catalog31='',confirm31='',busy31=false;
 let roomCtx;
-let draft493=null,stock4917=false;
+let draft493=null,stock4917=false,undo4918=null,chooseRoom4918=null;
 function begin493(key,editing=false){
  confirm31=key;
  draft493=(editing||roomBounds(key)&&furnishings[key]?.kind!=='chandelier4915')?{key,editing,anchors:anchors42(),turns:0,pos:null}:null;
@@ -1943,7 +1963,7 @@ async function commitExisting4917(store=false){
  busy31=true;renderCabin();
  try{
    await enqueue(async()=>{await flushTaps();if(!signedIn)return;await send({...packet,requestId:crypto.randomUUID()});dirty43=true;confirm31='';draft493=null});
- }catch(e){report(e)}
+ }catch(e){undo4918=null;confirm31='';draft493=null;$('pieces33').dataset.stamp='';report(e)}
  finally{busy31=false;renderCabin()}
 }
 function preview493(key){
@@ -1963,6 +1983,12 @@ function showCatalog(kind){
 }
 function setupCabin(){
   $('layout41').onclick=()=>roomAction33({type:'save43',anchors:anchors42()});
+  $('arrange4918').onclick=()=>{if(busy31||drag33)return;undo4918=null;roomAction33({type:'layout41',auto:true,reorient4918:true})};
+  $('undo4918').onclick=async()=>{
+    if(busy31||drag33||!undo4918)return;const last=undo4918;undo4918=null;
+    await roomAction33({type:'placeExisting4917',key:last.key,turns:0,anchors:anchors42(),place:last.pos});
+  };
+
   $('stock4917').onclick=()=>{if(busy31)return;stock4917=!stock4917;confirm31='';draft493=null;renderCabin()};
   $('roomGroup').onchange=()=>{stock4917=false;confirm31='';draft493=null;$('catalog31').scrollTop=0;renderCabin()};
   dragSetup33();
@@ -1988,7 +2014,8 @@ function setupCabin(){
   $('chat26').addEventListener('close',()=>{if(catalog31==='paint')wardrobe45(false)});
   $('choice38').onclick=e=>{
     if(e.target.closest('[data-back]')){cancelRoom4917();return}
-    if(e.target.closest('[data-store]')){commitExisting4917(true);return}
+    if(e.target.closest('[data-store]')){undo4918=null;commitExisting4917(true);return}
+    if(e.target.closest('[data-rotate]')&&draft493){draft493.turns=(draft493.turns+1)%4;if(draft493.editing){undo4918=null;commitExisting4917();}else renderCabin();return}
     if(e.target.closest('[data-buy]')&&confirm31){if(draft493?.editing)commitExisting4917();else choose38(confirm31,true)}
   };
   let decorTap4916=null;
@@ -2003,6 +2030,7 @@ function setupCabin(){
     if(!key)return;const hit=double4916(decorTap4916,key);decorTap4916=hit.next;
     return choose38(key,hit.double&&confirm31===key);
   };
+  chooseRoom4918=choose38;
   async function choose38(key,buy){
     if(!key||busy31||drag33)return;
     const item=furnishings[key];
@@ -2054,24 +2082,26 @@ function renderCabin(){
   }
   paintRoom33();
   $('studio33').hidden=catalog31!=='decor';
-  $('layout41').hidden=!dirty43||!!preview;
+  $('layout41').hidden=true;
   $('layout41').disabled=busy31;
   $('choice38').hidden=!preview;
-  if(preview){const owned=!preview.cost||state.decorOwned?.[confirm31],editing=draft493?.editing;
-      $('choice38').innerHTML='<b>'+preview.name+'</b><button data-back>Отмена</button><button data-buy>'+(editing?'Установить':owned?'Установить':'Купить · '+format(preview.cost)+' '+gold498())+'</button>'+(editing&&confirm31!=='view39'?'<button data-store>Вернуть на склад</button>':'');
-      if(preview493(confirm31)&&roomBounds(confirm31)&&!roomBounds(confirm31).fixed){
-        const noTurn=!furnishings[confirm31]||roomBounds(confirm31)?.door||preview.group==='pet38'||preview.kind==='chandelier4915';
-        const hint='Перетащи для примерки'+(noTurn?'':' · Коснись для поворота');
-        $('choice38').innerHTML+='<small>'+hint+'</small>';
-      }
+  $('arrange4918').disabled=busy31; $('undo4918').hidden=!undo4918; $('undo4918').disabled=busy31;
+  if(preview){
+      const owned=!preview.cost||state.decorOwned?.[confirm31],editing=draft493?.editing;
+      const canTurn=!!draft493&&!!roomBounds(confirm31)&&!roomBounds(confirm31).fixed&&!roomBounds(confirm31).door&&!!furnishings[confirm31]&&preview.group!=='pet38';
+      $('choice38').innerHTML='<b>'+preview.name+'</b><button data-back>Отмена</button>'+
+       (!editing?'<button data-buy>'+(owned?'Установить':'Купить · '+format(preview.cost)+' '+gold498())+'</button>':'')+
+       (canTurn?'<button data-rotate>Повернуть</button>':'')+
+       (editing&&confirm31!=='view39'?'<button data-store>На склад</button>':'');
+      if(draft493&&roomBounds(confirm31)&&!roomBounds(confirm31).fixed)$('choice38').innerHTML+='<small>'+(editing||owned?'Перетащи и отпусти — место сохранится.':'Перетащи для примерки, затем купи.')+'</small>';
       for(const button of $('choice38').querySelectorAll('button'))button.disabled=busy31;
-    }
+  }
   if(!catalog31)return;
   $('catalog31').classList.toggle('palette32',catalog31==='paint');
   const tab=catalog31==='paint'?'paint':stock4917?'stock4917':$('roomGroup').value;
   $('stock4917').setAttribute('aria-pressed',String(stock4917));
   for(const button of $('groups44').children)button.setAttribute('aria-pressed',String(button.dataset.group===tab));
-  if(stock4917)$('help33').textContent='Выбери предмет со склада для установки.';
+  if(stock4917)$('help33').textContent='Выбери предмет, затем перетащи в нужное место.';
   const prefix=stock4917?'':customMenu33(tab);
   const catalogMarkup=prefix+Object.entries(furnishings).filter(([key,v])=>key!=='sparks'&&(!v.copyOf||state.decorOwned?.[key]||state.decorOwned?.[v.previousCopy])&&(stock4917?!!roomBounds(key)&&!v.paint&&(!v.cost||state.decorOwned?.[key])&&!state.decorOn?.[key]:tab===(v.section|| (v.paint?'paint':['rug','floor','pet38','window'].includes(v.group)?v.group:['aurora','sparks'].includes(key)?'window':'decor')))).map(([key,v])=>{
     const owned=!v.cost||state.decorOwned?.[key], active=v.paint?(state.shellColor||'lilac')===key:state.decorOn?.[key];
@@ -2273,7 +2303,8 @@ function animateRoom(now){
     if(group)for(const k of Object.keys(decor))if(furnishings[k]?.group===group)delete decor[k];
     decor[confirm31]=true;
   }
-  life39(now,seconds,weather,pet,room,reaction,confirm31?state.decorOn||{}:decor);
+  if(drag33){$('speech42').hidden=true;if(routine39)routine39.route=null;}
+  else life39(now,seconds,weather,pet,room,reaction,confirm31?state.decorOn||{}:decor);
   if(now-scene492<64&&now>=scene492)return;
   scene492=now;
   c.clearRect(0,0,256,256);
@@ -2307,7 +2338,7 @@ function visual40(key,pos){
  if(planRoom41[key]&&drag33?.key!==key)return {...planRoom41[key]};
  return floor40(key,b,pos.x,pos.y);
 }
-function turn41(key,x){return ((state.turns39?.[key]||0)+(preview493(key)?.turns||0)+(x<128?1:0))%4}
+function turn41(key,x){return ((state.turns39?.[key]||0)+(preview493(key)?.turns||0))%4}
 function position33(key){
  const base=roomBounds(key);
  const art=key.startsWith('art:');
@@ -2329,6 +2360,7 @@ function position33(key){
 }
 async function roomAction33(packet){
  if(busy31)return;
+ if(packet.type!=='placeExisting4917')undo4918=null;
  busy31=true;confirm31='';draft493=null;
  try{
   await enqueue(async()=>{
@@ -2345,7 +2377,7 @@ async function roomAction33(packet){
 function customMenu33(tab){
  const help=$('help33');
  help.textContent=({
-   decor:'Тяни предмет или коснись для поворота. Поставь цветы на камин, шкаф, комод или стол.',
+   decor:'Перетащи мебель — место сохранится. Коснись, чтобы повернуть или убрать на склад.',
    window:'Перетащи окно на стене.',paper:'Выбери оттенок и узор стены.',
    rug:'Ковром может стать скин, купленный за коины.',
    frame:'До четырёх картин из сундуков. Перетаскивай их вдоль стены.',
@@ -2370,12 +2402,14 @@ function dragSetup33(){
  };
  layer.onpointerdown=e=>{
    const node=e.target.closest('[data-piece]');
-   if(!node||busy31||drag33||!e.isPrimary||catalog31!=='decor'||(confirm31&&!preview493(node.dataset.piece)))return;
+   if(!node||busy31||drag33||!e.isPrimary||catalog31!=='decor'||(confirm31&&!preview493(node.dataset.piece)&&!draft493?.editing))return;
    const key=node.dataset.piece;
    if(!roomBounds(key))return;
-   if(!confirm31)begin493(key,true);
-   const pos=position33(key);
-   drag33={node,key,draft:preview493(key),origin:visual40(key,pos),start:pos,pos,id:e.pointerId,x:e.clientX,y:e.clientY};
+   if(!confirm31||confirm31!==key)begin493(key,true);
+   const pos=position33(key),origin=visual40(key,pos);
+   const original=pos.shelf!==undefined?{shelf:pos.shelf,host:pos.host}:unproject40(key,roomBounds(key),origin.x,origin.y);
+   const occupied=Object.entries(planRoom41).filter(([k])=>k!==key).map(([k,p])=>footprint4918(k,furnishings,p,turn41(k))).filter(Boolean);
+   drag33={node,key,draft:preview493(key),origin,start:pos,original,occupied,pos,id:e.pointerId,x:e.clientX,y:e.clientY,valid:true};
    layer.setPointerCapture(e.pointerId);node.classList.add('lifting33');
  };
  layer.onpointermove=e=>{
@@ -2399,12 +2433,19 @@ function dragSetup33(){
        }
      }
    }
-   d.node.classList.toggle('snap37',d.pos.shelf!==undefined);
+   d.valid=true;
+   if(d.pos.shelf===undefined&&footprint4918(d.key,furnishings,{x:px,y:py},turn41(d.key))){
+     const spot=snapPlacement4918(d.key,furnishings,{x:px,y:py},d.occupied,turn41(d.key),26);
+     if(spot)d.pos=unproject40(d.key,b,spot.x,spot.y);
+     else d.valid=false;
+   }
+   d.node.classList.toggle('invalid4918',!d.valid);
+   d.node.classList.toggle('snap37',d.valid&&d.pos.shelf!==undefined);
    if(d.key.startsWith('art:')){d.pos.x=frameX(d.pos.x);d.pos.y=66;}
    const center=d.key==='view39'?d.pos.x:position33('view39').x;
    const clearance=55;
    if(d.key==='view39'&&(state.frame||[]).some(k=>Math.abs(position33('art:'+k).x-center)<clearance)){
-     d.pos.x=b.x;
+     d.valid=false;d.node.classList.add('invalid4918');
    }
    if(d.key.startsWith('art:')){
      const other=(state.frame||[]).filter(k=>'art:'+k!==d.key).map(k=>position33('art:'+k).x);
@@ -2423,11 +2464,13 @@ function dragSetup33(){
    const tap391=!moved&&Math.hypot(e.clientX-dragOrigin.x,e.clientY-dragOrigin.y)<6;
    if(dragOrigin.draft){
      const d=preview493(key);
-     if(d===dragOrigin.draft&&e.type==='pointerup'){
-       if(moved)d.pos=pos;
-       else if(tap391&&!start.door&&!start.fixed&&furnishings[key]&&furnishings[key].group!=='pet38')d.turns=(d.turns+1)%4;
-     }
-     layer.dataset.stamp='';if(dragOrigin.draft.editing)renderCabin();else paintRoom33();return;
+     if(d===dragOrigin.draft&&e.type==='pointerup'&&moved&&dragOrigin.valid){
+       d.pos=pos;layer.dataset.stamp='';
+       if(d.editing){undo4918={key,pos:dragOrigin.original};commitExisting4917();return}
+       if(!furnishings[key]?.cost||state.decorOwned?.[key]){chooseRoom4918(key,true);return}
+     }else if(moved&&e.type==='pointerup'&&!dragOrigin.valid)toast('Здесь не хватает места.');
+     if(e.type!=='pointerup'&&d?.editing){confirm31='';draft493=null}
+     layer.dataset.stamp='';renderCabin();return;
    }
    if(e.type==='pointerup'&&tap391&&furnishings[key]&&!start.door&&furnishings[key].group!=='pet38'){
      roomAction33({type:'turn39',key});return;
@@ -2461,7 +2504,7 @@ function paintRoom33(){
  paper.className=pattern;paper.style.backgroundColor=color;
  const draft=preview493(confirm31);
  layer.classList.toggle('editing33',catalog31==='decor'&&(!confirm31||!!draft));
- layer.classList.toggle('preview493',!!draft);
+ layer.classList.toggle('preview493',!!draft&&!draft.editing);
  if(drag33)return;
  const on={...state.decorOn};
  if(confirm31&&furnishings[confirm31]&&!furnishings[confirm31].paint&&!draft493?.editing){
@@ -2481,9 +2524,9 @@ function paintRoom33(){
  for(const key of keys){
    const pos=position33(key);
    if(pos.shelf!==undefined)saved[key]={shelf:pos.shelf};
-   else if(state.manual41?.[key]||preview493(key)?.pos)saved[key]=floor40(key,roomBounds(key),pos.x,pos.y);
+   else if(state.manual41?.[key]||state.auto41===false&&state.placement?.[key]||preview493(key)?.pos)saved[key]=floor40(key,roomBounds(key),pos.x,pos.y);
  }
- planRoom41=state.auto41===false?{}:plan41(keys,furnishings,saved);
+ planRoom41=plan41(keys,furnishings,saved,Object.fromEntries(keys.map(k=>[k,turn41(k)])));
  layer.replaceChildren();
  const windowNode=document.createElement('div');
  windowNode.dataset.piece='view39';windowNode.className='piece33 view39';
@@ -2494,7 +2537,7 @@ function paintRoom33(){
    const box=position33(key),node=document.createElement('div');
    node.dataset.piece=key;node.className='piece33';place33(node,box);
    node.style.width=box.w*.66/2.56+'%';node.style.height=box.h*.66/2.56+'%';
-   if(key===confirm31){node.dataset.trying='yes';node.style.zIndex='450'}
+   if(key===confirm31){node.dataset.trying='yes';if(!draft493?.editing)node.style.zIndex='450'}
    layer.appendChild(node);
    const turn=turn41(key,visual40(key,box).x);
    node.dataset.turn=String(turn);
@@ -3136,7 +3179,7 @@ function setup42(){
  ['cabin','Нажми на коин или рубин в балансе. Выбери количество и подтверди обмен. За 1 коин ты получишь 3 рубина или 500 золота. Обратного обмена нет.','koin411'],
  ['leaders4915','В рейтинге можно посмотреть нажатия и доход игроков, их коллекции, а также сходить в гости к другому IIWII. Имя можно сделать публичным по желанию.','rankSort4915'],
  ['cabin','В доме можно купить несколько копий одной вещи, выбрать люстру и повесить до четырёх картин. В гардеробе появились мифические вещи.','decor31'],
- ['cabin','Для мебели нажми один раз для примерки, дважды для покупки или установки. Кнопка «Отмена» возвращает прежнюю комнату.','decor31'],
+ ['cabin','Перетащи мебель в свободное место и отпусти — она сохранится. Коснись предмета для поворота или возврата на склад. Покупки подтверждаются отдельно.','decor31'],
  ['cases','Дважды коснись карточки покупки или используй кнопку. На маркете подтверждай цену.','chestNav'],
  ['shop','Удерживай кнопку улучшения для ускоренной покупки. Все улучшения на 30% дешевле прежних цен.','upgrades'],
  ['cases','За одну операцию можно купить или открыть не больше ста сундуков.','chestNav'],

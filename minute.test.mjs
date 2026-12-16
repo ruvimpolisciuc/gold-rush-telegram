@@ -405,11 +405,12 @@ test('Dragging and turning before purchase only updates a temporary room preview
  const layer={dataset:{},clientWidth:256,setPointerCapture(){},children:[]};
  const node={dataset:{piece:'tree'},style:{},classList:{add(){},remove(){},toggle(){}}};
  const state=rules.defaults(),before=JSON.stringify(state);
- const ctx=vm.createContext({...rules,...loft40,state,$:()=>layer});
- vm.runInContext(src.slice(src.indexOf('let roomStart='))+ ";catalog31='decor';begin493('tree');dragSetup33()",ctx);
+ const ctx=vm.createContext({...rules,...loft40,...home41,state,$:()=>layer});
+ vm.runInContext(src.slice(src.indexOf('let roomStart='))+ ";catalog31='decor';begin493('tree');renderCabin=()=>{};dragSetup33()",ctx);
  const e={target:{closest:()=>node},pointerId:1,isPrimary:true,clientX:50,clientY:120,type:'pointerup'};
  layer.onpointerdown(e);layer.onpointerup(e);
- layer.onpointerdown(e);layer.onpointermove({...e,clientX:90,clientY:150});layer.onpointerup(e);
+ vm.runInContext('draft493.turns=1',ctx); // explicit rotate control, not a tap on the item
+ layer.onpointerdown(e);layer.onpointermove({...e,clientX:108,clientY:169});layer.onpointerup(e);
  const draft=ctx.proposal493('tree');
  assert.equal(draft.turns,1);
  assert.equal(draft.mode,'buyPlaced');
@@ -466,15 +467,15 @@ test('Skin details show every prize and update odds when supply runs out',()=>{
 
 
 test('Complete 3D sprite atlas covers every furniture model with four static views',async()=>{
- const {spriteCell4917,spriteMeta4917}=await import('./furniture-meta4917.js');
+ const {spriteCell4918,spriteMeta4918}=await import('./furniture-meta4918.js');
  const {readFileSync}=await import('node:fs');
- const art=readFileSync(new URL('./assets/furniture/room3d-1-4917.webp',import.meta.url));
+ const art=readFileSync(new URL('./assets/furniture/room3d-1-4918.webp',import.meta.url));
  assert.equal(art.toString('ascii',8,12),'WEBP');assert.ok(art.length<600000);
- assert.equal(spriteCell4917,128);
+ assert.equal(spriteCell4918,128);
  for(const [key,v] of Object.entries(rules.furnishings)){
    const k=v.kind||v.group||key;
    if(!rules.roomBounds(key)||['tree','pet38','door'].includes(k))continue;
-   const meta=spriteMeta4917[k];
+   const meta=spriteMeta4918[k];
    assert.ok(meta, key);
    assert.ok(meta[1]>0&&meta[1]<=128&&meta[2]>0&&meta[2]<=128);
  }
@@ -489,4 +490,27 @@ test('Existing item draft keeps all original state until it is confirmed or retu
  const store=vm.runInContext('existingPacket4917(draft493,true)',context);
  assert.equal(save.type,'placeExisting4917');assert.equal(save.place.x,120);
  assert.equal(store.mode,'remove');assert.equal(store.key,'tree');assert.equal(JSON.stringify(state),before);
+});
+
+test('4.9.18: owned furniture saves on drop; cancellation or invalid placement never commits',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const layer={dataset:{},clientWidth:256,setPointerCapture(){},children:[]};
+ const node={dataset:{piece:'tree'},style:{},classList:{add(){},remove(){},toggle(){}}};
+ const state=rules.defaults();state.decorOn={tree:true};state.decorOwned={tree:true};
+ const events=[],ctx=vm.createContext({...rules,...loft40,...home41,state,$:()=>layer,events,toast(){}});
+ vm.runInContext(src.slice(src.indexOf('let roomStart='))+";catalog31='decor';renderCabin=()=>{};commitExisting4917=()=>{events.push(existingPacket4917(draft493));confirm31='';draft493=null};dragSetup33()",ctx);
+ const e={target:{closest:()=>node},pointerId:1,isPrimary:true,clientX:65,clientY:140,type:'pointerup'};
+ layer.onpointerdown(e);layer.onpointermove({...e,clientX:115,clientY:180});layer.onpointerup(e);
+ assert.equal(events.length,1);assert.equal(events[0].type,'placeExisting4917');assert.ok(events[0].place);
+ layer.onpointerdown(e);layer.onpointermove({...e,clientX:125,clientY:185});layer.onpointercancel({...e,type:'pointercancel'});assert.equal(events.length,1);
+ layer.onpointerdown(e);layer.onpointermove({...e,clientX:-1000,clientY:-1000});layer.onpointerup(e);assert.equal(events.length,1);
+});
+test('4.9.18: isometric footprint snap rejects overlap and finds closest valid position',()=>{
+ const keys=['bed38','sofa40_1','tree','hearth','flowers','table40_1','chairSky','pouf40_1'];
+ const plan=home41.plan41(keys,rules.furnishings,{},{}),blocks=Object.entries(plan).map(([k,p])=>home41.footprint4918(k,rules.furnishings,p,0)).filter(Boolean);
+ for(let i=0;i<blocks.length;i++)for(let j=i+1;j<blocks.length;j++)assert.equal(home41.overlap4918(blocks[i],blocks[j]),false);
+ const bed=home41.footprint4918('bed38',rules.furnishings,plan.bed38);
+ assert.equal(home41.snapPlacement4918('bed38',rules.furnishings,plan.bed38,[bed],0,2),null);
+ const moved=home41.snapPlacement4918('bed38',rules.furnishings,plan.bed38,[bed],0,100);
+ assert.ok(moved&&!home41.overlap4918(bed,home41.footprint4918('bed38',rules.furnishings,moved)));
 });

@@ -1181,3 +1181,21 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #pieces33 .chandelier4915 canvas,.chandelier4915 canvas{width:100%;height:100%;object-fit:contain}
 #pieces33.editing33 .chandelier4915{pointer-events:auto;cursor:pointer}
 #pieces33 .rug3d4917 canvas,.visitRug4915 canvas{width:100%;height:100%;object-fit:contain}
+
+/* 4.9.18: direct-touch placement, safe mining stage. */
+#companion{height:clamp(126px,20dvh,166px);background-size:100% 100%;background-position:center;overflow:hidden}
+#companion #walker{left:25px;bottom:clamp(26px,24%,40px);top:auto;transform-origin:50% 85%;z-index:4}
+#companion .companion-copy{position:relative;z-index:6}
+#companion #walker .robotBody{overflow:visible}
+#pieces33.editing33 .piece33[data-trying]{outline:2px solid #ffda76;outline-offset:2px;border-radius:4px}
+#pieces33.editing33 .piece33.invalid4918{outline:2px solid #ff7786!important;filter:drop-shadow(0 0 4px #ff7786)}
+#pieces33.editing33 .piece33.lifting33{cursor:grabbing;z-index:450!important}
+#pieces33.editing33 .piece33.snap37{outline:2px solid #8ef2b9!important}
+#arrange4918,#undo4918{min-height:38px;margin:3px 2px;padding:5px 9px;font-size:.8rem}
+#choice38{display:flex;flex-wrap:wrap;align-items:center}
+#choice38 b{flex:1 0 100%}#choice38 small{flex:1 0 100%}
+#choice38 button{flex:1 1 auto;min-height:40px}
+.stats .stat strong{overflow-wrap:normal;white-space:nowrap;font-size:clamp(11px,3.35vw,17px);min-width:0}
+
+.chandelier4915{width:19%;height:17%;top:2%;}
+#pieces33.editing33~#speech42{pointer-events:none}
