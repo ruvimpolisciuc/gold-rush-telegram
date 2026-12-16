@@ -2,13 +2,13 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4926-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4926-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4926-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4926-release1';
-import {robotLook4926,pickImage4926} from './mine-avatar4926.js?v=4926-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4926-release1';
-import {createGameApi} from './online.js?v=4926-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4927-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4927-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4927-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4927-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927} from './mine-avatar4926.js?v=4927-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4927-release1';
+import {createGameApi} from './online.js?v=4927-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -132,7 +132,7 @@ function paintXP(animate=false){
   shownLevel=info.level;
 }
 function paintTool(){
-  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture="yes";pick.style.backgroundImage="url("+pickImage4926(spec.level)+")"}return;}
+  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture=spec.level>0?"yes":"no";pick.style.backgroundImage=spec.level>0?"url("+pickImage4926(spec.level)+")":""}return;}
   const n=state.levels.auto, tool=gear(n), next=tools25.find(t=>t[0]>n);
   $('equipment').textContent=(tool?tool[1]+' кирка · '+income42(state)+' кликов/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
     (next?' · '+next[1]+' с ур. '+next[0]:'');
@@ -1713,9 +1713,10 @@ function paintMainMine4926(){
 }
 function paintOutfit(){
  delete companion.dataset.newmine;$("mineWalker4925").hidden=true;
- const look=state.mine4925?robotLook4926(state.mine4925.robot,state.outfit):state.outfit||{};
+ const appearance=appearanceMode4927(state.appearance4927);
+ const look=equippedLook4927(state.mine4925?.robot||0,state.outfit,appearance);
  const stamp=JSON.stringify(look),el=$('costume');
- const paint=furnishings[state.shellColor]||furnishings.lilac;
+ const paint=shellPaint4927(state.shellColor,appearance);
  if(paint){document.documentElement?.style?.setProperty('--body31',paint.paint);document.documentElement?.style?.setProperty('--edge31',paint.edge)}
  if(el.dataset.stamp!==stamp){
     el.dataset.stamp=stamp;el.innerHTML=clothesMarkup(look,true);
@@ -1723,8 +1724,12 @@ function paintOutfit(){
  }
 }
 function drawDress(){
- const i=itemDress(),have=state.clothes?.[dressKey],equipped=!!i&&state.outfit?.[i.slot]===dressKey;
- const look=robotLook4926(state.mine4925?.robot||0,state.outfit);
+ const appearance=appearanceMode4927(state.appearance4927);
+ const i=itemDress(),have=state.clothes?.[dressKey],equipped=appearance!=='base'&&!!i&&state.outfit?.[i.slot]===dressKey;
+ const look=equippedLook4927(state.mine4925?.robot||0,state.outfit,i&&appearance==='base'?'classic':appearance);
+ const paint=shellPaint4927(state.shellColor,i&&appearance==='base'?'classic':appearance);
+ $('dummy').style.setProperty('--body31',paint.paint);$('dummy').style.setProperty('--edge31',paint.edge);
+ for(const b of $('appearance4927').querySelectorAll('button')){b.setAttribute('aria-pressed',String(b.dataset.appearance===appearance));b.disabled=busyDress}
  if(i)look[i.slot]=dressKey;
  $('dummyGear').innerHTML=clothesMarkup(look,true);
  $('dummy').dataset.hat=look[0]?'yes':'no';
@@ -1740,7 +1745,7 @@ function drawDress(){
  const pages=Math.max(1,Math.ceil(items.length/24));dressPage4926=Math.min(dressPage4926,pages-1);
  $('dressPage4926').textContent=(dressPage4926+1)+' / '+pages;$('dressPrevious4926').disabled=!dressPage4926;$('dressNext4926').disabled=dressPage4926>=pages-1;
  $('dressGrid').innerHTML=items.slice(dressPage4926*24,dressPage4926*24+24).map(j=>
- '<button class="'+(j.mythic?'myth4915':j.legendary?'legend32':'')+'" data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(state.outfit?.[j.slot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
+ '<button class="'+(j.mythic?'myth4915':j.legendary?'legend32':'')+'" data-gear="'+j.key+'" aria-pressed="'+(j.key===dressKey)+'"><span class="miniGear">'+art(j).replace('-14 -18 64 66',['-9 -33 54 54','-5 7 46 46','-7 -12 50 50','-14 -18 64 66','-14 -18 64 66'][j.slot])+'</span><strong>'+j.name+'</strong><small>'+(appearance!=='base'&&state.outfit?.[j.slot]===j.key?'Надето':state.clothes?.[j.key]?'В коллекции':costDress(j))+'</small></button>').join('');
 }
 function setDressTab(open){
  $('dressing').hidden=!open;$('logPane').hidden=open;
@@ -1750,6 +1755,13 @@ function setDressTab(open){
  else{showLog();$('messages26').scrollTop=$('messages26').scrollHeight}
 }
 function initDress(){
+ $('appearance4927').onclick=async e=>{
+  const b=e.target.closest('[data-appearance]');if(!b||busyDress||!signedIn||b.dataset.appearance===appearanceMode4927(state.appearance4927))return;
+  busyDress=true;dressKey='';dressConfirm=false;drawDress();
+  try{await enqueue(async()=>{await flushTaps();if(!signedIn)throw Error('Войди заново');await send({type:'dress',mode:'appearance',key:b.dataset.appearance,requestId:crypto.randomUUID()})});$('dressNote').textContent='Облик сохранён'}
+  catch(e){$('dressNote').textContent=e.message;toast(e.message)}
+  finally{busyDress=false;drawDress()}
+ };
  $('dressTab').onclick=()=>setDressTab(true);
  $('logTab').onclick=()=>setDressTab(false);
  $('dressSlot').innerHTML='<option value="-1">Все вещи</option>'+slots.map((label,n)=>'<option value="'+n+'">'+label+'</option>').join('');
@@ -1767,13 +1779,13 @@ function initDress(){
   const b=e.target.closest('[data-gear]');if(!b||busyDress)return;
   const hit=double4916(dressTap4916,b.dataset.gear);dressTap4916=hit.next;
   dressKey=b.dataset.gear;dressConfirm=false;$('dressNote').textContent='Примерка · бонусов к добыче нет';drawDress();
-  if(hit.double&&state.outfit?.[itemDress()?.slot]!==dressKey){dressConfirm=true;$('dressBuy').click()}
+  if(hit.double&&(state.appearance4927==='base'||state.outfit?.[itemDress()?.slot]!==dressKey)){dressConfirm=true;$('dressBuy').click()}
  };
  $('dressCancel').onclick=()=>{dressKey='';dressConfirm=false;dressTap4916=null;$('dressNote').textContent='Покупка отменена';drawDress()};
  $('dressBuy').onclick=async()=>{
    if(busyDress||!signedIn)return;
    const i=itemDress();if(!i)return;
-   const mode=state.outfit?.[i.slot]===i.key?'remove':state.clothes?.[i.key]?'equip':'buy';
+   const mode=state.appearance4927!=='base'&&state.outfit?.[i.slot]===i.key?'remove':state.clothes?.[i.key]?'equip':'buy';
    if(mode==='buy'&&!state.unlimited&&i.price>(i.currency==='hearts'?heartPreview:state)[i.currency]){
      $('dressNote').textContent='Недостаточно '+unitDress[i.currency]+'. Не хватает '+format(i.price-(i.currency==='hearts'?heartPreview:state)[i.currency]);toast($('dressNote').textContent);return;
    }
@@ -3306,7 +3318,7 @@ function setup42(){
  ['skins','Дважды коснись скина, чтобы надеть его. Дубликаты можно обменивать или выставлять на рынок в зависимости от редкости.','dock28'],
  ['market','На маркете продаются легендарные и мифические скины из сундуков. Комиссия 20%.','dock28'],
  ['cabin','Кирки повышают доход шахты на 1% за ступень, всего 100 кирок.','mineUpgrade4925'],
- ['cabin','У IIWII 100 улучшений: каждое меняет облик и прибавляет 0,02 клика в секунду.','mineUpgrade4925'],
+ ['cabin','У IIWII 100 улучшений: каждое прибавляет 0,02 клика в секунду и открывает облик уровня. Облик выбирается в гардеробе.','mineUpgrade4925'],
  ['cabin','Покупай динамит. После 100 нажатий следующий взрыв вызывает суперкомбо!','mineExplosives4925'],
  ['cabin','В конверте мои письма и подарки. Забери подарок за 48 часов после отправки.','inbox47'],
  ['cabin','Вторая вкладка почты — поддержка. Нажми i для правил.','inbox47'],

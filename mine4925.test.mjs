@@ -88,3 +88,39 @@ test('Migrated mining accounts can buy, wear and remove legacy and new wardrobe 
  s=f.act({type:'dress',key:item.key,mode:'remove',requestId:randomUUID()}).state;
  assert.equal(s.outfit[2],undefined);assert.equal(s.clothes[item.key],true);
 });
+
+import {equippedLook4927,shellPaint4927,appearanceMode4927} from './mine-avatar4926.js';
+test('Classic appearance never forces generated armor onto an existing mining account',()=>{
+ const hat=closet.find(i=>i.slot===0&&i.miningTheme===undefined);
+ const manual={0:hat.key};
+ for(let level=0;level<=100;level++){
+  assert.deepEqual(equippedLook4927(level,{}),{});
+  assert.deepEqual(equippedLook4927(level,manual),manual);
+  assert.deepEqual(equippedLook4927(level,manual,'base'),{});
+ }
+ assert.equal(appearanceMode4927(undefined),'classic');
+ assert.equal(equippedLook4927(100,manual,'level')[0],hat.key);
+ assert.ok(Object.keys(equippedLook4927(100,{},'level')).length===5);
+ const bare=avatarMarkup4926(100,manual,0,{appearance:'base'});
+ assert.match(bare,/data-hat="no"/);assert.doesNotMatch(bare,/<svg/);assert.match(bare,/class="pick"><\/i>/);
+ assert.match(avatarMarkup4926(100,manual,0,{appearance:'classic'}),/data-hat="yes"/);
+ assert.equal(shellPaint4927(undefined,'base').paint,'#8059ac');
+});
+test('Appearance choice persists, costs nothing, and preserves old clothes and mining progress',t=>{
+ const old=closet.find(i=>i.slot===0&&i.miningTheme===undefined);
+ const f=fixture(t,{levels:{...defaults().levels,auto:500},gems:3000,hearts:3000,clothes:{[old.key]:true},outfit:{0:old.key}});
+ let s=f.sync();assert.equal(s.mine4925.robot,100);assert.equal(s.appearance4927,undefined);
+ const before={coins:s.coins,gems:s.gems,hearts:s.hearts,mine:s.mine4925};
+ assert.equal(f.act({type:'mineProfile4925',id:ID}).result.mining.appearance,'classic');
+ assert.throws(()=>f.act({type:'dress',mode:'appearance',key:'fake',requestId:randomUUID()}));
+ for(const key of ['base','level','classic']){
+  const packet={type:'dress',mode:'appearance',key,requestId:randomUUID()};
+  s=f.act(packet).state;assert.equal(s.appearance4927,key);assert.equal(f.act(packet).state.appearance4927,key);
+  assert.deepEqual({coins:s.coins,gems:s.gems,hearts:s.hearts,mine:s.mine4925},before);
+  assert.equal(s.clothes[old.key],true);assert.equal(s.outfit[0],old.key);
+  assert.equal(f.act({type:'mineProfile4925',id:ID}).result.mining.appearance,key);
+ }
+ f.act({type:'dress',mode:'appearance',key:'base',requestId:randomUUID()});
+ s=f.act({type:'dress',mode:'equip',key:old.key,requestId:randomUUID()}).state;
+ assert.equal(s.appearance4927,'classic');assert.equal(s.outfit[0],old.key);
+});
