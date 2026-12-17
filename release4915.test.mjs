@@ -472,3 +472,58 @@ test('4.9.42 developer inventory privileges require owner identity, obey rarity 
  const stats=store.act('3',action('stats4942'),now).result;assert.equal(stats.accounts,2);assert.equal(stats.eye,450);
  assert.equal(store.act('3',action('audit4942'),now).result.length,5);
 });
+
+test('4.9.43: player cap is 100 and old XP thresholds remain unchanged',async()=>{
+ const {PLAYER_MAX4943,playerXP4943,levelInfo,levelRewards4942}=await import('./rules.js');
+ assert.equal(PLAYER_MAX4943,100);
+ let xp=0;
+ for(let level=1;level<=100;level++){
+   assert.equal(playerXP4943(level),xp);assert.equal(levelInfo({xp}).level,level);
+   if(level<100){const need=Math.floor(50*1.2**(level-1));assert.equal(levelInfo({xp:xp+need-1}).level,level);xp+=need;}
+ }
+ const capped=levelInfo({xp:Number.MAX_SAFE_INTEGER});
+ assert.equal(capped.level,100);assert.equal(capped.remain,capped.need);
+ assert.deepEqual(levelRewards4942(99,105),{tokens:100,koins:1});
+ assert.deepEqual(levelRewards4942(100,101),{tokens:0,koins:0});
+});
+
+test('4.9.43: only developer can raise player levels, preserves mining XP and queues rewards with no duplicates',async t=>{
+ const {store,now,seed,db}=setup(t),target='GR-1111111111111111';
+ const {levelInfo,playerXP4943}=await import('./rules.js');
+ const {miningLevel4925}=await import('./mine4925.js');
+ seed('1',target,{xp:50,clicks:50,coins:21});seed('3',DEV);
+ const action=(amount,fields={})=>({type:'developer4920',action:op('moderation4915',{mode:'addLevel4943',target,confirm:true,reason:'Level test',amount,...fields})});
+ for(const n of [-1,0,1.5,100])assert.throws(()=>store.act('3',action(n),now),{status:400});
+ assert.throws(()=>store.act('1',action(1),now),{status:403});
+ assert.throws(()=>store.act('3',action(1,{confirm:false}),now),{status:400});
+ const a=action(5);
+ assert.deepEqual(store.act('3',a,now).result.levelChange4943,{from:2,to:7});
+ store.act('3',a,now);
+ const s=store.act('1',{type:'sync'},now).state;
+ assert.equal(levelInfo(s).level,7);assert.equal(s.xp,50);assert.equal(s.clicks,50);
+ assert.equal(miningLevel4925(s),1);assert.equal(s.coins,21);assert.equal(s.hearts,0);
+ assert.deepEqual(s.levelMail4942.map(r=>r.level),[3,4,5,6,7]);
+ assert.equal(s.levelBonusXP4943,playerXP4943(7)-50);
+ assert.equal(db.prepare("SELECT count(*) n FROM moderation4915 WHERE action='addLevel4943'").get().n,1);
+ assert.deepEqual(store.act('3',action(99),now).result.levelChange4943,{from:7,to:100});
+ const cap=store.act('1',op('tap',{gaps:[200]}),now+200);
+ assert.equal(levelInfo(cap.state).level,100);assert.equal(cap.state.levelMail4942.length,98);assert.equal(cap.state.levelMail4942.at(-1).level,100);
+ assert.equal(cap.state.xp,51);assert.equal(cap.result.levelReward4942,undefined);
+ assert.throws(()=>store.act('3',action(1),now),{status:400});
+ const claim=op('support47',{mode:'levelClaim4942',level:100,epoch:0,all:true});
+ assert.deepEqual(store.act('1',claim,now+500).result.levelClaim4942,{tokens:9440,koins:98});
+ assert.deepEqual(store.act('1',claim,now+501).result.levelClaim4942,{tokens:0,koins:0});
+ store.act('3',{type:'developer4920',action:op('moderation4915',{mode:'reset',target,confirm:true,reason:'Reset level test'})},now+600);
+ const reset=store.act('1',{type:'sync'},now+600).state;
+ assert.equal(levelInfo(reset).level,1);assert.equal(reset.levelBonusXP4943,undefined);
+});
+
+test('4.9.43: natural taps reach level 100 once, keep mining and stop level rewards',async t=>{
+ const {store,now,seed}=setup(t),{playerXP4943,levelInfo}=await import('./rules.js');
+ seed('1','GR-1111111111111111',{xp:playerXP4943(100)-1});
+ const a=store.act('1',op('tap',{gaps:[200,200]}),now+1000);
+ assert.equal(levelInfo(a.state).level,100);assert.equal(a.state.levelMail4942.length,1);
+ assert.equal(a.state.levelMail4942[0].tokens,100);assert.equal(a.state.levelMail4942[0].level,100);
+ const b=store.act('1',op('tap',{gaps:[200]}),now+2000);
+ assert.equal(b.state.levelMail4942.length,1);assert.equal(b.state.xp,playerXP4943(100)+2);
+});

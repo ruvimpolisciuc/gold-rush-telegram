@@ -3,12 +3,21 @@ import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, clickPower, levelInfo, levelRewards4942, upgradePrice, comboWindow,
+  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, clickPower, levelInfo, levelRewards4942, PLAYER_MAX4943, playerXP4943, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
 export class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
+}
+// Level rewards are queued, never paid directly; all callers share the same rule.
+function queueLevelRewards4943(state,from,to,now){
+  const reward=levelRewards4942(from,to);
+  if(reward.koins){
+    state.levelMail4942??=[];
+    for(let level=from+1;level<=to;level++)state.levelMail4942.push({level,tokens:levelRewards4942(level-1,level).tokens,koins:1,at:now});
+  }
+  return reward;
 }
 export function requireThat(valid, message, status = 400) {
   if (!valid) throw new ApiError(status, message);
@@ -126,11 +135,7 @@ function applyAction(player, input, now) {
       state.clicks += accepted;
       const from=levelInfo(state).level;
       state.xp += accepted;
-      const to=levelInfo(state).level, reward=levelRewards4942(from,to);
-      if(reward.koins){
-        state.levelMail4942??=[];
-        for(let level=from+1;level<=to;level++)state.levelMail4942.push({level,tokens:levelRewards4942(level-1,level).tokens,koins:1,at:now});
-      }
+      const to=levelInfo(state).level, reward=queueLevelRewards4943(state,from,to,now);
       requireThat(Number.isSafeInteger(state.hearts+hearts),'Превышен допустимый баланс.');
       state.hearts += hearts;
       return { accepted, hearts, coins, combo: player.tap.combo, ...(reward.koins?{levelReward4942:{from,to,...reward}}:{}) };
@@ -675,7 +680,7 @@ export function createLedger(db, transaction, sandbox=false) {
         db.prepare('UPDATE reports4915 SET resolved=1 WHERE id=?').run(input.id);
         return {state:{economy:29,testMode:true},result:{}};
       }
-      requireThat(['ban','unban','reset','adjust','adjustChest4942','grantSkin4942','revokeSkin4942','grantPet4942','revokePet4942'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&(input.target!==developerId||!['ban','unban'].includes(mode))&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
+      requireThat(['ban','unban','reset','adjust','addLevel4943','adjustChest4942','grantSkin4942','revokeSkin4942','grantPet4942','revokePet4942'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&(input.target!==developerId||!['ban','unban'].includes(mode))&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
       requireThat(typeof input.requestId==='string'&&requestIdPattern.test(input.requestId),'Нет номера операции.');
       const target=byPublic.get(input.target);requireThat(target,'Игрок не найден.',404);
       const prior=db.prepare('SELECT id FROM moderation4915 WHERE actor=? AND target=? AND action=? AND prior=?').get(developerId,input.target,mode,input.requestId);
@@ -712,6 +717,16 @@ export function createLedger(db, transaction, sandbox=false) {
         resetProgress4918(target,reason,now);
       }
 
+      let levelChange4943=null;
+      if(mode==='addLevel4943'){
+        requireThat(Number.isSafeInteger(input.amount)&&input.amount>=1&&input.amount<PLAYER_MAX4943,'Укажи от 1 до 99 уровней.');
+        const player=decode(target),s=player.state,from=levelInfo(s).level,to=Math.min(PLAYER_MAX4943,from+input.amount);
+        requireThat(to>from,'У игрока уже максимальный уровень.');
+        s.levelBonusXP4943=(s.levelBonusXP4943||0)+playerXP4943(to)-playerXP4943(from);
+        queueLevelRewards4943(s,from,to,now);
+        write(player);
+        levelChange4943={from,to};
+      }
       if(mode==='adjust'){
         requireThat(['gold','rubies','koins'].includes(input.currency)&&Number.isSafeInteger(input.amount)&&input.amount!==0&&Math.abs(input.amount)<=1000000000,'Допустимое изменение: до 1 млрд целых единиц за операцию.');
         const player=decode(target),s=player.state,amount=input.amount;
@@ -743,9 +758,9 @@ export function createLedger(db, transaction, sandbox=false) {
         }
         write(player);
       }
-      const auditReason=mode==='adjust'?reason+' · '+input.currency+' '+input.amount:input.item?reason+' · '+input.item+(mode==='adjustChest4942'?' '+input.amount:''):reason;
+      const auditReason=levelChange4943?reason+' · '+levelChange4943.from+' → '+levelChange4943.to:mode==='adjust'?reason+' · '+input.currency+' '+input.amount:input.item?reason+' · '+input.item+(mode==='adjustChest4942'?' '+input.amount:''):reason;
       db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(developerId,input.target,mode,auditReason,now,input.requestId);
-      return {state:{economy:29,testMode:true},result:{ok:true}};
+      return {state:{economy:29,testMode:true},result:{ok:true,...(levelChange4943?{levelChange4943}:{})}};
     });
     if(input.type==='report4915')return transaction(()=>{
       requireThat(existing&&!sandbox,'Нет доступа.',403);

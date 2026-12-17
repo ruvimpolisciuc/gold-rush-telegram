@@ -38,14 +38,18 @@ export const bonus42=s=>s.levels.tap;
 function clickPower(state) {
   return 5 + 2*Math.min(500,state.levels.epic)+bonus42(state); // cents
 }
+// Player rank is distinct from the mining rank. Admin-granted XP never increases mining XP.
+export const PLAYER_MAX4943=100;
+const playerThresholds4943=[0,0];
+for(let level=1;level<PLAYER_MAX4943;level++)
+  playerThresholds4943[level+1]=playerThresholds4943[level]+Math.floor(50*1.2**(level-1));
+export const playerXP4943=level=>playerThresholds4943[Math.min(PLAYER_MAX4943,Math.max(1,Math.floor(level)))];
 function levelInfo(state) {
-  let level = 1, remain = state.xp, need = 50;
-  while (remain >= need) {
-    remain -= need;
-    level++;
-    need = Math.floor(50 * 1.2 ** (level - 1));
-  }
-  return { level, remain, need };
+  const xp=Math.max(0,Number(state.xp)||0)+Math.max(0,Number(state.levelBonusXP4943)||0);
+  let lo=1,hi=PLAYER_MAX4943;
+  while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(xp>=playerThresholds4943[mid])lo=mid;else hi=mid-1}
+  const level=lo,need=Math.floor(50*1.2**(level-1));
+  return {level,remain:level===PLAYER_MAX4943?need:xp-playerThresholds4943[level],need};
 }
 function originalUpgradePrice(state, key) {
   const { base, scale, stepTenths, cap } = upgrades[key];
@@ -62,7 +66,7 @@ export const COMBO_15_4942=50,COMBO_2_4942=100;
 const comboMultiplier = combo => combo >= COMBO_2_4942 ? 2 : combo >= COMBO_15_4942 ? 1.5 : 1;
 // Player level (XP), not the separately calculated mining depth.
 export function levelRewards4942(from,to){
- const start=Math.max(2,from+1),end=Math.max(from,to);
+ const start=Math.max(2,from+1),end=Math.min(PLAYER_MAX4943,Math.max(from,to));
  let tokens=0;
  for(let n=start;n<=Math.min(end,11);n++)tokens+=10*(n-1);
  tokens+=Math.max(0,end-Math.max(11,start-1))*100;
