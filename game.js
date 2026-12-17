@@ -12,6 +12,7 @@ import {drawPet4935} from './pet-art4935.js?v=4936-release1';
 import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4936-release1';
 import {createMineLife4930} from './mine-life4930.js?v=4936-release1';
 import {createGameApi} from './online.js?v=4938-release1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4939-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -83,6 +84,34 @@ function updateCoin() {
   setAura28(state.activeSkin);
 }
 
+let comboFx4939=null;
+function stopComboFx4939(){
+ if(!comboFx4939)return;
+ comboFx4939.canvas.hidden=true;
+ comboFx4939=null;
+}
+function celebrateCombo4939(count,now){
+ const level=comboMilestone4939(count);if(!level)return;
+ const canvas=$('comboFx4939'),ctx=canvas?.getContext?.('2d');if(!ctx)return;
+ canvas.hidden=false;
+ const {width,height}=canvas.getBoundingClientRect();
+ if(!width||!height){canvas.hidden=true;comboFx4939=null;return}
+ const coin=$('coinButton').getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(950000/(width*height)));
+ canvas.width=Math.max(1,Math.round(width*dpr));canvas.height=Math.max(1,Math.round(height*dpr));
+ ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+ const fx=createComboBurst4939(level,width,height,coin.left+coin.width/2,coin.top+coin.height/2,now,reduceMotion.matches,!!window.en44);
+ if(!fx){canvas.hidden=true;comboFx4939=null;return}
+ comboFx4939={canvas,ctx,fx,frame:now};
+ drawComboBurst4939(ctx,fx,now);
+}
+function tickComboFx4939(now){
+ if(!comboFx4939)return;
+ if(!signedIn||page!=='click'||developerMode4920||document.hidden||reduceMotion.matches!==comboFx4939.fx.still){stopComboFx4939();return}
+ const f=comboFx4939;
+ if(now-f.frame<31&&now-f.fx.start<f.fx.duration)return;
+ f.frame=now;
+ if(!drawComboBurst4939(f.ctx,f.fx,now))stopComboFx4939();
+}
 function pressCoin(offset) {
   burst28(offset);
   if (reduceMotion.matches) return;
@@ -763,7 +792,9 @@ function mine(event, factor=1) {
   combo = protect||gap <= comboWindow(state) ? combo + 1 : 1;
   lastTap = now;
   if(firstTouch){firstTouch=false;say('first',['Вот он, первый звон!','Я поймал этот звук.']);}
-  if(combo===20 || combo===60) say(combo===60?'max':'streak',['Антенна в такт!','Слышу ровный ритм.'],'excited',2,'Токины ×'+comboMultiplier(combo).toLocaleString('ru-RU')+'.');
+  if(combo===20 || combo===60){
+    say(combo===60?'max':'streak',['Антенна в такт!','Слышу ровный ритм.'],'excited',2,'Токины ×'+comboMultiplier(combo).toLocaleString('ru-RU')+'.');
+  }
   if(factor===2)doubles.push(pendingTaps.length);
   pendingTaps.push(Math.min(5001, Math.round(gap)));
   paintXP(true);
@@ -797,6 +828,7 @@ function mine(event, factor=1) {
   $('particles').appendChild(particle);
   setTimeout(() => particle.remove(), 900);
   pressCoin(Math.max(-1, Math.min(1, 2 * x / Math.max(1, area.width) - 1)));
+  if(combo===20||combo===60){try{celebrateCombo4939(combo,now)}catch{stopComboFx4939();$('comboFx4939').hidden=true}}
 }
 function receipt(button,n){
   if(button.closest('.special')){
@@ -1316,7 +1348,8 @@ function setup() {
     const auraObserver=new IntersectionObserver(entries=>{glow28.visible=entries[0].isIntersecting;if(glow28.visible)glow28.dirty=true},{rootMargin:'100px 0px'});
     auraObserver.observe($('coinArea'));
   }
-  reduceMotion.addEventListener?.('change',()=>{glow28.particles.length=0;glow28.waves.length=0;glow28.dirty=true;$('coinArea').dataset.hit4920='0'});
+  window.addEventListener('resize',stopComboFx4939,{passive:true});
+  reduceMotion.addEventListener?.('change',()=>{stopComboFx4939();glow28.particles.length=0;glow28.waves.length=0;glow28.dirty=true;$('coinArea').dataset.hit4920='0'});
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;delayChest4920();render()});
   $('retryChest4920').onclick=()=>openChest4920(null,true);
   $('retryPurchase4924').onclick=()=>purchaseChest4924(null,true);
@@ -1459,6 +1492,7 @@ function tick(now) {
   updateCompanion(now);
   if(signedIn&&page==="cabin"&&!document.hidden)mineController4925?.tick(now);
   if(signedIn&&page==='click'&&!document.hidden)drawAura28(now);
+  try{tickComboFx4939(now)}catch{stopComboFx4939()}
   animateCoin(Math.min((now - previous) / 1000, .25));
   previous = now;
   const remaining = Math.max(0, 1 - (now - lastTap) / comboWindow(state));
@@ -1550,7 +1584,7 @@ function applySnapshot(data) {
   lastSnapshot = performance.now();
   const changedSkin = state.activeSkin !== data.state.activeSkin;
   if((state.resetEpoch4918||0)!==(data.state.resetEpoch4918||0)){
-    pendingTaps.length=0;doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=0;outstanding=null;combo=0;lastTap=-Infinity;clearTimeout(tapTimer);tapTimer=undefined;
+    stopComboFx4939();pendingTaps.length=0;doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=0;outstanding=null;combo=0;lastTap=-Infinity;clearTimeout(tapTimer);tapTimer=undefined;
     confirm31='';draft493=null;undo4918=null;dirty43=false;target44=null;
     try{localStorage.removeItem(queueKey())}catch{}
     saveChest4920(null);savePurchase4924(null);lastChest4923=null;
@@ -1569,6 +1603,7 @@ function report(error) {
   const banned=error.status===403&&/^Аккаунт заблокирован(?:[.:]|$)/.test(error.message);
   if (error.status === 401 || banned) {
     signedIn = false;
+    stopComboFx4939();
     pendingTaps.length = 0;
     doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=previewAuto=0;
     outstanding = null;
@@ -2112,7 +2147,7 @@ function saveBeforeExit() {
   if (signedIn && (pendingTaps.length || outstanding)) enqueue(flushTaps).catch(report);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) saveBeforeExit();
+  if (document.hidden) {stopComboFx4939();saveBeforeExit();}
   else synchronize(true);
 });
 window.addEventListener('pagehide', saveBeforeExit);

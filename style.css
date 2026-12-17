@@ -1557,3 +1557,7 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .chestMore4937[open]>summary{padding:5px 0 9px;border-bottom:1px solid #b7a5bf30;margin-bottom:6px}
 .chestMore4937>[data-chest-quantity]{padding:0 4px}
 .chestMore4937>details{margin:2px 0}
+
+/* Non-interactive, viewport-sized celebration layer; the coin and navigation remain tappable. */
+#comboFx4939{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1000;touch-action:none;user-select:none;-webkit-user-select:none}
+#comboFx4939[hidden]{display:none!important}

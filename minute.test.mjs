@@ -1,5 +1,6 @@
 import * as avatar4927 from './mine-avatar4926.js';
 import * as aura4921 from './aura4921.js';
+import * as comboFx4939 from './combo-fx4939.js';
 import * as home41 from './home41.js';
 import * as loft40 from './loft40.js';
 import * as studio38 from "./studio38.js";
@@ -16,13 +17,13 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
  let now=0,drop=false;
  const login=()=>db.act('42',{type:'sync'},start+now);
  function boot(){
-  let shown=0;const timers=new Map(), elements=new Map();
+  let shown=0;const timers=new Map(), elements=new Map(),milestones=[];
   let id=0;
   const get=name=>{
    if(!elements.has(name))elements.set(name,{dataset:{},addEventListener(){},appendChild(el){if(el.className?.includes('with-heart'))shown++},remove(){},classList:{add(){},remove(){},contains(){return false}},style:{},getBoundingClientRect:()=>({width:200,height:200}),value:'1'});
    return elements.get(name);
   };
-  const context=vm.createContext({...rules,...aura4921,...avatar4927,art,clothesMarkup,crypto,console,performance:{now:()=>now},
+  const context=vm.createContext({...rules,...aura4921,...comboFx4939,...avatar4927,art,clothesMarkup,crypto,console,milestones,performance:{now:()=>now},
    localStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k),getItem:k=>storage.get(k)},
    window:{matchMedia:()=>({matches:true}),addEventListener(){}},document:{getElementById:get,createElement:get,addEventListener(){},hidden:false},
    setInterval(){},requestAnimationFrame(){},setTimeout(fn,ms){timers.set(++id,{fn,at:now+ms});return id},clearTimeout:i=>timers.delete(i),
@@ -30,8 +31,8 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
   });
   const run=code=>vm.runInContext(code,context);
   run(readFileSync(new URL('./game.js',import.meta.url),'utf8').replace(/^import .*$/gm,''));
-  run("api=mock; signedIn=true; currentPlayerId=login().playerId; applySnapshot(login());restoreQueue()");
-  return {run,get,timers,shown:()=>shown};
+  run("const realCelebrate=celebrateCombo4939;celebrateCombo4939=(count,now)=>{milestones.push(count);realCelebrate(count,now)};api=mock; signedIn=true; currentPlayerId=login().playerId; applySnapshot(login());restoreQueue()");
+  return {run,get,timers,milestones,shown:()=>shown};
  }
  let c=boot();
  const tap=()=>c.run('mine({isTrusted:true,detail:0})');
@@ -41,6 +42,7 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
    if(j%15===0)c.run('synchronize()');
  }
  assert.equal(calls.length,0);
+ assert.deepEqual(c.milestones,[20,60]);
  assert.equal(c.run("shownLevel"),rules.levelInfo({xp:600}).level);assert.equal(login().state.xp,0);
  const preview=Number(c.get("hearts").textContent);assert.ok(preview>=2);assert.equal(c.shown(),preview);assert.equal(login().state.hearts,0);
  const timer=[...c.timers.values()].find(t=>t.at===60000);
