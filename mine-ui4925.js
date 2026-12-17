@@ -1,7 +1,7 @@
 import {equippedPet4935,pets4935,petRateMilli4935,petRateText4936,ownsPet4935} from './pets4935.js?v=4936-release1';
 import {createMineLife4930,hasMineDog4930,profileDog4930,pickHasParticles4933} from './mine-life4930.js?v=4940-release1';
-import {avatarMarkup4926,createAvatar4926,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4940-release1';
-import {clickPower} from './rules.js?v=4940-release1';
+import {avatarMarkup4926,createAvatar4926,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4942-release1';
+import {clickPower} from './rules.js?v=4942-release1';
 import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4940-release1';
 const $=id=>document.getElementById(id);
 const formatters4940=Object.fromEntries(['en-US','ru-RU'].map(lang=>[lang,[2,4].map(maximumFractionDigits=>new Intl.NumberFormat(lang,{maximumFractionDigits}))]));

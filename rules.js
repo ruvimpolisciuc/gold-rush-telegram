@@ -58,7 +58,16 @@ function originalUpgradePrice(state, key) {
 }
 function upgradePrice(state,key){const tenths=Math.round(originalUpgradePrice(state,key)*10);return key==='duo'?Math.ceil(tenths*7/100):Math.max(.1,Math.round(tenths*7/10)/10);}
 const comboWindow = state => 420 + 280 * Math.min(1000,state.levels.rhythm) / (Math.min(1000,state.levels.rhythm) + 8);
-const comboMultiplier = combo => combo >= 60 ? 2 : combo >= 20 ? 1.5 : 1;
+export const COMBO_15_4942=50,COMBO_2_4942=100;
+const comboMultiplier = combo => combo >= COMBO_2_4942 ? 2 : combo >= COMBO_15_4942 ? 1.5 : 1;
+// Player level (XP), not the separately calculated mining depth.
+export function levelRewards4942(from,to){
+ const start=Math.max(2,from+1),end=Math.max(from,to);
+ let tokens=0;
+ for(let n=start;n<=Math.min(end,11);n++)tokens+=10*(n-1);
+ tokens+=Math.max(0,end-Math.max(11,start-1))*100;
+ return {tokens,koins:Math.max(0,end-start+1)};
+}
 // Alternate rounding within a streak so balances stay integral across batches.
 export function perks498(key){
  const rank=tiers.indexOf(skins[key]?.tier)+1;

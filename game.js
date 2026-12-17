@@ -19,16 +19,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4940-release1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4942-release1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
 import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4940-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4940-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4942-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4940-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4942-release1';
 import {createMineLife4930} from './mine-life4930.js?v=4940-release1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4939-release1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4942-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -175,11 +175,13 @@ function paintXP(animate=false){
   text4940($('xpText'),format(info.remain)+' / '+format(info.need)+' XP');
   if(animate && shownLevel && info.level>shownLevel){
     priority=0;
-    say('level',['Моя антенна светится!'],'excited',4,'Уровень '+info.level+'!');
+    say('level',['Моя антенна светится!'],'excited',4,'Уровень '+info.level+'! Награда в почте.');
+    $('badge47').hidden=false;
     companion.dataset.party=String(1+Number(companion.dataset.party||0)%2);
   }
   if(state.mine4925)text4940($("miningRank4925"),(window.en44?"Mining ":"Майнинг ")+miningLevel4925({xp:state.xp+pendingTaps.length+(outstanding?.gaps.length||0)}));
   shownLevel=info.level;
+  text4940($('nextLevelReward4942'),'Награда: +'+levelRewards4942(info.level,info.level+1).tokens+' токинов · +1 коин');
 }
 function paintTool(){
   if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture="yes";pick.style.backgroundImage="url("+pickImage4926(spec.level)+")"}return;}
@@ -810,8 +812,8 @@ function mine(event, factor=1) {
   combo = protect||gap <= comboWindow(state) ? combo + 1 : 1;
   lastTap = now;
   if(firstTouch){firstTouch=false;say('first',['Вот он, первый звон!','Я поймал этот звук.']);}
-  if(combo===20 || combo===60){
-    say(combo===60?'max':'streak',['Антенна в такт!','Слышу ровный ритм.'],'excited',2,'Токины ×'+comboMultiplier(combo).toLocaleString('ru-RU')+'.');
+  if(comboMilestone4939(combo)){
+    say(combo===COMBO_2_4942?'max':'streak',['Антенна в такт!','Слышу ровный ритм.'],'excited',2,'Токины ×'+comboMultiplier(combo).toLocaleString('ru-RU')+'.');
   }
   if(factor===2)doubles.push(pendingTaps.length);
   pendingTaps.push(Math.min(5001, Math.round(gap)));
@@ -845,7 +847,7 @@ function mine(event, factor=1) {
   $('particles').appendChild(particle);
   setTimeout(() => particle.remove(), 900);
   pressCoin(Math.max(-1, Math.min(1, 2 * x / Math.max(1, area.width) - 1)));
-  if(combo===20||combo===60){try{celebrateCombo4939(combo,now)}catch{stopComboFx4939();$('comboFx4939').hidden=true}}
+  if(comboMilestone4939(combo)){try{celebrateCombo4939(combo,now)}catch{stopComboFx4939();$('comboFx4939').hidden=true}}
 }
 function receipt(button,n){
   if(button.closest('.special')){
@@ -1231,6 +1233,28 @@ function moderationSetup4915(){
  $('devPlayers4920').onclick=()=>{if(staffMode4920())show(true)};
  $('devPromo4920').onclick=()=>$('promoOpen46').click();
  $('devMail4920').onclick=()=>$('inbox47').click();
+ const overview=$('devOverview4942');
+ const adminLabels4942={ban:'Блокировка',unban:'Разблокировка',reset:'Сброс прогресса',adjust:'Изменение баланса',adjustChest4942:'Изменение сундуков',grantSkin4942:'Выдача скина',revokeSkin4942:'Снятие скина',grantPet4942:'Выдача питомца',revokePet4942:'Снятие питомца'};
+ let overviewSeq4942=0;
+ async function overview4942(mode){
+   const seq=++overviewSeq4942;overview.hidden=false;overview.textContent='Загрузка…';
+   try{const {result:r}=await action({type:'moderation4915',mode});if(seq!==overviewSeq4942||!staffMode4920())return;
+     overview.replaceChildren();
+     if(mode==='stats4942'){
+       const title=document.createElement('h3');title.textContent='Статистика игры';overview.append(title);
+       const metrics=[['Аккаунты',r.accounts],['Активны за 2 минуты',r.online],['Заблокированы',r.banned],['Нажатия',r.clicks],['Токины',r.tokens],['Рубины',r.rubies],['Коины',r.koins],['Скины из сундуков',r.pieces],['Лоты маркета',r.listings],['Продажи',r.sales],['Открытые жалобы',r.reports],['Око · тираж',r.eye+' / 450'],['Корона · тираж',r.royal+' / 450']];
+       const grid=document.createElement('div');grid.className='devMetrics4942';
+       for(const [name,value] of metrics){const card=document.createElement('article'),label=document.createElement('small'),count=document.createElement('b');label.textContent=name;count.textContent=typeof value==='number'?format(value):value;card.append(label,count);grid.append(card)}overview.append(grid);
+     }else{
+       const title=document.createElement('h3');title.textContent='Журнал действий';overview.append(title);
+       if(!r.length){const p=document.createElement('p');p.textContent='Нет операций.';overview.append(p)}
+       for(const item of r){const p=document.createElement('p');p.textContent=new Date(item.at).toLocaleString()+' · '+(adminLabels4942[item.action]||item.action)+' · '+item.target+' · '+item.reason;overview.append(p)}
+     }
+   }catch(e){if(seq===overviewSeq4942)overview.textContent=e.message}
+ }
+ $('devStats4942').onclick=()=>overview4942('stats4942');
+ $('devAudit4942').onclick=()=>overview4942('audit4942');
+
  async function load(){
    try{const data=await action({type:'moderation4915',mode:'reports'});reports.replaceChildren();
      for(const r of data.result){const row=document.createElement('article'),line=document.createElement('p');line.textContent=(r.kind==='cheat'?'Читер':'Ошибка')+' · '+(r.target||'—')+' · '+r.reason+' · от '+r.reporter;row.append(line);
@@ -1239,21 +1263,38 @@ function moderationSetup4915(){
      if(!data.result.length)reports.textContent='Жалоб пока нет.';
    }catch(e){out.textContent=e.message}
  }
- function showPlayer(p){detail.textContent=(p.name||'Без имени')+' · '+p.id+'\nУровень '+p.level+' · '+(p.banned?'Заблокирован':'Активен')+'\nТокины: '+format(p.gold)+' · Рубины: '+format(p.rubies)+' · Коины: '+format(p.koins);$('moderationId4915').value=p.id}
+ function showPlayer(p){detail.textContent=(p.name||'Без имени')+' · '+p.id+'\nУровень '+p.level+' · '+(p.banned?'Заблокирован':'Активен')+'\nТокины: '+format(p.gold)+' · Рубины: '+format(p.rubies)+' · Коины: '+format(p.koins);$('moderationId4915').value=p.id;
+   if(p.skins){
+    const line=document.createElement('p');line.textContent='Нажатия: '+format(p.clicks)+' · XP: '+format(p.xp)+(p.mine?' · Шахта '+p.mine.depth+' · Иви '+p.mine.robot+' · Кирка '+p.mine.pick:'');detail.append(line);
+    const section=(title,items)=>{const d=document.createElement('details'),head=document.createElement('summary');head.textContent=title;d.append(head);const text=document.createElement('p');text.textContent=items.join(' · ')||'—';d.append(text);detail.append(d)};
+    section('Скины',p.skins.map(v=>(skins[v.key]?.name||v.key)+' ×'+v.count+(v.key===p.activeSkin?' ✓':'')));
+    section('Питомцы',p.pets.map(k=>(pets4935[k]?.name||k)+(k===p.activePet?' ✓':'')));
+    section('Сундуки',Object.entries(p.chests).map(([k,n])=>(cases[k]?.name||({treasure:'Сундук сокровищ',royal:'Королевский сундук',pet:'Сундук питомцев'}[k]||k))+' ×'+n));
+   }
+ }
  $('lookup4920').onclick=async()=>{try{const data=await action({type:'moderation4915',mode:'inspect',target:$('moderationId4915').value.trim().toUpperCase()});showPlayer(data.result)}catch(e){out.textContent=e.message}};
  async function players(reset){
    if(loadingPlayers)return;loadingPlayers=true;more.disabled=true;
    if(reset){cursor='';list.replaceChildren()}
-   try{const data=await action({type:'moderation4915',mode:'players',cursor});for(const p of data.result.rows){const b=document.createElement('button');b.type='button';b.textContent=(p.name||'Без имени')+' · '+p.id+' · Ур. '+p.level+(p.banned?' · Бан':'');b.onclick=()=>showPlayer(p);list.append(b)}cursor=data.result.cursor;more.hidden=!cursor;
+   try{const data=await action({type:'moderation4915',mode:'players',cursor});for(const p of data.result.rows){const b=document.createElement('button');b.type='button';b.textContent=(p.name||'Без имени')+' · '+p.id+' · Ур. '+p.level+(p.banned?' · Бан':'');b.onclick=()=>{showPlayer(p);$('lookup4920').click()};list.append(b)}cursor=data.result.cursor;more.hidden=!cursor;
    }catch(e){out.textContent=e.message}finally{loadingPlayers=false;more.disabled=false}
  }
  $('listPlayers4920').onclick=()=>players(true);more.onclick=()=>players(false);
  $('reloadReports4915').onclick=load;
- $('moderationMode4915').onchange=()=>{$('balanceAdjustment4920').hidden=$('moderationMode4915').value!=='adjust'};
+ const itemModes4942=['adjustChest4942','grantSkin4942','revokeSkin4942','grantPet4942','revokePet4942'];
+ $('moderationMode4915').onchange=()=>{
+   const mode=$('moderationMode4915').value,chest=mode==='adjustChest4942',pet=mode==='grantPet4942'||mode==='revokePet4942';
+   $('balanceAdjustment4920').hidden=mode!=='adjust';$('adminItemBox4942').hidden=!itemModes4942.includes(mode);$('adminChestAmountBox4942').hidden=!chest;
+   const choices=chest?{...Object.fromEntries(Object.entries(cases).map(([k,v])=>[k,v.name])),treasure:'Сундук сокровищ',royal:'Королевский сундук',pet:'Сундук питомцев'}:pet?Object.fromEntries(Object.entries(pets4935).filter(([k])=>k!=='starter').map(([k,v])=>[k,v.name])):Object.fromEntries(Object.entries(skins).filter(([k])=>!['luck','silver'].includes(k)).map(([k,v])=>[k,v.name]));
+   const field=$('adminItem4942');field.replaceChildren();for(const [key,name] of Object.entries(choices)){const o=document.createElement('option');o.value=key;o.textContent=name;field.append(o)}
+ };
  form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value,packet={type:'moderation4915',target,reason,mode,confirm:true};
    if(mode==='adjust'){const raw=$('adjustAmount4920').value.trim();if(!/^[+-]?\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||!Number(raw))return out.textContent='Введи ненулевое целое изменение баланса.';packet.currency=$('adjustCurrency4920').value;packet.amount=Number(raw)}
+   if(itemModes4942.includes(mode)){packet.item=$('adminItem4942').value;if(!packet.item)return out.textContent='Выбери предмет.';
+     if(mode==='adjustChest4942'){const raw=$('adminChestAmount4942').value.trim();if(!/^[+-]?\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||!Number(raw)||Math.abs(Number(raw))>1000)return out.textContent='До 1000 сундуков за операцию.';packet.amount=Number(raw)}
+   }
    if(adminPending&&adminPending.key!==JSON.stringify(packet))return out.textContent='Сначала повтори предыдущую операцию с теми же параметрами.';
-   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены.':mode==='adjust'?'Изменить баланс '+target+' на '+packet.amount+' ('+({gold:'Токины',rubies:'Рубины',koins:'Коины'}[packet.currency]||packet.currency)+')?':mode==='ban'?'Заблокировать '+target+'? Добыча остановится, имущество будет заморожено, а лоты и предложения сняты с маркета.':'Подтвердить '+mode+' для '+target+'?'))return;
+   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены.':mode==='adjust'?'Изменить баланс '+target+' на '+packet.amount+' ('+({gold:'Токины',rubies:'Рубины',koins:'Коины'}[packet.currency]||packet.currency)+')?':mode==='ban'?'Заблокировать '+target+'? Добыча остановится, имущество будет заморожено, а лоты и предложения сняты с маркета.':itemModes4942.includes(mode)?'Подтвердить '+adminLabels4942[mode]+' · '+$('adminItem4942').selectedOptions[0]?.textContent+(packet.amount?' ×'+packet.amount:'')+' · '+target+'?':'Подтвердить '+mode+' для '+target+'?'))return;
    const button=form.querySelector('button.action');button.disabled=true;
    const key=JSON.stringify(packet);if(!adminPending)adminPending={key,requestId:crypto.randomUUID()};packet.requestId=adminPending.requestId;
    try{await enqueue(async()=>{await flushTaps();await action(packet);adminPending=null;if(target===currentPlayerId)await send({type:'sync'})});out.textContent=mode==='reset'?'Личный прогресс сброшен.':'Действие выполнено.';if(mode!=='reset')$('lookup4920').click();else detail.textContent='';}catch(e){if(e.status&&e.status<500)adminPending=null;out.textContent=e.message}finally{button.disabled=false}
@@ -1622,6 +1663,7 @@ function applySnapshot(data) {
     saveChest4920(null);savePurchase4924(null);lastChest4923=null;
   }
   state = data.state;
+  if(state.levelMail4942?.length)$('badge47').hidden=false;
   receive26();
   refreshHearts();
   clockOffset = data.serverTime - Date.now();
@@ -1707,6 +1749,7 @@ async function sendBatch() {
   const next = levelInfo(state).level;
   if (pendingTaps.length) scheduleTaps();
 
+  if(result.levelReward4942?.koins&&next>level)toast('Новая награда за уровень в почте!');
   if (result.accepted < sent) {
     combo = 0;
     companionMessage('alert', 'Часть слишком быстрых нажатий не засчиталась.', 2200);
@@ -3249,11 +3292,11 @@ function setupSupport47(){
    finally{if(rev===revision)busy=false}
  };
  const gift=$('gift498');
- function badge({unread:n,newsUnread:m,online}){
+ function badge({unread:n,newsUnread:m,levelUnread4942=0,online}){
    $('badge47').hidden=!(n>0);
    $('inbox47').setAttribute('aria-label',(window.en44?'Mail':'Почта')+(n?' · '+n:''));
-   $('count47').textContent=n-m||'';
-   $('new498').textContent=m||'';
+   $('count47').textContent=n-m-levelUnread4942||'';
+   $('new498').textContent=m+levelUnread4942||'';
    if(Number.isFinite(online)){
      $('online498').hidden=false;
      $('online498').textContent='● '+online;
@@ -3277,7 +3320,21 @@ function setupSupport47(){
    $('talk47').setAttribute('aria-pressed',String(!news));
    form.querySelector('button').textContent=news?'Отправить всем':'Отправить';
    $('older47').hidden=true;
-   refresh();
+   $('levelMail4942').hidden=true;
+   if(news&&!staffMode4920()&&(pendingTaps.length||outstanding)&&xpNow().level>levelInfo(state).level){enqueue(flushTaps).then(()=>{if(chat.open)refresh()}).catch(e=>err.textContent=e.message)}else refresh();
+ }
+ function renderLevelMail4942(rows,rev){
+   const panel=$('levelMail4942');panel.hidden=!news||staffMode4920()||!rows?.length;
+   if(panel.hidden)return;
+   const list=$('levelRewards4942');list.replaceChildren();
+   const claim=async(level,all,btn)=>{if(busy||rev!==revision)return;busy=true;btn.disabled=true;try{
+     await enqueue(async()=>{await flushTaps();await fetch47('levelClaim4942',{level,all,epoch:state.resetEpoch4918||0});await send({type:'sync'})});
+     if(rev===revision){busy=false;await refresh()}
+   }catch(e){err.textContent=e.message;btn.disabled=false}finally{busy=false}};
+   $('claimLevels4942').onclick=e=>claim(rows.at(-1).level,true,e.currentTarget);
+   for(const r of rows){const row=document.createElement('article'),label=document.createElement('strong'),btn=document.createElement('button');
+     label.textContent='Уровень '+r.level+' · +'+format(r.tokens)+' токинов · +'+r.koins+' коин';
+     btn.type='button';btn.textContent='Забрать';btn.onclick=()=>claim(r.level,false,btn);row.append(label,btn);list.append(row)}
  }
  async function refresh(message=null){
    const rev=revision,seq=++serial,inbox=!news&&staffMode4920()&&!thread;
@@ -3288,6 +3345,7 @@ function setupSupport47(){
      if(seq===serial)badge(result);
      if(message)field.value=gift.value='';
      err.textContent='';
+     renderLevelMail4942(result.levelMail4942,rev);
      const rows=inbox?result.threads:result.messages;
      const hash=JSON.stringify(rows,(key,v)=>key==='seen'?undefined:v);
      if(stamp===hash){visible();return}
@@ -3409,7 +3467,7 @@ function setup42(){
   "click",
   "#coinButton",
   "Майнинг",
-  "Нажимай на монету, чтобы получать токины и XP. Серия из 6 нажатий даёт шанс на коин, а длинные серии увеличивают заработок."
+  "Нажимай на монету, чтобы получать токины и XP. Серия из 6 нажатий даёт шанс на коин. При 50 нажатиях множитель ×1,5, при 100 — ×2. За каждый новый уровень в почте доступна награда от 10 до 100 токинов и 1 коин."
  ],
  [
   "cabin",

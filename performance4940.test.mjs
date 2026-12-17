@@ -20,7 +20,7 @@ function harness(){
   requestAnimationFrame(){},signedIn:true,page:'click',developerMode4920:false,comboFx4939:null,stopComboFx4939(){},
   updateCompanion(){counts.companion++},drawAura28(){counts.aura++},tickComboFx4939(){},animateCoin(){counts.spring++},
   mineController4925:{tick(){counts.cabin++}},combo:0,lastTap:-Infinity,state:{activeSkin:'luck'},heartPreview:{},
-  comboWindow:()=>1000,comboMultiplier:n=>n>=60?2:n>=20?1.5:1,perks498:()=>({myth:false}),serverTime:()=>now,
+  comboWindow:()=>1000,comboMultiplier:n=>n>=100?2:n>=50?1.5:1,perks498:()=>({myth:false}),serverTime:()=>now,
   format:String,console
  });
  vm.runInContext(js.slice(js.indexOf('const written4940'),js.indexOf('import {art'))+
@@ -44,10 +44,10 @@ test('Idle frames update the combo labels once; other tabs and hidden game skip 
  h.context.document.hidden=true;h.frame(6000);assert.equal(h.counts.cabin,60);
 });
 test('Combo multiplier, language change, and expiration remain responsive',()=>{
- const h=harness();h.context.combo=20;h.context.lastTap=100;h.frame(100);
+ const h=harness();h.context.combo=50;h.context.lastTap=100;h.frame(100);
  assert.equal(h.elements.multiplier.textContent,'×1,5');assert.equal(h.elements.rhythmMeter.value,100);
  h.context.window.en44=true;h.frame(200);assert.equal(h.elements.multiplier.textContent,'×1.5');
- h.context.combo=60;h.frame(300);assert.equal(h.elements.multiplier.textContent,'×2');
+ h.context.combo=100;h.frame(300);assert.equal(h.elements.multiplier.textContent,'×2');
  h.context.page='cabin';h.frame(1500);assert.equal(h.context.combo,0);
  h.context.page='click';h.frame(1517);assert.equal(h.elements.multiplier.textContent,'×1');assert.equal(h.elements.rhythmMeter.value,0);
 });

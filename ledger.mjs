@@ -1,9 +1,9 @@
-import {PET_PRICE4935,PET_REFUND4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935} from './pets4935.js';
+import {PET_PRICE4935,PET_REFUND4935,pets4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935} from './pets4935.js';
 import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925,mineSpec4925,mineCents4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, clickPower, levelInfo, upgradePrice, comboWindow,
+  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, clickPower, levelInfo, levelRewards4942, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -124,9 +124,16 @@ function applyAction(player, input, now) {
       earned4915(state,'gold',coins);earned4915(state,'koins',hearts);
       delete state.charges42;
       state.clicks += accepted;
+      const from=levelInfo(state).level;
       state.xp += accepted;
+      const to=levelInfo(state).level, reward=levelRewards4942(from,to);
+      if(reward.koins){
+        state.levelMail4942??=[];
+        for(let level=from+1;level<=to;level++)state.levelMail4942.push({level,tokens:levelRewards4942(level-1,level).tokens,koins:1,at:now});
+      }
+      requireThat(Number.isSafeInteger(state.hearts+hearts),'Превышен допустимый баланс.');
       state.hearts += hearts;
-      return { accepted, hearts, coins, combo: player.tap.combo };
+      return { accepted, hearts, coins, combo: player.tap.combo, ...(reward.koins?{levelReward4942:{from,to,...reward}}:{}) };
     }
     case 'mineAction4925': {
       const m=state.mine4925;
@@ -638,7 +645,11 @@ export function createLedger(db, transaction, sandbox=false) {
       if(mode==='inspect'){
         requireThat(typeof input.target==='string'&&publicIdPattern.test(input.target),'Укажи корректный ID.');
         const row=byPublic.get(input.target);requireThat(row,'Игрок не найден.',404);
-        return {state:{economy:29,testMode:true},result:accountView(row)};
+        const s=JSON.parse(row.state);
+        return {state:{economy:29,testMode:true},result:{...accountView(row),xp:s.xp||0,clicks:s.clicks||0,
+          earned:s.earned4915||{},mine:s.mine4925||null,activeSkin:s.activeSkin,activePet:equippedPet4935(s),
+          skins:Object.keys(skins).filter(k=>s.ownedSkins?.[k]).map(k=>({key:k,count:1+(s.extras?.[k]||0)})),
+          pets:Object.keys(pets4935).filter(k=>ownsPet4935(s,k)),chests:{...s.inventory,treasure:s.skinChests||0,royal:s.royalChests||0,pet:s.petChests4935||0}}};
       }
       if(mode==='players'){
         const cursor=input.cursor||'';requireThat(cursor===''||typeof cursor==='string'&&publicIdPattern.test(cursor),'Неверная страница списка.');
@@ -646,12 +657,25 @@ export function createLedger(db, transaction, sandbox=false) {
         return {state:{economy:29,testMode:true},result:{rows:rows.slice(0,30).map(accountView),cursor:rows.length>30?rows[29].public_id:''}};
       }
 
+      if(mode==='stats4942'){
+        const totals=db.prepare(`SELECT COUNT(*) accounts,COALESCE(SUM(CAST(json_extract(state,'$.clicks') AS REAL)),0) clicks,
+          COALESCE(SUM(CAST(json_extract(state,'$.coins') AS REAL)+COALESCE(json_extract(state,'$.cents'),0)/100.0),0) tokens,
+          COALESCE(SUM(CAST(json_extract(state,'$.gems') AS REAL)),0) rubies,
+          COALESCE(SUM(CAST(json_extract(state,'$.hearts') AS REAL)),0) koins FROM players`).get();
+        const count=(q,...p)=>db.prepare(q).get(...p).n;
+        return {state:{economy:29,testMode:true},result:{...totals,banned:count('SELECT count(*) n FROM bans4915'),
+          online:count('SELECT count(*) n FROM presence498 WHERE seen>?',now-120000),
+          listings:count('SELECT count(*) n FROM lots'),pieces:count('SELECT count(*) n FROM pieces WHERE owner IS NOT NULL'),
+          sales:count('SELECT count(*) n FROM sales'),reports:count('SELECT count(*) n FROM reports4915 WHERE resolved=0'),
+          eye:market.supply('eye'),royal:market.supply('royal')}};
+      }
+      if(mode==='audit4942')return {state:{economy:29,testMode:true},result:db.prepare('SELECT id,target,action,reason,at FROM moderation4915 ORDER BY id DESC LIMIT 50').all()};
       if(mode==='resolve'){
         requireThat(Number.isSafeInteger(input.id),'Нет жалобы.');
         db.prepare('UPDATE reports4915 SET resolved=1 WHERE id=?').run(input.id);
         return {state:{economy:29,testMode:true},result:{}};
       }
-      requireThat(['ban','unban','reset','adjust'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&(input.target!==developerId||['reset','adjust'].includes(mode))&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
+      requireThat(['ban','unban','reset','adjust','adjustChest4942','grantSkin4942','revokeSkin4942','grantPet4942','revokePet4942'].includes(mode)&&input.confirm===true&&typeof input.target==='string'&&publicIdPattern.test(input.target)&&(input.target!==developerId||!['ban','unban'].includes(mode))&&reason.length>=3&&reason.length<=500,'Укажи ID и причину, затем подтверди действие.');
       requireThat(typeof input.requestId==='string'&&requestIdPattern.test(input.requestId),'Нет номера операции.');
       const target=byPublic.get(input.target);requireThat(target,'Игрок не найден.',404);
       const prior=db.prepare('SELECT id FROM moderation4915 WHERE actor=? AND target=? AND action=? AND prior=?').get(developerId,input.target,mode,input.requestId);
@@ -696,7 +720,30 @@ export function createLedger(db, transaction, sandbox=false) {
         if(input.currency==='koins'){const next=(s.hearts||0)+amount;requireThat(Number.isSafeInteger(next)&&next>=0,'Недопустимый итоговый баланс.');s.hearts=next;}
         write(player);
       }
-      const auditReason=mode==='adjust'?reason+' · '+input.currency+' '+input.amount:reason;
+      if(['adjustChest4942','grantSkin4942','revokeSkin4942','grantPet4942','revokePet4942'].includes(mode)){
+        const player=decode(target),s=player.state,k=input.item;
+        requireThat(typeof k==='string','Выбери предмет.');
+        if(mode==='adjustChest4942'){
+          requireThat(Number.isSafeInteger(input.amount)&&input.amount!==0&&Math.abs(input.amount)<=1000,'До 1000 сундуков за операцию.');
+          const special={treasure:'skinChests',royal:'royalChests',pet:'petChests4935'};
+          requireThat(Object.hasOwn(special,k)||Object.hasOwn(cases,k),'Выбери сундуки.');
+          const host=Object.hasOwn(special,k)?s:(s.inventory??={}),field=Object.hasOwn(special,k)?special[k]:k;
+          const n=(host[field]||0)+input.amount;
+          requireThat(Number.isSafeInteger(n)&&n>=0,'Недопустимый итоговый баланс.');
+          host[field]=n;s.chestOpenRev4920=(s.chestOpenRev4920||0)+1;s.chestPurchaseRev4924=(s.chestPurchaseRev4924||0)+1;
+        }else{
+          // Settle old mining rates before a staff edit changes the active look or pet.
+          if(!db.prepare('SELECT 1 FROM bans4915 WHERE player=?').get(input.target)&&(s.mine4925||s.levels.auto))accrue(s,now);
+          if(mode==='grantSkin4942'||mode==='revokeSkin4942')market.adminSkin4942(player,k,mode==='grantSkin4942',now);
+          else {
+            requireThat(s.mine4925&&Object.hasOwn(pets4935,k)&&k!=='starter','Выбери питомца. Базовую собаку нельзя изменить.');
+            if(mode==='grantPet4942'){requireThat(!ownsPet4935(s,k),'Уже куплено.');(s.pets4935??={})[k]=true}
+            else {requireThat(ownsPet4935(s,k),'Предмет недоступен.');delete s.pets4935[k];if(s.activePet4935===k)s.activePet4935=ownsPet4935(s,'starter')?'starter':null}
+          }
+        }
+        write(player);
+      }
+      const auditReason=mode==='adjust'?reason+' · '+input.currency+' '+input.amount:input.item?reason+' · '+input.item+(mode==='adjustChest4942'?' '+input.amount:''):reason;
       db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(developerId,input.target,mode,auditReason,now,input.requestId);
       return {state:{economy:29,testMode:true},result:{ok:true}};
     });
@@ -791,7 +838,7 @@ export function createLedger(db, transaction, sandbox=false) {
         }else{
           db.prepare('INSERT OR IGNORE INTO hidden499 SELECT ?,id FROM support47 WHERE thread=? AND seen=1').run(viewer,thread);
         }
-      }else if(['news','broadcast','gift'].includes(input.mode)){
+      }else if(['news','broadcast','gift','levelClaim4942'].includes(input.mode)){
         if(input.mode==='broadcast'){
           requireThat(admin,'Нет доступа.',403);
           const body=typeof input.body==='string'?input.body.trim():'',gift=input.gift??0;
@@ -810,6 +857,20 @@ export function createLedger(db, transaction, sandbox=false) {
             db.prepare('INSERT OR REPLACE INTO receipts498 VALUES(?,?,1)').run(row.public_id,input.id);
           }
         }
+        if(input.mode==='levelClaim4942'){
+          requireThat(!admin&&Number.isSafeInteger(input.level)&&input.level>=2&&Number.isInteger(input.epoch),'Нет доступа.',403);
+          const p=decode(row),s=p.state;
+          requireThat(input.epoch===(s.resetEpoch4918||0),'Прогресс изменился. Синхронизируй игру и повтори действие.',409);
+          const pending=s.levelMail4942||[], selected=pending.filter(r=>input.all===true?r.level<=input.level:r.level===input.level);
+          const tokens=selected.reduce((n,r)=>n+r.tokens,0),koins=selected.reduce((n,r)=>n+r.koins,0);
+          if(selected.length){
+            addCoins(s,tokens*100);requireThat(Number.isSafeInteger(s.hearts+koins),'Превышен допустимый баланс.');
+            s.hearts+=koins;earned4915(s,'gold',tokens*100);earned4915(s,'koins',koins);
+            const levels=new Set(selected.map(r=>r.level));s.levelMail4942=pending.filter(r=>!levels.has(r.level));write(p);
+          }
+          result.levelClaim4942={tokens,koins};
+        }
+        if(!admin)result.levelMail4942=JSON.parse(byTelegram.get(telegramId).state).levelMail4942||[];
         const rows=db.prepare('SELECT n.id,n.body,n.sent,n.gift,r.claimed,r.news AS seen FROM news498 n LEFT JOIN receipts498 r ON r.news=n.id AND r.player=? WHERE n.id<? AND NOT EXISTS(SELECT 1 FROM hidden499 WHERE viewer=? AND msg=n.id) ORDER BY n.id DESC LIMIT 51').all(row.public_id,before,'news:'+viewer);
         result.messages=rows.slice(0,50).reverse();result.more=rows.length>50;
         if(!input.visible499&&!admin&&result.messages.length)db.prepare('INSERT OR IGNORE INTO receipts498(player,news) SELECT ?,id FROM news498 WHERE id BETWEEN ? AND ?').run(row.public_id,result.messages[0].id,result.messages.at(-1).id);
@@ -845,7 +906,8 @@ export function createLedger(db, transaction, sandbox=false) {
       result.unread=(admin?db.prepare('SELECT count(*) n FROM support47 WHERE staff=0 AND seen=0').get():
         db.prepare('SELECT count(*) n FROM support47 WHERE thread=? AND staff=1 AND seen=0').get(thread)).n;
       result.newsUnread=admin?0:db.prepare('SELECT count(*) n FROM news498 n WHERE NOT EXISTS(SELECT 1 FROM receipts498 r WHERE r.news=n.id AND r.player=?)').get(row.public_id).n;
-      result.unread+=result.newsUnread;
+      result.levelUnread4942=admin?0:(JSON.parse(byTelegram.get(telegramId).state).levelMail4942||[]).length;
+      result.unread+=result.newsUnread+result.levelUnread4942;
       return {state:{economy:29,testMode:admin},result};
     });
     // The ledger runs synchronously. A passive account has no income to commit.

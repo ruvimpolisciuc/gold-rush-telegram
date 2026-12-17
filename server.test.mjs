@@ -91,7 +91,7 @@ test('1000 accounts, two simulated minutes, retries and continuous combo', t => 
     const b=db.act(id,packet(),now+120000);
     assert.equal(b.result.combo,600);
     assert.equal(b.state.clicks,600);
-    assert.equal(b.state.coins*100+b.state.cents,5805);
+    assert.equal(b.state.coins*100+b.state.cents,5630);
   }
 });
 test('A minute packet cannot mint time or supply a balance', t=>{
@@ -110,7 +110,7 @@ test('A minute packet cannot mint time or supply a balance', t=>{
 test('Integer combo awards with and without upgrades', async () => {
   const {defaults,tapReward}=await import('./rules.js');
   const state=defaults();
-  const rewards=()=>[19,20,59,60,61].map(n=>tapReward(state,n));
+  const rewards=()=>[49,50,99,100,101].map(n=>tapReward(state,n));
   assert.deepEqual(rewards(),[5,7,8,10,10]);
   state.levels.tap=1;
   assert.deepEqual(rewards(),[6,8,9,11,11]);

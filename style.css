@@ -1561,3 +1561,20 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 /* Non-interactive, viewport-sized celebration layer; the coin and navigation remain tappable. */
 #comboFx4939{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1000;touch-action:none;user-select:none;-webkit-user-select:none}
 #comboFx4939[hidden]{display:none!important}
+
+/* Level reward inbox: a separate, non-expiring section of personal mail. */
+#levelMail4942{padding:12px;border:1px solid #98734d;border-radius:12px;background:#322439;margin:10px 0}
+#levelMail4942 h3{color:#ffe0a0;margin:0 0 8px}
+#levelRewards4942{display:grid;gap:6px;max-height:240px;overflow:auto}
+#levelRewards4942 article{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #56405e}
+#levelRewards4942 button{padding:8px;border:1px solid #a1815c;border-radius:8px;background:#49334a;color:#ffe2a5}
+#claimLevels4942{margin-top:8px;width:100%}
+
+#devOverview4942{padding:12px;background:#2d2135;border:1px solid #6f567b;border-radius:12px;overflow-wrap:anywhere}
+#devOverview4942 h3{margin-bottom:10px;color:#ffe2a5}
+#devOverview4942 p{padding:10px 0;border-bottom:1px solid #63496f}
+.devMetrics4942{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.devMetrics4942 article{padding:10px;border:1px solid #644e70;border-radius:8px;display:grid;gap:5px}
+.devMetrics4942 b{color:#ffe2a5;overflow-wrap:anywhere}
+#playerDetails4920 details{margin:7px 0;padding:8px;background:#2a2032;border-radius:8px}
+#playerDetails4920 details p{white-space:normal;margin-top:7px}

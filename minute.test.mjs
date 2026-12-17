@@ -42,7 +42,7 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
    if(j%15===0)c.run('synchronize()');
  }
  assert.equal(calls.length,0);
- assert.deepEqual(c.milestones,[20,60]);
+ assert.deepEqual(c.milestones,[50,100]);
  assert.equal(c.run("shownLevel"),rules.levelInfo({xp:600}).level);assert.equal(login().state.xp,0);
  const preview=Number(c.get("hearts").textContent);assert.ok(preview>=2);assert.equal(c.shown(),preview);assert.equal(login().state.hearts,0);
  const timer=[...c.timers.values()].find(t=>t.at===60000);
@@ -50,7 +50,7 @@ test('Minute timer, live estimate, lost reply, restart and purchase',async t=>{
  assert.equal(calls.length,1);assert.equal(login().state.clicks,600);
  assert.equal(login().state.hearts,preview);assert.equal(c.get("hearts").textContent,String(preview));
  assert.equal(c.run("xpNow().level"),rules.levelInfo({xp:600}).level);
- assert.equal(c.get('coins').textContent,'58,05');
+ assert.equal(c.get('coins').textContent,'56,30');
  tap();now+=200;drop=true;
  await assert.rejects(c.run('flushTaps()'));
  const balance=login().state.coins;
@@ -291,7 +291,7 @@ test('4.2 complete motion deck, session speech and affordable chest counts',()=>
 test('4.2 passive accumulation retains fractions, food decays and fist bonus persists',()=>{
  const s=rules.defaults();s.levels.auto=1;s.levels.tap=1;s.meal42=s.lastSave=1000;s.fed42=40;
  assert.equal(rules.auto42(s,4),40);s.fifth42=4;assert.equal(rules.auto42(s,1),10);
- assert.equal(rules.tapReward(s,60,0,1000),11);assert.equal(rules.tapReward(s,61,10001,1000),11);
+ assert.equal(rules.tapReward(s,100,0,1000),11);assert.equal(rules.tapReward(s,101,10001,1000),11);
  assert.equal(rules.fullness42(s,361000),39);assert.equal(rules.fullness42(s,86400000),0);
  const efficiency=Object.values(rules.cases).map(c=>(c.min+c.max)/(2*c.cost));
  assert.ok(efficiency.every((v,i)=>!i||v>efficiency[i-1]));

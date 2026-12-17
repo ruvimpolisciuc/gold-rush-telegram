@@ -13,8 +13,8 @@ function fakeCanvas(){
  return {ctx,calls};
 }
 test('Combo milestone effects match the existing economy and run only once each in a streak',()=>{
- assert.deepEqual(Array.from({length:160},(_,i)=>i+1).filter(comboMilestone4939),[20,60]);
- for(const n of [20,60])assert.equal(comboMilestone4939(n),comboMultiplier(n));
+ assert.deepEqual(Array.from({length:160},(_,i)=>i+1).filter(comboMilestone4939),[50,100]);
+ for(const n of [50,100])assert.equal(comboMilestone4939(n),comboMultiplier(n));
  const gold=createComboBurst4939(1.5,390,720,195,410,100,false,false,()=>.5);
  const crystal=createComboBurst4939(2,390,720,195,410,100,false,false,()=>.5);
  assert.equal(gold.label,'×1,5');assert.equal(crystal.label,'×2');

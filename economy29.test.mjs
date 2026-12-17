@@ -524,7 +524,7 @@ test('4.9.1 starter pacing and expected ruby yield per coin',async()=>{
  const {cases,chestPrice,tapReward}=await import('./rules.js');
  const s=defaults();
  const coins=Array.from({length:3000},(_,i)=>tapReward(s,i+1)).reduce((a,b)=>a+b,0)/100;
- assert.equal(coins,298.05);
+ assert.equal(coins,296.3);
  assert.equal(Math.floor(coins/cases.wood.cost),5);
  const p=heartChance(s),rate=300*p/(1-(1-p)**heartGuarantee(s));
  assert.ok(chestPrice/rate>12&&chestPrice/rate<18);

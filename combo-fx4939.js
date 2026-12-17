@@ -1,3 +1,4 @@
+import {COMBO_15_4942,COMBO_2_4942} from './rules.js?v=4942-release1';
 // Full-viewport combo celebrations — visual only, with bounded particles and a single lifetime.
 const TAU=Math.PI*2;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -9,7 +10,7 @@ const palette={
   1.5:{duration:1160,particles:66,rays:18,waves:2,light:'#fff3b4',bright:'#ffce62',shade:'#eb872c',accent:'#fff8df',shadow:'#713818'},
   2:{duration:1630,particles:110,rays:30,waves:3,light:'#eaffff',bright:'#68eaff',shade:'#b46cff',accent:'#ffd979',shadow:'#381b75'}
 };
-export function comboMilestone4939(combo){return combo===20?1.5:combo===60?2:0;}
+export function comboMilestone4939(combo){return combo===COMBO_15_4942?1.5:combo===COMBO_2_4942?2:0;}
 export function createComboBurst4939(level,width,height,x,y,now,still=false,english=false,random=Math.random){
  const spec=palette[level];if(!spec||width<1||height<1)return null;
  x=clamp(x,0,width);y=clamp(y,0,height);

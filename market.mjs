@@ -271,8 +271,30 @@ export function createMarket(db,check,load,write,unlimited){
     write(own?buyer:seller);
     return {price,fee,net};
   }
+  // Administrative edits still use the same collectible ledger and edition caps.
+  function adminSkin4942(p,k,grant,now){
+    check(typeof k==='string'&&Object.hasOwn(skins,k),'Облик не найден.');
+    const s=p.state; migrate(p);s.extras??={};
+    const collectible=keys.includes(k);
+    if(grant){
+      check(collectible||!s.ownedSkins[k],'Уже куплено.');
+      if(collectible)mint(p.public_id,k,now);
+      if(s.ownedSkins[k])s.extras[k]=(s.extras[k]||0)+1;
+      s.ownedSkins[k]=true;
+    }else{
+      check(k!=='luck'&&k!=='silver'&&s.ownedSkins[k],'Базовые скины нельзя удалить.');
+      if(collectible){
+        const item=get('SELECT p.id,l.id AS lot FROM pieces p LEFT JOIN lots l ON l.piece=p.id WHERE p.owner=? AND p.skin=? ORDER BY l.id IS NOT NULL,p.id DESC LIMIT 1',p.public_id,k);
+        check(item,'Экземпляр недоступен.');
+        if(item.lot!==null&&item.lot!==undefined){run('DELETE FROM bids WHERE lot=?',item.lot);run('DELETE FROM stars WHERE lot=?',item.lot);run('DELETE FROM lots WHERE id=?',item.lot)}
+        run('UPDATE pieces SET owner=NULL WHERE id=?',item.id);
+      }
+      removeCopy(s,k);
+      if(s.activeSkin===k&&(!s.ownedSkins[k]||collectible&&!free(p.public_id,k)))s.activeSkin='luck';
+    }
+  }
   const free=(id,k)=>!!get('SELECT p.id FROM pieces p LEFT JOIN lots l ON p.id=l.piece WHERE p.owner=? AND p.skin=? AND l.id IS NULL LIMIT 1',id,k);
-  return {migrate,draw,act,free,upgrade,supply};
+  return {migrate,draw,act,free,upgrade,supply,adminSkin4942};
 }
 
 function removeCopy(a,k){
