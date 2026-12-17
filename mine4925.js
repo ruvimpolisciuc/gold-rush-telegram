@@ -1,5 +1,6 @@
 import {levelInfo,playerXP4943} from './progress4945.js?v=4945-release1';
-import {drawMineDetails4930,drawPickParticles4933} from './mine-life4930.js?v=4945-release1';
+import {drawPickParticles4933} from './mine-life4930.js?v=4947-release1';
+import {drawPanoramaArt4947,loadMinePreview4947} from './mine-art4947.js?v=4947-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
 export const MINE_MAX4925=100, MAX_DYNAMITE4925=50, COMBO_TAPS4925=100;
@@ -78,146 +79,10 @@ function crystal(c,x,y,size,hue,variant=0){
  if(variant>4)rect(c,x-w-2,y-h*.48,1,2,'#fff1cc');
 }
 export const MINE_W4925=320,MINE_H4925=180;
-// Raster cave atlas, loaded once in the client. Every level uses a full detailed
-// environment plus its own ore, light and infrastructure overlays.
-let mineAssets4926={base:null,atlas:null},artLoad4926=null;
-export function setMineAssets4926(assets){mineAssets4926={...mineAssets4926,...assets};}
-export function loadMineArt4926(){
- if(artLoad4926)return artLoad4926;
- if(typeof Image==='undefined')return Promise.resolve(false);
- const load=src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src});
- artLoad4926=Promise.all([load(new URL('./assets/mine.png',import.meta.url).href),load(new URL('./assets/mine-atlas-4926.webp',import.meta.url).href)]).then(([base,atlas])=>{setMineAssets4926({base,atlas});return !!base});
- return artLoad4926;
-}
-export function drawTexturedMine4926(c,level,floor=140){
- const {tier,hue}=mineSpec4925('depth',level),{base,atlas}=mineAssets4926;
- const img=tier>0&&atlas?atlas:base;
- if(!img)return false;
- let sx=0,sy=0,sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height,ground=.5;
- if(img===atlas){
-   const index=tier-1,col=index%3,row=Math.floor(index/3),w=sw,h=sh;
-   const x1=Math.round(col*w/3)+1,x2=Math.round((col+1)*w/3)-1;
-   const y1=Math.round(row*h/3)+1,y2=Math.round((row+1)*h/3)-1;
-   sx=x1;sy=y1;sw=x2-x1;sh=y2-y1;ground=.56;
- }
- const gy=Math.round(sh*ground);
- c.clearRect(0,0,320,180);c.imageSmoothingEnabled=true;
- // Align every tile to one consistent walkable surface; retain the abyss below.
- c.drawImage(img,sx,sy,sw,gy,0,0,320,floor);
- c.drawImage(img,sx,sy+gy,sw,sh-gy,0,floor,320,180-floor);
- // Upgrades add permanent, increasingly elaborate props to the original cave.
- drawMineDetails4930(c,level,floor,hue);
- return true;
-}
-export function drawMine4925(c,level){
- if(drawTexturedMine4926(c,level))return;
- const {tier,variant,hue,saturation}=mineSpec4925('depth',level),r=rng(433+level*701),h=hue,s=saturation;
- c.clearRect(0,0,320,180);c.imageSmoothingEnabled=false;
- // Layered cave, deep tunnel, hand-drawn pixel formations, structure and foreground.
- const grad=c.createLinearGradient(0,0,0,180);grad.addColorStop(0,hs(h,Math.min(s,48),12));grad.addColorStop(.58,hs(h,s*.5,6));grad.addColorStop(1,hs(h,s*.65,15));c.fillStyle=grad;c.fillRect(0,0,320,180);
- for(let layer=0;layer<3;layer++){
-   const color=hs(h+layer*12,Math.min(s,55),12+layer*5);
-   let points=[[0,0],[320,0]],y=28+layer*7;
-   for(let x=320;x>=0;x-=8){const cave=Math.sin(x*.022+layer*1.9+variant)*8;points.push([x,y+cave+r()*14])}
-   poly(c,points,color);
-   points=[[0,180],[320,180]];
-   for(let x=320;x>=0;x-=8)points.push([x,145-layer*5+r()*12+Math.sin(x*.04+variant)*5]);
-   poly(c,points,color);
- }
- // Distant pillars and uneven cliff shelves: the silhouette changes every floor.
- for(let i=0;i<5+tier;i++){
-   const x=Math.floor(r()*320),w=12+r()*30,top=25+r()*40;
-   poly(c,[[x-w,0],[x+w,0],[x+w*.55,top],[x+2,top+17],[x-w*.2,top-2]],hs(h+10,Math.min(s,50),14+r()*8));
- }
- for(let i=0;i<52+tier*8;i++){
-   const x=Math.floor(r()*320),y=r()<.5?Math.floor(r()*34):145+Math.floor(r()*35);
-   rect(c,x,y,3+r()*9,2+r()*4,hs(h+r()*18,Math.min(s,50),15+r()*14));
- }
- const floor=140;
- rect(c,0,floor,320,6,hs(h,38,29));rect(c,0,floor+7,320,3,hs(h,30,9));
- for(let x=0;x<320;x+=9+variant%3){rect(c,x,floor,7,2,hs(h,46,40));rect(c,x+1,floor+4,2,3,hs(h,40,13))}
- // Mine elevator arch, split-level tracks and lamps upgrade their material every region.
- const beam=hs(h+17,Math.min(s,52),28+tier*2),gold=hs(h,Math.min(s+10,96),53+tier*2);
- const left=17+variant*2,w=66+tier*2,top=60-tier*2;
- rect(c,left-5,top-7,w+10,floor-top+6,hs(h,40,5));
- poly(c,[[left,top],[left+9,top-10],[left+w-9,top-10],[left+w,top],[left+w,floor],[left,floor]],hs(h,35,10));
- rect(c,left-4,top,8,floor-top,beam);rect(c,left+w-4,top,8,floor-top,beam);
- rect(c,left-4,top-5,w+8,8,beam);rect(c,left-4,top-5,w+8,2,gold);
- for(let j=0;j<5;j++){rect(c,left-2,top+j*16,3,2,gold);rect(c,left+w-1,top+j*16,3,2,gold)}
- rect(c,left+9,top+12,w-18,4,hs(h,45,16));
- for(let y=top+20;y<floor;y+=10)rect(c,left+13,y,w-26,1,hs(h,38,16));
- for(let x=left+8;x<left+w-4;x+=12)rect(c,x,top+12,2,floor-top-12,hs(h,38,20));
- // Hanging lanterns, lift cable, track and cart.
- for(let n=0;n<2+Math.floor(tier/2);n++){
-   const x=left+13+n*36+(variant%3)*2,y=48+(n%2)*12;
-   rect(c,x,0,1,y,hs(h,24,24));const g=c.createRadialGradient(x,y,1,x,y,20+tier*2);g.addColorStop(0,hs(h+18,85,58));g.addColorStop(1,'#0000');c.globalAlpha=.35;c.fillStyle=g;c.fillRect(x-36,y-36,72,72);c.globalAlpha=1;
-   rect(c,x-3,y-4,7,8,'#452b26');rect(c,x-1,y-2,3,4,hs(h+18,98,82));
- }
- for(let x=0;x<320;x+=18){rect(c,x,151,10,3,beam);rect(c,x+3,160,10,3,beam)}
- rect(c,0,150,320,2,hs(h,20,52));rect(c,0,159,320,2,hs(h,20,42));
- // A new biome changes the actual architecture, not just the palette.
- const rx=224,ry=91;
- if(tier===0){ // timber scaffold and hand winch
-   for(const x of [226,270]){rect(c,x,87,5,53,'#573922');rect(c,x+1,87,2,53,'#896345')}
-   rect(c,217,83,62,6,'#986741');poly(c,[[230,87],[236,87],[270,118],[270,125]],'#583820');
-   c.strokeStyle='#b98c55';c.lineWidth=3;c.beginPath();c.arc(249,107,11,0,Math.PI*2);c.stroke();rect(c,247,95,4,24,'#aa7950');
- }else if(tier===1){ // Copper smelter and pipes
-   rect(c,237,91,38,43, '#4a2524');rect(c,241,95,30,34,'#a45836');rect(c,246,106,20,18,'#382432');rect(c,250,110,12,11,'#ff9f51');
-   for(const x of [240,268]){rect(c,x,69,6,27,'#8f5034');rect(c,x,67,10,4,'#db9670')}
- }else if(tier===2){ // amethyst forest
-   for(let i=0;i<4;i++)crystal(c,219+i*21,136,30+variant*2+i*9,h+i*6,variant);
- }else if(tier===3){ // glaciers, blue ice bridges
-   poly(c,[[212,56],[226,116],[243,77],[251,131],[271,51],[293,57],[294,135],[215,135]],'#24526f');
-   for(let i=0;i<5;i++)poly(c,[[213+i*18,62],[225+i*18,59],[219+i*18,99+variant*2]],hs(h,76,70));
-   rect(c,210,133,100,5,'#73c4dd');
- }else if(tier===4){ // volcanic fissure with basalt machinery
-   poly(c,[[206,139],[223,121],[242,137],[263,119],[285,135],[310,122],[320,139]],'#5e2530');
-   for(let i=0;i<6;i++){rect(c,213+i*18,131-i%2*3,12,3,'#ff9c41');rect(c,216+i*18,131-i%2*3,7,1,'#fff1a1')}
-   for(let i=0;i<4;i++)poly(c,[[227+i*19,106],[233+i*19,81-variant],[239+i*19,106]],'#9c4936');
- }else if(tier===5){ // jade subterranean garden
-   for(let i=0;i<5;i++){const x=214+i*19;rect(c,x,84+i%2*14,3,54-i%2*14,'#286a4c');for(let j=0;j<4;j++)poly(c,[[x,89+j*9],[x-9,83+j*9],[x-7,92+j*9]],hs(h+10,72,48+j*4))}
-   for(let i=0;i<4;i++)crystal(c,220+i*24,139,21+i*7,h,variant);
- }else if(tier===6){ // golden citadel with stepped columns
-   for(let i=0;i<3;i++){const x=215+i*34;rect(c,x,56,13,84,'#674322');rect(c,x+3,61,7,74,'#c9973d');rect(c,x-4,52,21,6,'#ffe19a');rect(c,x-4,134,21,6,'#b58131')}
-   poly(c,[[208,51],[256,30],[307,51]],'#8c622b');rect(c,211,49,94,3,'#fbe3a0');
- }else if(tier===7){ // obsidian vault
-   for(let i=0;i<5;i++)poly(c,[[210+i*19,137],[217+i*19,61+i%2*14],[226+i*19,46+variant],[233+i*19,137]],hs(h+10,39,20+i*3));
-   for(let i=0;i<4;i++)rect(c,224+i*22,74+i%2*9,4,32,hs(h+18,93,65));
- }else if(tier===8){ // astral observatory with celestial mechanisms
-   for(let radius of [18,31,45]){c.strokeStyle=hs(h+radius,78,62);c.lineWidth=1;c.beginPath();c.ellipse(252,86,radius,radius*.63,-.35,0,Math.PI*2);c.stroke()}
-   for(let i=0;i<18;i++){const x=210+r()*102,y=37+r()*92;rect(c,x,y,1+i%2,1+i%2,'#d5edff')}
- }else{ // eternal palace: stairs, banners, and golden pillars
-   for(const x of [210,289]){rect(c,x,48,15,90,'#7b4b22');rect(c,x+3,52,9,81,'#f4c863');rect(c,x-4,43,23,5,'#fff0bc');rect(c,x-4,132,23,6,'#d29b43')}
-   poly(c,[[226,55],[287,55],[287,103],[257,117],[226,103]],'#7e2446');
-   poly(c,[[237,76],[246,83],[256,64],[266,83],[276,76],[270,96],[242,96]],'#ffe6a0');
-   for(let stair=0;stair<4;stair++)rect(c,227-stair*4,123+stair*4,59+stair*8,3,'#d3a95e');
- }
- // Each stage has an individual vein map, crystal silhouette and new foreground layer.
- for(let i=0;i<4+tier+Math.floor(variant/2);i++){
-   const x=i%2?270+r()*40:92+r()*55,y=139-r()*13,size=8+tier*2+r()*12;
-   crystal(c,x,y,size,h+((i%3)-1)*18,variant);
- }
- for(let i=0;i<5+tier*3;i++){const x=100+r()*220,y=58+r()*69;rect(c,x,y,1+(r()>.75),1,hs(h+30,s,38+r()*20))}
- if(tier>=3){ // lit machinery, ore pipes and layered brass trim
-   rect(c,313,32,4,101,beam);rect(c,299,31,18,4,gold);rect(c,307,110,10,7,beam);rect(c,307,111,8,2,gold);
-   for(let n=0;n<tier-2;n++){rect(c,260+n*8,24,3,31+n*3,beam);rect(c,259+n*8,52+n*3,5,3,gold)}
- }
- if(tier>=6){
-   const gx=240,gy=82;for(let i=0;i<8+variant;i++){const a=i*Math.PI*2/(8+variant);const x=gx+Math.cos(a)*(29+tier),y=gy+Math.sin(a)*21;rect(c,x,y,3,3,hs(h+25,90,76));}
-   const g=c.createRadialGradient(gx,gy,2,gx,gy,42);g.addColorStop(0,hs(h,90,70));g.addColorStop(1,'#0000');c.globalAlpha=.30;c.fillStyle=g;c.fillRect(gx-42,gy-42,84,84);c.globalAlpha=1;
-   poly(c,[[gx-11,gy-10],[gx,gy-26],[gx+11,gy-10],[gx,gy+22]],hs(h,78,36));poly(c,[[gx,gy-26],[gx+11,gy-10],[gx,gy+22]],hs(h,94,77));
- }
- if(tier===9){ // monumental crown gateway at the deepest 10 levels
-   rect(c,9,top-13,w+23,4,gold);
-   for(let i=0;i<5;i++)poly(c,[[left-4+i*(w/4),top-12],[left+1+i*(w/4),top-22-variant],[left+6+i*(w/4),top-12]],hs(h,95,73));
-   for(let i=0;i<18+variant;i++){const x=r()*320,y=30+r()*104;rect(c,x,y,1,1,'#fef0c4')}
- }
- // Different visible strata mark every depth.
- for(let row=0;row<3;row++)for(let i=0;i<9+variant;i++){
-   const x=Math.floor(r()*320),y=169+row*4;rect(c,x,y,3+variant%4,1,hs(h+row*15,s,23+variant*2));
- }
- drawMineDetails4930(c,level,floor,hue);
-}
+// All main, profile and upgrade images are windows into the new panorama.
+export const loadMineArt4926=loadMinePreview4947;
+export const drawTexturedMine4926=drawPanoramaArt4947;
+export function drawMine4925(c,level){return drawPanoramaArt4947(c,level)}
 function pickHead(c,v,h,t){
  const edge=hs(h,42,14),metal=hs(h,Math.min(92,34+t*6),44+t*2),mid=hs(h+4,Math.min(95,42+t*5),57+t*2),shine=hs(h+12,80,82),dark=hs(h-9,48,28+t);
  const w=22+v%5*1.6,rise=3+Math.floor(v/2)*1.1,tip=3+(v%3)*3,spike=v%5===4?7:0;

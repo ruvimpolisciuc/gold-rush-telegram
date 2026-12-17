@@ -1,4 +1,4 @@
-// Native vertical scrolling: browser supplies touch inertia and snapping.
+// Native free vertical scrolling: browser supplies touch inertia, but no snapping.
 // Only neighboring cave canvases are kept in memory, even at 100 floors.
 export const MINE_FLOORS4946=101;
 const clamp=n=>Math.max(0,Math.min(MINE_FLOORS4946-1,Math.round(Number(n)||0)));
@@ -6,11 +6,11 @@ export function visibleMineFloors4946(scrollTop,height,radius=2){
  const selected=clamp(height>0?scrollTop/height:0);
  return {selected,floors:Array.from({length:Math.min(100,selected+radius)-Math.max(0,selected-radius)+1},(_,i)=>Math.max(0,selected-radius)+i)};
 }
-export function createMineExplorer4946({viewport,active,up,down,back,readout,draw,changed,still,raf=requestAnimationFrame}){
- let real=-1,selected=0,account='',height=0,queued=false,needsPosition=true;
+export function createMineExplorer4946({viewport,active,up,down,back,readout,draw,changed,still,animate,raf=requestAnimationFrame}){
+ let real=-1,selected=0,account='',height=0,queued=false,needsPosition=true,fx=null,fxDepth=-1,lastFX=-Infinity;
  const doc=viewport.ownerDocument,floors=[],pool=[],rendered=new Map();
  for(let i=0;i<MINE_FLOORS4946;i++){
-  const floor=doc.createElement('div');floor.className='mineFloor4946';floor.dataset.depth=String(i);floor.setAttribute('aria-hidden','true');viewport.append(floor);floors.push(floor);
+  const floor=doc.createElement('div');floor.className='mineFloor4946';floor.dataset.depth=String(i);floor.style.backgroundPosition=(i%11*10)+'% '+(Math.floor(i/11)/9*100)+'%';floor.setAttribute('aria-hidden','true');viewport.append(floor);floors.push(floor);
  }
  function getCanvas(){
   if(pool.length)return pool.pop();
@@ -40,7 +40,7 @@ export function createMineExplorer4946({viewport,active,up,down,back,readout,dra
   if(!viewport.clientHeight){needsPosition=true;return}
   const h=viewport.clientHeight;
   // A resize changes every snap point; keep the same floor visible.
-  if(needsPosition||height!==h){height=h;needsPosition=false;viewport.scrollTop=selected*h}
+  if(needsPosition||height!==h){const position=needsPosition||!height?selected:viewport.scrollTop/height;height=h;needsPosition=false;viewport.scrollTop=position*h}
   const {selected:n}=visibleMineFloors4946(viewport.scrollTop,h);
   paintNear(n);if(n!==selected)status(n);
  }
@@ -73,6 +73,13 @@ export function createMineExplorer4946({viewport,active,up,down,back,readout,dra
   floors[real].append(active);
   go(real,!first);schedule();
  }
+ function paintEffects(now,reduced=false){
+  if(!animate||real<0||!viewport.clientHeight)return;
+  if(reduced){if(fx){fx.remove();fx=null;fxDepth=-1}return}
+  if(!fx){fx=doc.createElement('canvas');fx.width=320;fx.height=180;fx.className='mineFX4947';fx.setAttribute('aria-hidden','true')}
+  if(fxDepth!==selected){fxDepth=selected;floors[selected].append(fx);lastFX=-Infinity}
+  if(now-lastFX<65)return;lastFX=now;animate(fx.getContext('2d'),selected,now,false);
+ }
  function invalidate(){for(const c of rendered.values()){c.remove();pool.push(c)}rendered.clear();if(real>=0)paintNear(selected)}
- return {setDepth,invalidate,refresh:()=>{if(real>=0){status(selected);schedule()}},selected:()=>selected};
+ return {setDepth,invalidate,paintEffects,refresh:()=>{if(real>=0){status(selected);schedule()}},selected:()=>selected};
 }

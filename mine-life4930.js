@@ -202,7 +202,7 @@ export function drawCart4930(c,x,y,pose,accent=38){
 export function createMineLife4930(canvas,floorRatio){
  const ctx=canvas.getContext('2d'),dog=document.createElement('canvas');dog.width=52;dog.height=36;
  const dc=dog.getContext('2d');
- let size=null,follower=null,last=-Infinity,detailDepth=-1,shimmers=[],petStamp='';
+ let size=null,follower=null,last=-Infinity,petStamp='';
  const cart=document.createElement('canvas');cart.width=64;cart.height=52;
  const wagon=cart.getContext('2d');let cartStamp='';
  // Only the tiny sprite is cached; its position, follower and particles stay animated.
@@ -226,15 +226,7 @@ export function createMineLife4930(canvas,floorRatio){
   const floor=Math.round(size.logicalH*floorRatio);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;
   const ride=cartMotion4930(now,still);paintCart(ride,floor,accent);
-  // Small moving shimmer on the latest settings, not on every rock.
-  if(!still&&m.depth>=1){
-   if(detailDepth!==m.depth){detailDepth=m.depth;shimmers=mineDetailPlan4930(m.depth).filter(d=>['lamp','lantern','beacon','crystal'].includes(d.kind))}
-   for(const d of shimmers){
-    const a=.18+.22*(1+Math.sin(now*.003+d.x));
-    ctx.globalAlpha=a;px(ctx,d.x-1,floor*d.y-10,3,3,'#fff0a6');
-   }
-   ctx.globalAlpha=1;
-  }
+  // Lanterns and machinery are animated by the selected panorama floor overlay.
   if(!still&&pose.mode!=='rest')drawPickParticles4933(ctx,m.pick,robotX*320+pose.dir*12,floor-25,now,pickHue,.65,.85);
   const target=dogTarget4930(robotX,pose.dir);
   if(follower===null||now-last>1000||still)follower=target;

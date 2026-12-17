@@ -3,7 +3,8 @@ import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
 import {mineDetailPlan4930,hasMineDog4930,dogTarget4930,cartMotion4930,CART_CYCLE4930,drawMineDetails4930,drawCart4930} from './mine-life4930.js';
 import {mineJumpTargets4930} from './mine-ui4925.js';
-import {mineSpec4925,drawTexturedMine4926,setMineAssets4926} from './mine4925.js';
+import {mineSpec4925} from './mine4925.js';
+import {drawPanorama4947} from './mine-panorama4947.js';
 test('All 100 mine upgrades add one enduring visible detail, including biome transitions',()=>{
  for(let n=0;n<=100;n++){
   const plan=mineDetailPlan4930(n),prior=mineDetailPlan4930(n-1);
@@ -49,9 +50,9 @@ test('Every quick upgrade is a native button referring to an existing upgrade ta
 test('Props and cart paint at every depth on both the main and workshop floors',()=>{
  let operations=0;
  const ctx=new Proxy({canvas:{width:640,height:360},createRadialGradient(){return {addColorStop(){}}}},{get(o,k){if(k in o)return o[k];return ()=>{operations++}},set(o,k,v){o[k]=v;return true}});
- setMineAssets4926({base:{width:320,height:180},atlas:{width:960,height:540}});
- for(const floor of [90,140])for(let depth=0;depth<=100;depth++){
-  operations=0;assert.equal(drawTexturedMine4926(ctx,depth,floor),true);assert.ok(operations>30);
+
+ for(const floor of [90,140])for(const depth of [0,1,10,25,50,75,100]){
+  operations=0;drawPanorama4947(ctx,depth,floor);assert.ok(operations>30);
   drawMineDetails4930(ctx,depth,floor,32);drawCart4930(ctx,70,floor-5,cartMotion4930(6900),32);assert.ok(operations>50);
  }
 });

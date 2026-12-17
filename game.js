@@ -1,3 +1,4 @@
+import {focusPanorama4947,subscribePanorama4947} from './mine-art4947.js?v=4947-release1';
 'use strict';
 
 const $ = id => document.getElementById(id);
@@ -21,12 +22,12 @@ function html4940(el,value){
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
 import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4945-release1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4945-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4947-release1';
 import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4945-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4946-release1';
-import {createMineLife4930} from './mine-life4930.js?v=4945-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4947-release1';
+import {createMineLife4930} from './mine-life4930.js?v=4947-release1';
 import {createGameApi} from './online.js?v=4938-release1';
 import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4945-release1';
 let state = defaults();
@@ -1361,6 +1362,7 @@ function setup() {
   $('chatButton').onclick=()=>document.querySelector('#dock28 [data-tab="cabin"]').click();
   $('walker').onclick=()=>openLog();
   // The old paid wardrobe is retired; outfits unlock with IIWII levels.
+  subscribePanorama4947(group=>{const n=state.mine4925?.depth||0;if(group===-1||group===Math.floor(n/10)||group===Math.floor(Math.min(100,n+1)/10)){mainMineDepth4926=-1;paintMainMine4926()}});
   loadMineArt4926().then(()=>{mainMineDepth4926=-1;paintMainMine4926()});
   initMarket();
   initCollection();
@@ -1848,7 +1850,7 @@ const itemDress=()=>closet.find(i=>i.key===dressKey);
 function paintMainMine4926(){
  const level=state.mine4925?.depth||0,canvas=$('mineMainBg4926');
  if(!canvas||!state.mine4925||mainMineDepth4926===level)return;
- mainMineDepth4926=level;canvas.hidden=true;
+ mainMineDepth4926=level;canvas.hidden=true;focusPanorama4947(level);
  if(state.mine4925){const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);canvas.hidden=!drawTexturedMine4926(ctx,level,90)}
 }
 function paintOutfit(){

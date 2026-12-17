@@ -6,7 +6,7 @@ function fixture(){
  let queue=[],draws=[],changes=[];
  const doc={documentElement:{lang:'ru'},createElement(tag){return new El(tag)}};
  class El {
-  constructor(tag){this.tag=tag;this.ownerDocument=doc;this.dataset={};this.children=[];this.attrs={};this.events={};this.clientHeight=180;this.scrollTop=0}
+  constructor(tag){this.tag=tag;this.ownerDocument=doc;this.dataset={};this.style={};this.children=[];this.attrs={};this.events={};this.clientHeight=180;this.scrollTop=0}
   append(c){c.remove();this.children.push(c);c.parent=this}
   remove(){if(this.parent){this.parent.children=this.parent.children.filter(c=>c!==this);this.parent=null}}
   setAttribute(k,v){this.attrs[k]=v}
@@ -60,4 +60,12 @@ test('upgrades, navigation, viewport resizing and redraw',()=>{
  f.flush();assert.equal(f.explorer.selected(),100);assert.equal(f.down.disabled,true);
  f.viewport.events.keydown({target:f.viewport,key:'Home',preventDefault(){}});
  f.flush();assert.equal(f.explorer.selected(),0);assert.equal(f.up.disabled,true);
+});
+
+test('free scrolling retains partial depth instead of snapping',()=>{
+ const f=fixture();f.explorer.setDepth(12,'a');f.flush();
+ f.viewport.scrollTop=12.35*180;f.viewport.events.scroll();f.flush();
+ assert.equal(f.explorer.selected(),12);assert.equal(f.viewport.scrollTop,12.35*180);
+ f.viewport.clientHeight=240;f.explorer.refresh();f.flush();
+ assert.equal(f.viewport.scrollTop,12.35*240);
 });
