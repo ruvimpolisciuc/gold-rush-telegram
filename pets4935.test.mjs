@@ -64,8 +64,8 @@ test('pet tab, tutorial, both chest locations and result cards are wired to auth
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  for(const id of ['petNav4935','petGrid4935','buyPet4935','buyPetCase4935','openPet4935','openPetCase4935','petStock4935','petChestPanel4935','minePet4935','petOdds4935'])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(html,/data-tab="cabin"[^]*data-tab="pets4935"[^]*data-tab="skins"/);
- assert.match(html,/data-tab="pets4935"><canvas[^>]*><\/canvas>Питомцы/);
- assert.match(src,/drawPet4935\(fox.getContext\('2d'\),'arcticfox',5\)/);
+ assert.match(html,/data-tab="pets4935"><img id="petNav4935" src="assets\/nav\/dock-pets-4953.webp"[^>]*><span class="dockCaption4953"><span>Питомцы/);
+ assert.ok(readFileSync(new URL("./assets/nav/dock-pets-4953.webp",import.meta.url)).length>100);
  assert.equal((html.match(/src="assets\/pet-chest-4936.png"/g)||[]).length,3);
  assert.ok(readFileSync(new URL('./assets/pet-chest-4936.png',import.meta.url)).length>10000);
  assert.match(src,/purchaseChest4924\(\{type:'buyPetChest4935',count:1\}\)/);

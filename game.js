@@ -1,3 +1,4 @@
+import {initDock4953,setDockActive4953} from './dock4953.js?v=4953-release1';
 import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4952-release1';
 import {createMineSound4948} from './mine-sound4948.js?v=4949-release1';
 import {liftPose4948} from './mine-lift4948.js?v=4949-release1';
@@ -1438,6 +1439,7 @@ function setup() {
   odds28(null);
   $('openAll').addEventListener('click',()=>{const counts=allChestCounts4923(state,!!state.chestBatch4923);return state.chestBatch4923?openChest4920({type:'openBatch4923',counts}):openCases(counts)});
   $('lastChest4923').onclick=()=>{if(!lastChest4923||$('modal').open)return;const {type,result}=lastChest4923;if(result.drops)showBatchReward4923(result);else if(type==='openCases')showReward(result);else showSkinReward4920(result)};
+  initDock4953($('dock28'));
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.tab,.page').forEach(element => {
       element.classList.remove('active');
@@ -1456,6 +1458,7 @@ function setup() {
     const chest=['cases','owned'].includes(page);
     $('chestNav').hidden=!chest;
     if(chest)for(const b of document.querySelectorAll('[data-tab="cases"]'))if(page==='cases'||b.closest('.dock'))b.classList.add('active');
+    setDockActive4953($('dock28'),page);
     companion.hidden=page!=='click';
     if(page==='leaders4915'){$('rankPublic4915').checked=!!state.public4915;$('rankPublic4915').disabled=!!state.testMode;rank4915();}
     if(page==='market'){
@@ -3866,15 +3869,6 @@ function setupPets4935(){
  $('retryPetBuy4935').onclick=()=>purchaseChest4924(null,true);
  $('retryPetOpen4935').onclick=()=>openChest4920(null,true);
  $('minePet4935').onclick=()=>document.querySelector('#dock28 [data-tab="pets4935"]').click();
- // Square navigation artwork: the Arctic fox fills the icon instead of a tiny wide sprite.
- const icon=$('petNav4935').getContext('2d'),fox=document.createElement('canvas');fox.width=52;fox.height=36;
- drawPet4935(fox.getContext('2d'),'arcticfox',5);
- icon.clearRect(0,0,52,52);icon.imageSmoothingEnabled=false;
- icon.drawImage(fox,2,4,48,30,0,7,52,36);
- // A small warm pedestal matches the existing menu's gold pixel accents.
- icon.fillStyle='#68485b';icon.fillRect(8,43,36,3);
- icon.fillStyle='#d3ad79';icon.fillRect(10,42,32,2);
- icon.fillStyle='#f3dca6';icon.fillRect(13,42,26,1);
 
  const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
  for(const [i,t] of petTiers4935.entries()){

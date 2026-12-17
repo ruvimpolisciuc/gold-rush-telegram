@@ -755,7 +755,7 @@ test('4.9.34 contextual guidance uses real impediments, revisits and better owne
 test('4.9.34 token currency and tap count are separate; mining keeps its destination',async()=>{
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  assert.match(html,/<small id="coinLabel">Токины<\/small>/);
- assert.match(html,/data-tab="click"[^>]*><img[^>]*>Майнинг<\/button>/);
+ assert.match(html,/data-tab="click"[^>]*><img[^>]*><span class="dockCaption4953"><span>Майнинг<\/span><\/span><\/button>/);
  assert.match(html,/data-sort="clicks"[^>]*><img[^>]*>Нажатия<\/button><button data-sort="gold"[^>]*><img[^>]*>Токины/);
  assert.match(src,/XP зависит от числа нажатий, а не от редкости/);
  const {english44}=await import('./locale44.js');

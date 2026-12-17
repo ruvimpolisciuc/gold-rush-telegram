@@ -46,7 +46,7 @@ test('Mining, walking, loading and resting use intact frames with correct tool a
 });
 test('The main navigation retains IIWII, while the upgrade remains auto mining',()=>{
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
- assert.match(html,/data-tab="cabin"[^>]*><img[^>]*>IIWII<\/button>/);
+ assert.match(html,/data-tab="cabin"[^>]*><img[^>]*><span class="dockCaption4953"><span>IIWII<\/span><\/span><\/button>/);
  assert.match(html,/aria-label="Улучшение автодобычи"/);
 });
 test('The right-facing walk art advances by travel distance and mirrors only for left travel',async()=>{

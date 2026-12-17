@@ -1626,3 +1626,44 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x
 .mineNav4930>button[data-mine-jump=robot] small:first-child{font-size:clamp(9px,2.6vw,12px)}
 .botIcon{background:transparent url("assets/elf-icon-4950.webp") center / contain no-repeat!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 .botIcon:before,.botIcon:after{display:none!important}
+
+/* 4.9.53 — equal-width, equal-height navigation tabs. Labels cannot push
+   icons up or down, and all eight columns fit even on a narrow phone. */
+#gameShell[data-home] #dock28 {
+  --dock-icon4953:clamp(27px,8.7vw,40px);
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-auto-rows:1fr;gap:0;overflow:visible;padding:3px 2px;
+  align-items:stretch;min-width:0;
+}
+#gameShell[data-home] #dock28 > button.tab {
+  box-sizing:border-box;display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:var(--dock-icon4953) 2.32em;
+  align-items:start;justify-items:center;align-content:start;justify-content:center;
+  min-width:0;width:100%;min-height:0;max-width:none;
+  gap:3px;padding:4px 0;font-size:clamp(8px,2.25vw,11px);
+  font-weight:700;line-height:1.12;letter-spacing:0;
+  white-space:normal;overflow:hidden;border:1px solid transparent;
+  background:transparent;color:var(--muted);
+  -webkit-tap-highlight-color:transparent;
+}
+#gameShell[data-home] #dock28 > button.tab.active {
+  color:var(--gold);background:linear-gradient(transparent,#ffbd5420);
+  box-shadow:inset 0 -2px #ffc960;
+}
+#gameShell[data-home] #dock28 > button.tab > img {
+  display:block;width:min(100%,var(--dock-icon4953));height:var(--dock-icon4953);
+  max-width:100%;object-fit:contain;object-position:50% 100%;
+  image-rendering:auto;margin:0;padding:0;flex:none;
+}
+#gameShell[data-home] #dock28 .dockCaption4953 {
+  display:flex;align-items:flex-start;justify-content:center;width:100%;min-width:0;
+  height:2.32em;line-height:1.12em;padding:0;overflow:visible;text-align:center;
+}
+#gameShell[data-home] #dock28 .dockCaption4953 > span {
+  display:block;flex:none;width:max-content;white-space:nowrap;
+  transform:scaleX(var(--dock-fit,1));transform-origin:center top;
+}
+#gameShell[data-home] #dock28 [data-tab=cases] .dockCaption4953 > span {
+  width:100%;white-space:normal;overflow-wrap:anywhere;
+}
