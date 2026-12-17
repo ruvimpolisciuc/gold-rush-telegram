@@ -1379,8 +1379,8 @@ function setup() {
     const item = document.createElement('article');
     item.className = 'upgrade';
     item.innerHTML = `<span class="upgrade-art" aria-hidden="true">
-      <img src="assets/${entry.icon}.${key==='xpBoost4945'?'jpg':'png'}" alt="">
-      <img class="upgrade-art-pressed" src="assets/${entry.icon}${key==='xpBoost4945'?'':'_pressed'}.${key==='xpBoost4945'?'jpg':'png'}" alt="">
+      <img src="assets/${entry.icon}.png" alt="">
+      <img class="upgrade-art-pressed" src="assets/${entry.icon}_pressed.png" alt="">
     </span><div class="upgrade-copy"><h3>${entry.name}</h3><p>${entry.desc}</p></div><button id="buy-${key}"></button>`;
     if(key==='auto')item.querySelector('.upgrade-art').innerHTML='<i class="botIcon"></i>';
     $('upgrades').appendChild(item);
@@ -3891,12 +3891,6 @@ function setupPets4935(){
 }
 function renderPets4935(){
  if(!petsReady4935)return;
- const nav=$('petNav4935'),equipped=equippedPet4935(state);
- if(nav&&nav.dataset.petKey!==String(equipped)){
-  nav.dataset.petKey=String(equipped);
-  if(equipped){const portrait=document.createElement('canvas');portrait.width=104;portrait.height=72;const ctx=portrait.getContext('2d');ctx.imageSmoothingEnabled=false;drawPet4935(ctx,equipped,10);nav.src=portrait.toDataURL('image/png');nav.alt=pets4935[equipped]?.name||'Питомец';}
-  else {nav.src='assets/nav/dock-pets-4953.webp';nav.alt='Питомцы';}
- }
  const enabled=!!state.petFeature4935&&!!state.mine4925,stock=state.petChests4935||0;
  $('petStore4935').hidden=!enabled;$('petStock4935').hidden=!stock;
  for(const id of ['buyPet4935','buyPetCase4935'])$(id).disabled=!enabled||chestPurchaseBlocked4924();
