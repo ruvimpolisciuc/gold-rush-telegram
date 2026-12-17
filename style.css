@@ -1578,3 +1578,6 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .devMetrics4942 b{color:#ffe2a5;overflow-wrap:anywhere}
 #playerDetails4920 details{margin:7px 0;padding:8px;background:#2a2032;border-radius:8px}
 #playerDetails4920 details p{white-space:normal;margin-top:7px}
+
+/* Owner-only profile switch: conceal the labels without hiding the controls. */
+#profiles36 button{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
