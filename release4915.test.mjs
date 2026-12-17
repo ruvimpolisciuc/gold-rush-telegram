@@ -473,13 +473,13 @@ test('4.9.42 developer inventory privileges require owner identity, obey rarity 
  assert.equal(store.act('3',action('audit4942'),now).result.length,5);
 });
 
-test('4.9.43: player cap is 100 and old XP thresholds remain unchanged',async()=>{
+test('4.9.45: unified player cap is 100 with consistent XP thresholds',async()=>{
  const {PLAYER_MAX4943,playerXP4943,levelInfo,levelRewards4942}=await import('./rules.js');
  assert.equal(PLAYER_MAX4943,100);
  let xp=0;
  for(let level=1;level<=100;level++){
    assert.equal(playerXP4943(level),xp);assert.equal(levelInfo({xp}).level,level);
-   if(level<100){const need=Math.floor(50*1.2**(level-1));assert.equal(levelInfo({xp:xp+need-1}).level,level);xp+=need;}
+   if(level<100){const need=50*(2*level-1);assert.equal(levelInfo({xp:xp+need-1}).level,level);xp+=need;}
  }
  const capped=levelInfo({xp:Number.MAX_SAFE_INTEGER});
  assert.equal(capped.level,100);assert.equal(capped.remain,capped.need);
@@ -487,7 +487,7 @@ test('4.9.43: player cap is 100 and old XP thresholds remain unchanged',async()=
  assert.deepEqual(levelRewards4942(100,101),{tokens:0,koins:0});
 });
 
-test('4.9.43: only developer can raise player levels, preserves mining XP and queues rewards with no duplicates',async t=>{
+test('4.9.45: only developer can raise unified levels, preserves actual clicks and queues rewards with no duplicates',async t=>{
  const {store,now,seed,db}=setup(t),target='GR-1111111111111111';
  const {levelInfo,playerXP4943}=await import('./rules.js');
  const {miningLevel4925}=await import('./mine4925.js');
@@ -501,7 +501,7 @@ test('4.9.43: only developer can raise player levels, preserves mining XP and qu
  store.act('3',a,now);
  const s=store.act('1',{type:'sync'},now).state;
  assert.equal(levelInfo(s).level,7);assert.equal(s.xp,50);assert.equal(s.clicks,50);
- assert.equal(miningLevel4925(s),1);assert.equal(s.coins,21);assert.equal(s.hearts,0);
+ assert.equal(miningLevel4925(s),7);assert.equal(s.coins,21);assert.equal(s.hearts,0);
  assert.deepEqual(s.levelMail4942.map(r=>r.level),[3,4,5,6,7]);
  assert.equal(s.levelBonusXP4943,playerXP4943(7)-50);
  assert.equal(db.prepare("SELECT count(*) n FROM moderation4915 WHERE action='addLevel4943'").get().n,1);

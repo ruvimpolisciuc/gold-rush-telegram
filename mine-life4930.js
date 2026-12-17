@@ -26,6 +26,11 @@ export function mineDetailPlan4930(depth){
 }
 export const hasMineDog4930=depth=>limit(depth)>=1;
 export const dogTarget4930=(robotX,direction=1)=>Math.max(.07,Math.min(.93,robotX-(direction<0?-.125:.125)));
+// The latest installed fixture is a large, conspicuous silhouette on the middle wall.
+export function mineFeaturePlan4945(depth){
+ const n=limit(depth);if(!n)return null;
+ return {variant:(n-1)%10,tier:Math.floor((n-1)/10),x:n%2?82:221,y:54+(n%3)*7};
+}
 // Half-unit strokes produce crisp one-pixel details on the 640px scenery.
 const fine=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,Math.max(.5,Math.round(w*2)/2),Math.max(.5,Math.round(h*2)/2))};
 const dot=(c,x,y,col)=>fine(c,x,y,.5,.5,col);
@@ -102,6 +107,47 @@ export function drawMineDetails4930(c,depth,floor=140,accent=38){
    const count=g-1,w=Math.min(12,count*2.4),sx=Math.max(2,Math.min(318-w,x-w/2)),sy=Math.max(3,y-(d.kind==='cabinet'?35:23));
    for(let k=0;k<count;k++){const xx=sx+(k%5)*2.4,yy=sy+Math.floor(k/5)*2.8;fine(c,xx,yy,2.2,2.4,edge);fine(c,xx+.4,yy+.4,1.4,1.6,metal);dot(c,xx+.5,yy+.5,light)}
   }
+ }
+ // A distinct large installation every floor, not just a few tiny rivets.
+ const feature=mineFeaturePlan4945(depth);
+ if(feature){
+  const {variant:v,tier:t,x}=feature,y=Math.round(floor*feature.y/140),metal=hue(accent+18,44+t*3,39+t*2),light=hue(accent+19,68+t*2,70),dark='#291d2d',warm='#ffd895';
+  const plate=(dx,dy,w,h)=>box(x+dx,y+dy,w,h,metal,light,dark);
+  const rod=(dx,dy,w,h)=>band(x+dx,y+dy,w,h,metal,light);
+  const gl=c.createRadialGradient(x,y+9,2,x,y+9,30);
+  gl.addColorStop(0,hue(accent,75,50).replace('hsl(','hsla(').replace('%)','% / 0.26)'));gl.addColorStop(1,'#0000');c.fillStyle=gl;c.fillRect(x-30,y-20,60,60);
+  // Carved wall recess and bolted brackets tie equipment into the cave, not the air.
+  shape(c,[[x-23,y+1],[x-18,y-8],[x-6,y-11],[x+7,y-10],[x+20,y-5],[x+24,y+8],[x+22,y+22],[x+12,y+28],[x-13,y+28],[x-23,y+18]],'#211326b8');
+  for(const [dx,dy,w,h] of [[-22,2,4,12],[-19,-6,10,3],[-8,-10,12,2],[9,-7,12,3],[20,5,3,12],[-20,20,10,3],[9,25,11,2]])fine(c,x+dx,y+dy,w,h,'#5f3d56a6');
+  if(v===0||v===4||v===5){for(let q=0;q<y-10;q+=4){fine(c,x-.8,q,1.6,2.5,edge);dot(c,x-.4,q+.5,brass)}}
+  else if(v!==1&&v!==8){rod(-20,-5,3,29);rod(17,-5,3,29);bolt(x-19,y-3);bolt(x+18,y-3);bolt(x-19,y+20);bolt(x+18,y+20)}
+  if(v===0){ // triple-lamp assembly
+   rod(-16,-7,32,4);for(const dx of [-11,0,11]){rod(dx-1,-3,2,7);plate(dx-5,4,10,14);fine(c,x+dx-3,y+6,6,9,'#ffc26d');fine(c,x+dx-1,y+7,2,6,'#fff0c9')}
+  }else if(v===1){ // rich exposed ore seam
+   for(let i=0;i<6;i++)gem(c,x-15+i*6,y+20-(i%3)*3,12+(i%3)*3,metal,light);
+   rod(-17,20,35,3);
+  }else if(v===2){ // storage rack with full crates
+   plate(-18,-4,36,28);for(let row=0;row<2;row++)for(let col=0;col<3;col++){const xx=-15+col*10,yy=-1+row*12;box(x+xx,y+yy,9,10,wood,grain,edge);fine(c,x+xx+2,y+yy+3,5,2,warm)}
+  }else if(v===3){ // double reinforced cross-bracing
+   timber(x-16,y-6,7,29);timber(x+9,y-6,7,29);rod(-17,-7,34,5);shape(c,[[x-9,y+2],[x-5,y+1],[x+10,y+18],[x+8,y+22]],light);shape(c,[[x+9,y+2],[x+5,y+1],[x-10,y+18],[x-8,y+22]],metal);rod(-17,20,34,4);
+  }else if(v===4){ // rotating hoist, gear and load chain
+   plate(-18,-6,36,7);for(let k=0;k<12;k++){const a=k*Math.PI/6;fine(c,x+Math.cos(a)*12-2,y+10+Math.sin(a)*12-2,4,4,light)}
+   c.fillStyle=dark;c.beginPath();c.arc(x,y+10,11,0,Math.PI*2);c.fill();c.fillStyle=metal;c.beginPath();c.arc(x,y+10,7,0,Math.PI*2);c.fill();plate(-3,7,6,6);rod(13,5,3,20);
+  }else if(v===5){ // hanging industrial floodlight
+   rod(-2,-10,4,12);plate(-15,0,30,6);plate(-12,5,24,13);fine(c,x-9,y+7,18,8,'#eea650');fine(c,x-6,y+8,12,5,'#fff3c3');rod(-16,18,32,4);
+   shape(c,[[x-11,y+22],[x+11,y+22],[x+19,y+35],[x-19,y+35]],'#ffd66d26');
+  }else if(v===6){ // coolant pipes and pressure gauge
+   for(const dx of [-14,3]){rod(dx,-5,7,28);rod(dx-2,1,11,4);rod(dx-2,17,11,4)}
+   plate(-12,-6,25,6);plate(-5,5,15,13);fine(c,x-2,y+8,9,7,'#f1d6a5');fine(c,x+1,y+9,1,5,dark);
+  }else if(v===7){ // equipment cabinet
+   plate(-17,-6,34,30);plate(-14,-3,13,24);plate(1,-3,13,24);for(let j=0;j<4;j++){fine(c,x-11,y+1+j*4,7,1,dark);fine(c,x+4,y+1+j*4,7,1,dark)}rod(-3,9,2,6);rod(1,9,2,6);
+  }else if(v===8){ // crystalline extractor
+   rod(-18,20,36,5);for(let i=0;i<5;i++)gem(c,x-14+i*7,y+22,17+(i===2?10:0),metal,light);fine(c,x-1,y-3,2,4,'#fff2c9');fine(c,x-3,y-1,6,1,'#fff2c9');
+  }else{ // powered beacon
+   plate(-18,-5,36,29);plate(-11,-1,22,21);gem(c,x,y+19,22,metal,light);for(const dx of [-14,13]){fine(c,x+dx,y-2,2,22,warm);bolt(x+dx,y+22)}
+  }
+  // Material reinforcement grows with biome; the large shape changes on every upgrade.
+  for(let k=0;k<=t;k++){fine(c,x-16+k*3.3,y+27,2.6,2.5,light);dot(c,x-15.5+k*3.3,y+27.5,warm)}
  }
  c.restore();
 }

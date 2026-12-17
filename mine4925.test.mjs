@@ -19,7 +19,7 @@ function fixture(t,extra={}){
 }
 test('300 unique catalog entries; escalating price, mine rank and rates',()=>{
  for(const kind of ['depth','robot','pick']){const list=mineCatalog4925(kind);assert.equal(list.length,100);assert.equal(new Set(list.map(v=>v.name)).size,100);assert.ok(list.every((v,i)=>!i||v.cost>list[i-1].cost))}
- assert.equal(miningLevel4925({xp:0}),0);assert.equal(miningLevel4925({xp:miningXP4925(5)}),5);
+ assert.equal(miningLevel4925({xp:0}),1);assert.equal(miningLevel4925({xp:miningXP4925(5)}),5);
  const m=newMine4925();assert.equal(mineCents4925(m),1);assert.ok(mineCents4925({...m,depth:5})>1);
  assert.ok(mineCents4925({...m,depth:5,robot:20,pick:50})>mineCents4925({...m,depth:5}));
 });

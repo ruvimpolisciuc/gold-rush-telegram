@@ -1,3 +1,4 @@
+import {migrateProgress4945,xpEarned4945} from './progress4945.js';
 import {PET_PRICE4935,PET_REFUND4935,pets4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935} from './pets4935.js';
 import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925,mineSpec4925,mineCents4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
 import {createMarket} from './market.mjs';
@@ -134,7 +135,7 @@ function applyAction(player, input, now) {
       delete state.charges42;
       state.clicks += accepted;
       const from=levelInfo(state).level;
-      state.xp += accepted;
+      const earnedXP=xpEarned4945(state,accepted);state.xp+=earnedXP.xp;state.xpRemainder4945=earnedXP.remainder;
       const to=levelInfo(state).level, reward=queueLevelRewards4943(state,from,to,now);
       requireThat(Number.isSafeInteger(state.hearts+hearts),'Превышен допустимый баланс.');
       state.hearts += hearts;
@@ -546,6 +547,7 @@ export function createLedger(db, transaction, sandbox=false) {
   db.exec('CREATE TABLE IF NOT EXISTS balances29(player TEXT PRIMARY KEY, original TEXT NOT NULL)');
   const decode = row => {
     const state=JSON.parse(row.state);
+    migrateProgress4945(state);
     // This runs inside the same transaction as the player write, including offline sellers.
     if(state.economy!==29){
       db.prepare('INSERT OR IGNORE INTO balances29 VALUES(?,?)').run(row.public_id,row.state);
@@ -930,7 +932,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (!(state.frame?.length>4) && state.economy===29 && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
+        if (!(state.frame?.length>4) && state.economy===29 && state.progress4945===true && state.levels.xpBoost4945!==undefined && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
           return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }

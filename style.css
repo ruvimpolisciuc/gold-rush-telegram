@@ -1579,5 +1579,9 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #playerDetails4920 details{margin:7px 0;padding:8px;background:#2a2032;border-radius:8px}
 #playerDetails4920 details p{white-space:normal;margin-top:7px}
 
-/* Owner-only profile switch: conceal the labels without hiding the controls. */
-#profiles36 button{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+/* Keep horizontal page overflow clipped, without disabling nested carousels. */
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+#gameShell{max-width:min(530px,100%);min-width:0;overflow-x:clip}
+#options42 #profiles36:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:12px 0;padding:4px}
+#options42 #profiles36 button{min-width:0;font-size:clamp(11px,3.5vw,15px);overflow-wrap:anywhere;padding:10px 4px}
+

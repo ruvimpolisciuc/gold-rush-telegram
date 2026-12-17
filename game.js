@@ -19,16 +19,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4943-release1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4945-release1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4940-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4942-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4945-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4945-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4942-release1';
-import {createMineLife4930} from './mine-life4930.js?v=4940-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4945-release1';
+import {createMineLife4930} from './mine-life4930.js?v=4945-release1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4942-release1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4945-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -166,7 +166,7 @@ const tools25=[
 const gear=n=>tools25.filter(t=>n>=t[0]).at(-1);
 let shownLevel=0, lastMine=0, mining=false, mineSince=0, previewAuto=0;
 function xpNow(){
-  return levelInfo({xp:state.xp+pendingTaps.length+(outstanding?.gaps.length||0),levelBonusXP4943:state.levelBonusXP4943});
+  return levelInfo(state,pendingTaps.length+(outstanding?.gaps.length||0));
 }
 function paintXP(animate=false){
   const info=xpNow();
@@ -179,7 +179,7 @@ function paintXP(animate=false){
     $('badge47').hidden=false;
     companion.dataset.party=String(1+Number(companion.dataset.party||0)%2);
   }
-  if(state.mine4925)text4940($("miningRank4925"),(window.en44?"Mining ":"Майнинг ")+miningLevel4925({xp:state.xp+pendingTaps.length+(outstanding?.gaps.length||0)}));
+  if(state.mine4925)text4940($("miningRank4925"),(window.en44?"Mining ":"Майнинг ")+info.level);
   shownLevel=info.level;
   text4940($('nextLevelReward4942'),info.level===PLAYER_MAX4943?'Максимальный уровень':'Награда: +'+levelRewards4942(info.level,info.level+1).tokens+' токинов · +1 коин');
 }
@@ -457,9 +457,9 @@ function render() {
       html4940(button,state.levels.duo?'Куплено':'<img class="heart-icon" src="assets/koin495.svg" alt="коинов"> '+price);
       continue;
     }
-    button.disabled = state.levels[key]>=(upgrades[key].limit??Infinity);
-    if(button.disabled){text4940(button,'Максимум');continue}
-    html4940(button,`${rubyIcon} ${format(price)}<small>${key==='tap'?'УР. '+format(state.levels.tap)+' · +'+money26(bonus42(state)):'УР. '+format(state.levels[key])+(upgrades[key].limit?' / '+upgrades[key].limit:'')}</small>`);
+    button.disabled = (state.levels[key]||0)>=(upgrades[key].limit??Infinity);
+    if(button.disabled){text4940(button,key==='xpBoost4945'?'Максимум · ×4 XP':'Максимум');continue}
+    html4940(button,`${rubyIcon} ${format(price)}<small>${key==='tap'?'УР. '+format(state.levels.tap)+' · +'+money26(bonus42(state)):key==='xpBoost4945'?'УР. '+(state.levels[key]||0)+' / 10 · ×'+format(xpMultiplier4945(state)):'УР. '+format(state.levels[key])+(upgrades[key].limit?' / '+upgrades[key].limit:'')}</small>`);
   }
   let total = 0;
   for (const key of caseKeys) {
@@ -868,6 +868,7 @@ function receipt(button,n){
   document.body.append(note);setTimeout(()=>note.remove(),1050);
 }
 function buyUpgrade(key,count=1) {
+  if(key==='xpBoost4945'&&!state.progress4945)return toast('Обнови игру и повтори действие.');
   const missing=upgradePrice(state,key)-(key==='duo'?heartPreview.hearts:state.gems);
   if(!state.unlimited&&missing>0)return toast('Недостаточно '+(key==='duo'?'коинов':'рубинов')+'. Не хватает '+format(missing));
   return runAction('upgrade', { key,count }); }
@@ -1356,7 +1357,7 @@ function setup() {
   $('buyDawn28').onclick=()=>{$('dawn28').close();runAction('skin',{key:'dawn'})};
   $('cancelDawn28').onclick=()=>$('dawn28').close();
   $("walker").addEventListener("animationend",e=>{if(e.animationName==="jump25"||e.animationName==="jump26")delete companion.dataset.party});
-  mineController4925=createMineUI4925({getState:()=>state,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
+  mineController4925=createMineUI4925({getState:()=>state,getProgress:xpNow,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
   $('chatButton').onclick=()=>document.querySelector('#dock28 [data-tab="cabin"]').click();
   $('walker').onclick=()=>openLog();
   // The old paid wardrobe is retired; outfits unlock with IIWII levels.
@@ -2165,8 +2166,8 @@ async function signIn() {
     $('profiles36').hidden=!state.canTest;
     $('personal36').setAttribute('aria-pressed','true');
     $('developer4920').setAttribute('aria-pressed','false');
-    $('personal36').onclick=()=>setDeveloper4920(false);
-    $('developer4920').onclick=()=>setDeveloper4920(true);
+    $('personal36').onclick=()=>{setDeveloper4920(false);$('options42').close()};
+    $('developer4920').onclick=()=>{setDeveloper4920(true);$('options42').close()};
     restoreChest4920();restoreLastChest4923();restorePurchase4924();
     restoreLog();
     if (!installed) {
@@ -3256,7 +3257,7 @@ function care42(now){
 function setupSupport47(){
  const chat=$('chat47'),log=$('log47'),form=$('compose47'),field=$('text47'),err=$('err47');
  let thread='',label='',revision=0,busy=false,before,oldest,stamp='',polling=false;
- let news=true,serial=0,reading=false;
+ let news=true,serial=0,reading=false,claiming4945=false,refreshSeq4945=0;
  const clear=$('clear499');
  $('mailInfo411').onclick=()=>{
    const panel=$('rules411');panel.hidden=!panel.hidden;
@@ -3328,21 +3329,28 @@ function setupSupport47(){
    const panel=$('levelMail4942');panel.hidden=!news||staffMode4920()||!rows?.length;
    if(panel.hidden)return;
    const list=$('levelRewards4942');list.replaceChildren();
-   const claim=async(level,all,btn)=>{if(busy||rev!==revision)return;busy=true;btn.disabled=true;try{
-     await enqueue(async()=>{await flushTaps();await fetch47('levelClaim4942',{level,all,epoch:state.resetEpoch4918||0});await send({type:'sync'})});
-     if(rev===revision){busy=false;await refresh()}
-   }catch(e){err.textContent=e.message;btn.disabled=false}finally{busy=false}};
-   $('claimLevels4942').onclick=e=>claim(rows.at(-1).level,true,e.currentTarget);
+   const claim=async(level,all)=>{if(claiming4945||rev!==revision||staffMode4920()||!news)return;
+     claiming4945=true;
+     const epoch=state.resetEpoch4918||0;
+     $('claimLevels4942').disabled=true;list.querySelectorAll('button').forEach(b=>b.disabled=true);
+     try{
+       await enqueue(async()=>{await flushTaps();await api({type:'support47',mode:'levelClaim4942',level,all,epoch,news:true,visible499:true,requestId:crypto.randomUUID()});await send({type:'sync'})});
+       if(rev===revision){stamp='';await refresh()}
+     }catch(e){if(rev===revision){await refresh();err.textContent=e.message}}
+     finally{claiming4945=false;$('claimLevels4942').disabled=false;list.querySelectorAll('button').forEach(b=>b.disabled=false)}
+   };
+   $('claimLevels4942').disabled=claiming4945;
+   $('claimLevels4942').onclick=()=>claim(PLAYER_MAX4943,true);
    for(const r of rows){const row=document.createElement('article'),label=document.createElement('strong'),btn=document.createElement('button');
      label.textContent='Уровень '+r.level+' · +'+format(r.tokens)+' токинов · +'+r.koins+' коин';
-     btn.type='button';btn.textContent='Забрать';btn.onclick=()=>claim(r.level,false,btn);row.append(label,btn);list.append(row)}
+     btn.type='button';btn.disabled=claiming4945;btn.textContent='Забрать';btn.onclick=()=>claim(r.level,false);row.append(label,btn);list.append(row)}
  }
  async function refresh(message=null){
-   const rev=revision,seq=++serial,inbox=!news&&staffMode4920()&&!thread;
+   const rev=revision,seq=++serial,refreshSeq=++refreshSeq4945,inbox=!news&&staffMode4920()&&!thread;
    busy=true;field.disabled=!!message;
    try{
      const result=await fetch47(news?(message?'broadcast':'news'):message?'send':inbox?'inbox':'read',message||{});
-     if(rev!==revision)return;
+     if(rev!==revision||refreshSeq!==refreshSeq4945)return;
      if(seq===serial)badge(result);
      if(message)field.value=gift.value='';
      err.textContent='';
@@ -3386,8 +3394,8 @@ function setupSupport47(){
      }
      log.scrollTop=inbox?0:log.scrollHeight;
      requestAnimationFrame(visible);
-   }catch(e){if(rev===revision)err.textContent=e.message}
-   finally{if(rev===revision){busy=false;field.disabled=false}}
+   }catch(e){if(rev===revision&&refreshSeq===refreshSeq4945)err.textContent=e.message}
+   finally{if(rev===revision&&refreshSeq===refreshSeq4945){busy=false;field.disabled=false}}
  }
  $('older47').onclick=()=>{if(!busy){before=oldest;refresh()}};
  $('back47').onclick=$('talk47').onclick=()=>{news=false;open()};
@@ -3396,7 +3404,7 @@ function setupSupport47(){
  chat.onclose=()=>{revision++;busy=false;nextMail4917=Date.now()+60000};
  let nextMail4917=0;
  async function poll(){
-   if(!signedIn||document.hidden||busy||reading||polling||Date.now()<nextMail4917)return;
+   if(!signedIn||document.hidden||busy||claiming4945||reading||polling||Date.now()<nextMail4917)return;
    nextMail4917=Date.now()+(chat.open?18000:60000+Math.random()*10000);
    if(chat.open&&(!before||news)){refresh();return}
    const rev=revision,seq=++serial;
@@ -3522,7 +3530,7 @@ function setup42(){
   "shop",
   "#upgrades",
   "Улучшения нажатий",
-  "Здесь рубины повышают силу ручного нажатия. Удерживай кнопку улучшения для быстрой прокачки."
+  "Рубины повышают силу нажатия и опыт майнинга. За 100 рубинов каждая ступень опыта даёт +30% XP, до ×4. Удерживай кнопку улучшения для быстрой прокачки."
  ],
  [
   "leaders4915",

@@ -1,4 +1,5 @@
-import {drawMineDetails4930,drawPickParticles4933} from './mine-life4930.js?v=4940-release1';
+import {levelInfo,playerXP4943} from './progress4945.js?v=4945-release1';
+import {drawMineDetails4930,drawPickParticles4933} from './mine-life4930.js?v=4945-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
 export const MINE_MAX4925=100, MAX_DYNAMITE4925=50, COMBO_TAPS4925=100;
@@ -29,8 +30,8 @@ export function mineSpec4925(kind,level){
  return {kind,level,tier,variant,name,nameEn,hue,saturation:region[2],cost,
   bonus:kind==='depth'?4:kind==='robot'?2:level,accent:'hsl('+hue+' '+region[2]+'% 67%)'};
 }
-export const miningLevel4925=s=>Math.min(MINE_MAX4925,Math.floor(Math.sqrt(Math.max(0,Number(s?.xp)||0)/50)));
-export const miningXP4925=level=>50*cap(level)**2;
+export const miningLevel4925=s=>levelInfo(s).level;
+export const miningXP4925=level=>playerXP4943(level);
 export function newMine4925(s={}){
  const old=cap(s.levels?.auto,500);
  // Every former auto upgrade is retained in at least its old base income.

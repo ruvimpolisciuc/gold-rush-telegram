@@ -1,5 +1,7 @@
+import {PLAYER_MAX4943,playerXP4943,levelInfo,XP_BOOST_MAX4945,XP_BOOST_PRICE4945,xpMultiplier4945,xpEarned4945} from './progress4945.js?v=4945-release1';
+export {PLAYER_MAX4943,playerXP4943,xpMultiplier4945,xpEarned4945};
 import {petRateMilli4935} from './pets4935.js?v=4936-release1';
-import {mineIncomeUnits4933} from './mine4925.js?v=4940-release1';
+import {mineIncomeUnits4933} from './mine4925.js?v=4945-release1';
 const cases = {
   wood: { name: 'Деревянный сундук',nameEn:'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Золотой сундук',nameEn:'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
@@ -12,7 +14,8 @@ const upgrades = {
   auto: { limit:500, cap:450, name: 'АВТОДОБЫЧА IIWII', desc: 'От 0,10 токинов в секунду. Каждый следующий уровень добавляет 0,01.', base: 32, stepTenths: 6, icon: 'icon_2_robot' },
   rhythm: { limit:1000, cap:450, name: 'ЗАПАС РИТМА', desc: 'Даёт больше времени между нажатиями. Цена следующих уровней растёт, эффект постепенно замедляется.', base: 1.5, stepTenths: 2, icon: 'icon_3_rhythm' },
   magnet: { limit:10, cap:600, name: 'МАГНИТ КОИНОВ', desc: 'От 0,3% до 1% за 10 уровней. Коин гарантирован за 250 попыток в серии.', base: 18, scale: 1.5, icon: 'icon_4_magnet' },
-  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 токинов за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' }
+  epic: { limit:500, cap:450, name: 'ЭПИЧЕСКОЕ НАЖАТИЕ', desc: '+0,02 токинов за уровень. Серия умножает бонус.', base: 5, stepTenths: 7, icon: 'icon_5_press' },
+  xpBoost4945: {limit:XP_BOOST_MAX4945,cap:XP_BOOST_PRICE4945,base:XP_BOOST_PRICE4945,scale:1,name:'ОПЫТ МАЙНИНГА',desc:'+30% XP за ступень, до ×4. Цена фиксированная.',icon:'icon_6_xp'}
 };
 const skins = {
   luck: { name: 'Удача',nameEn:'Luck', image: 'skins/luck', level: 1, cost: 0, glow: 'skins/luck-glow.gif', glint: 'skins/luck-glint.gif' },
@@ -29,7 +32,7 @@ const skins = {
   newyear: { name: 'Новый год 2027',nameEn:'New Year 2027', image: 'coin_11_newyear', event: true }
 };
 const defaults = () => ({
-  economy:29, petStarter4936:false, cents:0, coins: 0, gems: 0, clicks: 0, xp: 0, levels: { duo:0, tap: 0, auto: 0, epic: 0, rhythm: 0, magnet: 0 },
+  economy:29, progress4945:true, petStarter4936:false, cents:0, coins: 0, gems: 0, clicks: 0, xp: 0, levels: { duo:0, tap: 0, auto: 0, epic: 0, rhythm: 0, magnet: 0, xpBoost4945:0 },
   hearts: 0, heartAttempts: 0, ownedSkins: { luck: true, silver: true }, activeSkin: "luck",
   inventory: Object.fromEntries(Object.keys(cases).map(key => [key, 0])), lastSave: Date.now()
 });
@@ -37,19 +40,6 @@ const defaults = () => ({
 export const bonus42=s=>s.levels.tap;
 function clickPower(state) {
   return 5 + 2*Math.min(500,state.levels.epic)+bonus42(state); // cents
-}
-// Player rank is distinct from the mining rank. Admin-granted XP never increases mining XP.
-export const PLAYER_MAX4943=100;
-const playerThresholds4943=[0,0];
-for(let level=1;level<PLAYER_MAX4943;level++)
-  playerThresholds4943[level+1]=playerThresholds4943[level]+Math.floor(50*1.2**(level-1));
-export const playerXP4943=level=>playerThresholds4943[Math.min(PLAYER_MAX4943,Math.max(1,Math.floor(level)))];
-function levelInfo(state) {
-  const xp=Math.max(0,Number(state.xp)||0)+Math.max(0,Number(state.levelBonusXP4943)||0);
-  let lo=1,hi=PLAYER_MAX4943;
-  while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(xp>=playerThresholds4943[mid])lo=mid;else hi=mid-1}
-  const level=lo,need=Math.floor(50*1.2**(level-1));
-  return {level,remain:level===PLAYER_MAX4943?need:xp-playerThresholds4943[level],need};
 }
 function originalUpgradePrice(state, key) {
   const { base, scale, stepTenths, cap } = upgrades[key];
@@ -60,7 +50,7 @@ function originalUpgradePrice(state, key) {
   if(stepTenths)return Math.min(cap*10,base*10+state.levels[key]*stepTenths)/10;
   return Math.min(upgrades[key].cap, Math.ceil(base * scale ** state.levels[key]));
 }
-function upgradePrice(state,key){const tenths=Math.round(originalUpgradePrice(state,key)*10);return key==='duo'?Math.ceil(tenths*7/100):Math.max(.1,Math.round(tenths*7/10)/10);}
+function upgradePrice(state,key){if(key==='xpBoost4945')return XP_BOOST_PRICE4945;const tenths=Math.round(originalUpgradePrice(state,key)*10);return key==='duo'?Math.ceil(tenths*7/100):Math.max(.1,Math.round(tenths*7/10)/10);}
 const comboWindow = state => 420 + 280 * Math.min(1000,state.levels.rhythm) / (Math.min(1000,state.levels.rhythm) + 8);
 export const COMBO_15_4942=50,COMBO_2_4942=100;
 const comboMultiplier = combo => combo >= COMBO_2_4942 ? 2 : combo >= COMBO_15_4942 ? 1.5 : 1;
