@@ -1,7 +1,7 @@
 import {PLAYER_MAX4943,playerXP4943,levelInfo,XP_BOOST_MAX4945,XP_BOOST_PRICE4945,xpMultiplier4945,xpEarned4945} from './progress4945.js?v=4945-release1';
 export {PLAYER_MAX4943,playerXP4943,xpMultiplier4945,xpEarned4945};
 import {petRateMilli4935} from './pets4935.js?v=4936-release1';
-import {mineIncomeUnits4933} from './mine4925.js?v=4949-release1';
+import {mineIncomeUnits4933} from './mine4925.js?v=4950-release1';
 const cases = {
   wood: { name: 'Деревянный сундук',nameEn:'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Золотой сундук',nameEn:'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },

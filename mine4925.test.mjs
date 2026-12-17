@@ -123,7 +123,7 @@ test('Articulated IIWII walks continuously, stays above the floor, and strikes o
   assert.ok(p.lift<=0);assert.ok(p.footL<=0&&p.footR<=0);assert.ok(p.dust>=0&&p.dust<=1);
   if(p.mode!=='mine')assert.equal(p.dust,0);
  }
- assert.deepEqual([...modes],['walk','mine','scan','rest']);
+ assert.deepEqual([...modes],['walk','mine','scan','load','rest']);
  assert.deepEqual(mineMotion4929(MINE_CYCLE4929),mineMotion4929(0));
  const p=mineMotion4929(2500+750);assert.equal(p.mode,'mine');assert.ok(p.dust>0);
  const el={dataset:{},style:{setProperty(k,v){this[k]=v}}};applyMinePose4929(el,p);
@@ -160,7 +160,8 @@ test('Mining is exclusively at the left ore face; the miner clears loading zone 
   const p=mineMotion4929(t,false,10),surface=mineMotion4929(t,false,0);
   assert.notEqual(surface.mode,'mine');
   if(p.mode==='mine'){assert.equal(p.x,.27);assert.equal(p.dir,-1);assert.ok(t>=2500&&t<12500)}
-  if(t>=14800)assert.equal(p.x,.46);
+  if(t>=14800&&(t<18700||t>=21600))assert.equal(p.x,.46);
+  if(p.mode==='load')assert.equal(p.x,.34);
  }
 });
 test('4.9.33: old click-exchange requests fail without changing balances; rubies still work',t=>{

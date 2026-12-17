@@ -1,5 +1,6 @@
+import {drawPickAsset4950,drawElf4950,elfIdlePose4950} from './elf4950.js?v=4950-release1';
 import {levelInfo,playerXP4943} from './progress4945.js?v=4945-release1';
-import {drawPickParticles4933} from './mine-life4930.js?v=4949-release1';
+import {drawPickParticles4933} from './mine-life4930.js?v=4950-release1';
 import {drawPanoramaArt4947,loadMinePreview4947} from './mine-art4948.js?v=4948-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
@@ -10,21 +11,21 @@ const regions=[
  ['Ember Rift',5,77],['Emerald Grotto',150,58],['Golden Citadel',43,80],['Obsidian Abyss',252,58],
  ['Astral Nexus',220,79],['Crown of Eternity',49,91]
 ];
-const alloys=['Ashwood','Bronze','Iron','Cobalt','Ruby','Jade','Aurum','Obsidian','Astral','Eternal'];
+const alloys=['Flint','Bronze','Iron','Steel','Deepforge','Jade','Aurum','Obsidian','Mithril','Eternal'];
 const tools=['Scout','Ridge','Fang','Twin','Anchor','Crescent','Breaker','Vortex','Comet','Crown'];
-const suits=['Prospector','Copper Guard','Crystal Knight','Frost Runner','Ember Sentinel','Jade Warden','Golden Marshal','Void Keeper','Astral Architect','Eternal Sovereign'];
+const suits=['Prospector','Leather Miner','Copper Gear','Iron Gear','Cave Ranger','Emerald Gear','Golden Gear','Obsidian Gear','Ancient Elf','Mythic Miner'];
 const marks=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
 const regionsRu=['Деревянная жила','Медная пещера','Аметистовая полость','Ледяное хранилище','Огненный разлом','Изумрудный грот','Золотая цитадель','Обсидиановая бездна','Звёздное ядро','Корона вечности'];
-const suitsRu=['Старатель','Медный страж','Кристальный рыцарь','Северный следопыт','Страж магмы','Нефритовый хранитель','Золотой маршал','Хранитель бездны','Звёздный архитектор','Владыка вечности'];
-const alloysRu=['Ясень','Бронза','Железо','Кобальт','Рубин','Нефрит','Золото','Обсидиан','Звёздный сплав','Вечный сплав'];
+const suitsRu=['Старатель','Кожаный комплект','Медное снаряжение','Железное снаряжение','Горный следопыт','Изумрудный комплект','Золотой комплект','Обсидиановый комплект','Древний эльф','Мифический шахтёр'];
+const alloysRu=['Кремень','Бронза','Железо','Сталь','Горный сплав','Нефрит','Золото','Обсидиан','Мифрил','Вечный сплав'];
 const toolsRu=['Разведчик','Гребень','Клык','Двойник','Якорь','Полумесяц','Дробитель','Вихрь','Комета','Корона'];
 export function mineSpec4925(kind,level){
  level=cap(level);
  const tier=Math.max(0,Math.floor((level-1)/10)),variant=level?(level-1)%10:0;
  const region=regions[tier], hue=(region[1]+(variant-4)*2.4+360)%360;
- const nameEn=level===0?({depth:'First Shaft',robot:'IIWII Scout',pick:'Starter Pick'}[kind]):
+ const nameEn=level===0?({depth:'First Shaft',robot:'Starter Prospector',pick:'Starter Pick'}[kind]):
  kind==='depth'?region[0]+' '+marks[variant]:kind==='robot'?suits[tier]+' '+marks[variant]:alloys[tier]+' '+tools[variant];
- const name=level===0?({depth:'Начальная шахта',robot:'Иви — разведчик',pick:'Простая кирка'}[kind]):
+ const name=level===0?({depth:'Начальная шахта',robot:'Начальный старатель',pick:'Простая кирка'}[kind]):
  kind==='depth'?regionsRu[tier]+' '+marks[variant]:kind==='robot'?suitsRu[tier]+' '+marks[variant]:alloysRu[tier]+' · '+toolsRu[variant];
  // Accessible start; a progressively steeper curve prevents all 100 upgrades becoming instant.
  const cost=level===0?0:Math.ceil((18+12*level+2.7*level*level+.075*level**3)*(1+tier*.10)*({depth:1,robot:.74,pick:.87}[kind]));
@@ -106,6 +107,7 @@ function pickHead(c,v,h,t){
  if(t>=7){poly(c,[[-7,-19-rise],[-3,-24-rise],[0,-21-rise],[3,-24-rise],[7,-19-rise],[5,-16-rise],[-5,-16-rise]],edge);rect(c,-4,-19-rise,8,2,shine)}
 }
 export function drawPick4925(c,level,x=32,y=32,scale=1,angle=-.65){
+ if(drawPickAsset4950(c,level,x,y,scale,angle))return;
  const {tier,variant,hue}=mineSpec4925('pick',level);
  c.save();c.translate(x,y);c.scale(scale,scale);c.rotate(angle);
  const wood=hs(27+variant*2,45,37+tier*2),hi=hs(36+variant*2,55,64+tier),shade='#412936';
@@ -120,6 +122,7 @@ export function drawPick4925(c,level,x=32,y=32,scale=1,angle=-.65){
  c.restore();
 }
 export function drawRobot4925(c,level,pick=0,x=190,y=140,scale=1,t=0,work=true){
+ if(drawElf4950(c,level,pick,x,y,scale*.67,elfIdlePose4950(),t))return;
  const {tier,variant,hue,saturation}=mineSpec4925('robot',level),h=hue,edge=hs(h,saturation,29),body=level?hs(h,saturation,48):'#9868bd',light=level?hs(h,saturation,73):'#d4aff9';
  const bob=work?Math.round(Math.sin(t*.005)*1.2):0;
  c.save();c.translate(x,y+bob);c.scale(scale,scale);

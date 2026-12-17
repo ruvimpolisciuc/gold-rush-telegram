@@ -243,7 +243,16 @@ export function createMineLife4930(canvas,floorRatio,showLift=false){
    }
   }
   // Lanterns and machinery are animated by the selected panorama floor overlay.
-  if(m.depth>0&&!still&&pose.mode==='mine'&&pose.dust>0)drawPickParticles4933(ctx,m.pick,robotX*320+pose.dir*12,floor-25,now,pickHue,.65,.85);
+  if(m.depth>0&&!still&&pose.mode==='mine'&&pose.dust>0){
+   const x=robotX*320+pose.dir*24,y=floor-15,r=Number(pose.scatter)||0;
+   ctx.save();ctx.globalAlpha=pose.dust;
+   for(let i=0;i<4;i++){
+    ctx.fillStyle=i%2?'#ffd690':'#c39b79';
+    ctx.fillRect(Math.round(x+pose.dir*(5+i*3+r*9)),Math.round(y-i*2-r*9+9*r*r),i===0?2:1,2);
+   }
+   ctx.restore();
+   drawPickParticles4933(ctx,m.pick,x,y,now,pickHue,.65,.85);
+  }
   const target=dogTarget4930(robotX);
   if(follower===null||now-last>1000||still)follower=target;
   else {const step=Math.min(.10,Math.max(0,now-last)*.00020);follower+=Math.max(-step,Math.min(step,target-follower));}

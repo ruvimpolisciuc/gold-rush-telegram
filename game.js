@@ -1,3 +1,4 @@
+import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4950-release1';
 import {createMineSound4948} from './mine-sound4948.js?v=4949-release1';
 import {liftPose4948} from './mine-lift4948.js?v=4949-release1';
 import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-release1';
@@ -22,16 +23,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4949-release1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4950-release1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4949-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4949-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4950-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4950-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4949-release1';
-import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4949-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4950-release1';
+import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4950-release1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4949-release1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4950-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
@@ -180,7 +181,7 @@ function paintXP(animate=false){
   text4940($('xpText'),info.level===PLAYER_MAX4943?'100 / 100':format(info.remain)+' / '+format(info.need)+' XP');
   if(animate && shownLevel && info.level>shownLevel){
     priority=0;
-    say('level',['Моя антенна светится!'],'excited',4,'Уровень '+info.level+'! Награда в почте.');
+    say('level',['Отличная работа!'],'excited',4,'Уровень '+info.level+'! Награда в почте.');
     $('badge47').hidden=false;
     companion.dataset.party=String(1+Number(companion.dataset.party||0)%2);
   }
@@ -189,7 +190,7 @@ function paintXP(animate=false){
   text4940($('nextLevelReward4942'),info.level===PLAYER_MAX4943?'Максимальный уровень':'Награда: +'+levelRewards4942(info.level,info.level+1).tokens+' токинов · +1 коин');
 }
 function paintTool(){
-  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · IIWII · "+income42(state)+" / сек";companion.style.setProperty("--ore",spec.accent);const pick=$("walker").querySelector(".pick");if(pick.dataset.level!==String(spec.level)){pick.dataset.level=spec.level;pick.dataset.texture="yes";pick.style.backgroundImage="url("+pickImage4926(spec.level)+")"}return;}
+  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · "+(window.en44?"Auto mining":"Автодобыча")+" · "+income42(state)+" / сек";return;}
   const n=state.levels.auto, tool=gear(n), next=tools25.find(t=>t[0]>n);
   $('equipment').textContent=(tool?tool[1]+' кирка · '+income42(state)+' токинов/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
     (next?' · '+next[1]+' с ур. '+next[0]:'');
@@ -737,7 +738,7 @@ function updateCompanion(now){
     // Only the synchronized mine choreography controls the active miner.
     if(scene27)stopScene4918();
     const mood=companionLine.textContent&&now<until?companion.dataset.mood:pose.mood;
-    applyMinePose4929(companion,pose,{mood});
+    paintElfCanvas4950($('mainElf4950'),state.mine4925.robot,state.mine4925.pick,{...pose,mood},reduceMotion.matches?0:now);
     if(pose.mode==='mine'&&(yieldState4940!==state||now-yieldFrame4940>=1000)){yieldFrame4940=now;yieldState4940=state;text4940($('yield'),'+'+income42(state));}
     return;
   }
@@ -1266,7 +1267,7 @@ function moderationSetup4915(){
  }
  function showPlayer(p){detail.textContent=(p.name||'Без имени')+' · '+p.id+'\nУровень '+p.level+' · '+(p.banned?'Заблокирован':'Активен')+'\nТокины: '+format(p.gold)+' · Рубины: '+format(p.rubies)+' · Коины: '+format(p.koins);$('moderationId4915').value=p.id;
    if(p.skins){
-    const line=document.createElement('p');line.textContent='Нажатия: '+format(p.clicks)+' · XP: '+format(p.xp)+(p.mine?' · Шахта '+p.mine.depth+' · Иви '+p.mine.robot+' · Кирка '+p.mine.pick:'');detail.append(line);
+    const line=document.createElement('p');line.textContent='Нажатия: '+format(p.clicks)+' · XP: '+format(p.xp)+(p.mine?' · Шахта '+p.mine.depth+' · Автодобыча '+p.mine.robot+' · Кирка '+p.mine.pick:'');detail.append(line);
     const section=(title,items)=>{const d=document.createElement('details'),head=document.createElement('summary');head.textContent=title;d.append(head);const text=document.createElement('p');text.textContent=items.join(' · ')||'—';d.append(text);detail.append(d)};
     section('Скины',p.skins.map(v=>(skins[v.key]?.name||v.key)+' ×'+v.count+(v.key===p.activeSkin?' ✓':'')));
     section('Питомцы',p.pets.map(k=>(pets4935[k]?.name||k)+(k===p.activePet?' ✓':'')));
@@ -1367,6 +1368,7 @@ function setup() {
   // The old paid wardrobe is retired; outfits unlock with IIWII levels.
   subscribePanorama4947(group=>{const n=state.mine4925?.depth||0;if(group===-1||group===Math.floor(n/10)||group===Math.floor(Math.min(100,n+1)/10)){mainMineDepth4926=-1;paintMainMine4926()}});
   loadMineArt4926().then(()=>{mainMineDepth4926=-1;paintMainMine4926()});
+  loadElfArt4950().then(ok=>{if(ok&&state.mine4925){$('mainElf4950').dataset.stamp='';paintOutfit()}});
   initMarket();
   initCollection();
   initName();
@@ -1872,6 +1874,8 @@ function paintMainMine4926(){
 }
 function paintOutfit(){
  delete companion.dataset.newmine;$("mineWalker4925").hidden=true;
+ const elf=$('mainElf4950');elf.hidden=!state.mine4925;companion.dataset.elf4950=state.mine4925?'yes':'no';
+ if(state.mine4925){const m=state.mine4925,stamp=m.robot+':'+m.pick;if(elf.dataset.stamp!==stamp){elf.dataset.stamp=stamp;paintElfCanvas4950(elf,m.robot,m.pick,elfIdlePose4950(),0)}return}
  const appearance=state.mine4925?'progress':appearanceMode4927(state.appearance4927);
  const look=equippedLook4927(state.mine4925?.robot||0,state.outfit,appearance);
  const stamp=JSON.stringify(look),el=$('costume');
@@ -3500,20 +3504,20 @@ function setup42(){
  [
   "cabin",
   ".mineScene4925",
-  "Шахта IIWII",
-  "Во вкладке IIWII живёт Иви. Он добывает токины даже офлайн до 24 часов, но ручная игра приносит больше."
+  "Автодобыча",
+  "Во вкладке «Автодобыча» работает эльф Иви. Он добывает токины даже офлайн до 24 часов. Здесь можно улучшать его экипировку и кирку."
  ],
  [
   "cabin",
   ".mineNav4930",
   "Три улучшения шахты",
-  "Нажми «Шахта», «Иви» или «Кирка»: каждая кнопка ведёт к своему улучшению. Первое улучшение шахты даёт бесплатную собаку. Прокачка шахты меняет её вид, Иви получает одежду, кирки повышают добычу."
+  "Нажми «Шахта», «Автодобыча» или «Кирка»: каждая кнопка ведёт к своему улучшению. Первое улучшение шахты даёт бесплатную собаку. Улучшения автодобычи меняют экипировку эльфа, а каждое улучшение кирки сразу меняет его инструмент и добавляет +0,03 токина/с."
  ],
  [
   "cabin",
   ".mineProgress4925",
   "Уровень майнинга",
-  "Опыт зарабатывается ручными нажатиями. Глубина шахты ограничена уровнем майнинга; Иви и кирку можно улучшать за токины."
+  "Опыт зарабатывается ручными нажатиями. Глубина шахты ограничена уровнем майнинга; автодобычу и кирку можно улучшать за токины."
  ],
  [
   "skins",

@@ -1,8 +1,8 @@
 import {CART_CYCLE4930,MINE_SHIFT4949} from './mine-motion4949.js?v=4949-release1';
 import {clothesMarkup} from './outfit.js?v=4936-release1';
 import {miningLook4926,progressLook4928} from './closet2.js?v=4936-release1';
-import {furnishings} from './rules.js?v=4949-release1';
-import {mineSpec4925,drawPick4925} from './mine4925.js?v=4949-release1';
+import {furnishings} from './rules.js?v=4950-release1';
+import {mineSpec4925,drawPick4925} from './mine4925.js?v=4950-release1';
 export function robotLook4926(level,manual={}){
  return miningLook4926(level,manual);
 }
@@ -57,7 +57,13 @@ export function mineMotion4929(now,still=false,depth=1){
  else if(t<digEnd){mode=underground?'mine':'scan';x=.27;dir=-1;elapsed=t-digStart;mood=underground?'happy':'calm'}
  else if(t<clearEnd){mode='walk';x=lerp4929(.27,.46,(t-digEnd)/(clearEnd-digEnd));dir=1;elapsed=t-digEnd;mood='happy';walkDuration=clearEnd-digEnd}
  else if(t<loadStart){mode='scan';x=.46;dir=-1;elapsed=t-clearEnd;mood='alert'}
- else if(t<loadEnd){mode='scan';x=.46;dir=-1;elapsed=t-loadStart;mood='happy'}
+ else if(t<loadEnd){
+  const a=t-loadStart,b=loadEnd-loadStart;
+  if(!underground){mode='scan';x=.46;dir=-1;elapsed=a;mood='calm'}
+  else if(a<650){mode='walk';x=lerp4929(.46,.34,a/650);dir=-1;elapsed=a;walkDuration=650;mood='happy'}
+  else if(a<b-800){mode='load';x=.34;dir=-1;elapsed=a-650;mood='happy'}
+  else{mode='walk';x=lerp4929(.34,.46,(a-b+800)/800);dir=1;elapsed=a-b+800;walkDuration=800;mood='happy'}
+ }
  else if(t<dockEnd){mode='scan';x=.46;dir=1;elapsed=t-loadEnd;mood='calm'}
  else {mode='rest';x=.46;dir=-1;elapsed=t-dockEnd;mood='calm'}
  const pose={mode,x,dir,elapsed,mood,left:12,right:-12,elbowL:0,elbowR:0,lean:0,lift:0,footL:0,footR:0,dust:0,scatter:0};

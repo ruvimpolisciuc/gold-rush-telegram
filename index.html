@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=4949-release1">
-  <script type="module" src="locale44.js?v=4949-release1"></script>
-  <script type="module" src="game.js?v=4949-release1"></script>
+  <link rel="stylesheet" href="style.css?v=4950-release1">
+  <script type="module" src="locale44.js?v=4950-release1"></script>
+  <script type="module" src="game.js?v=4950-release1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -31,7 +31,7 @@
       <button id="koin411" class="stat stat-power" aria-label="Обмен коинов"><img width="22" src="assets/koin495.svg" alt=""><span><small>Коины</small><strong id="hearts">0</strong></span></button></section>
     <nav class="dock" id="dock28" aria-label="Разделы игры">
       <button class="tab active" aria-current="page" data-tab="click"><img src="assets/nav/game-29.webp" alt="">Майнинг</button>
-      <button class="tab" data-tab="cabin"><svg viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffce74" d="M14 1h5v4h-5zM16 5h1v4h-1z"/><path fill="#6c489b" stroke="#cdabfc" stroke-width="2" d="M4 9h24v17H4zM7 28h5v1H7zm13 0h5v1h-5z"/><path fill="#211135" d="M7 12h18v11H7z"/><path fill="#f2d9ff" d="M10 15h3v4h-3zm9 0h3v4h-3zm-5 5h4v1h-4z"/></svg>IIWII</button>
+      <button class="tab" data-tab="cabin"><img src="assets/elf-icon-4950.webp" alt="">Автодобыча</button>
       <button class="tab" data-tab="pets4935"><canvas id="petNav4935" width="52" height="52" aria-hidden="true"></canvas>Питомцы</button>
       <button class="tab" data-tab="skins"><img src="assets/nav/skins-29.webp" alt="">Скины</button>
       <button class="tab" id="transferTab" data-tab="market"><img src="assets/nav/market-29.webp" alt="">Маркет</button>
@@ -51,8 +51,8 @@
     </section>
     <div id="mineScene4922">
     <div id="companion" class="companion" data-mood="idle">
-      <div class="companion-copy"><button type="button" id="chatButton">IIWII</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель токинов">×1</span></div>
-      <canvas id="mineMainLife4930" class="mineLife4930" width="320" height="126" aria-hidden="true"></canvas><div id="walker" aria-hidden="true"><div class="robotBody"><canvas id="mineWalker4925" width="96" height="82" hidden aria-hidden="true"></canvas><span id="costume"></span><canvas id="act27" width="80" height="44"></canvas><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="arm4928 left"><i class="forearm4929"><i class="hand4929"></i></i></i><i class="arm4928 right"><i class="forearm4929"><i class="hand4929"><i class="pick"></i></i></i></i><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div></div>
+      <div class="companion-copy"><button type="button" id="chatButton">Автодобыча</button><p id="companionLine" role="status"></p><span id="multiplier" aria-label="Множитель токинов">×1</span></div>
+      <canvas id="mineMainLife4930" class="mineLife4930" width="320" height="126" aria-hidden="true"></canvas><div id="walker" aria-hidden="true"><canvas id="mainElf4950" class="elfSprite4950" width="192" height="162" hidden aria-hidden="true"></canvas><div class="robotBody"><canvas id="mineWalker4925" width="96" height="82" hidden aria-hidden="true"></canvas><span id="costume"></span><canvas id="act27" width="80" height="44"></canvas><div class="companion-face"><i class="antenna"></i><div class="screen"><i class="eye"></i><i class="eye"></i><i class="mouth"></i></div></div><i class="arm4928 left"><i class="forearm4929"><i class="hand4929"></i></i></i><i class="arm4928 right"><i class="forearm4929"><i class="hand4929"><i class="pick"></i></i></i></i><i class="boot"></i><i class="boot"></i><i class="spark"></i><i class="helmet"></i><i class="dust"></i><b id="yield"></b><i class="sweat"></i></div></div>
     </div>
     <canvas id="mineMainBg4926" width="640" height="360" hidden aria-hidden="true"></canvas>
     <section id="click" class="page active" aria-label="Майнинг">
@@ -81,20 +81,20 @@
       </div>
     </section>
     </div>
-    <section id="cabin" class="page" aria-label="Шахта IIWII">
+    <section id="cabin" class="page" aria-label="Автодобыча">
       <div id="mine4925">
-        <header class="mineTitle4925"><h2>Шахта IIWII</h2><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineInfo4925" class="mineInfo4925" aria-label="Информация о шахте">i</button></header>
+        <header class="mineTitle4925"><h2>Шахта</h2><div class="mineRegion4925"><b id="mineRegion4925"></b><small>Глубина · <span id="mineDepth4925"></span></small></div><button id="mineInfo4925" class="mineInfo4925" aria-label="Информация о шахте">i</button></header>
         <p id="mineLoading4925">Загрузка шахты…</p>
         <div id="mineContent4925" hidden>
           <div class="mineScene4925 mineExplorer4946" id="mineExplorer4946">
             <div id="mineViewport4946" class="mineViewport4946" tabindex="0" role="region" aria-label="Листай глубины шахты"></div>
-            <div id="mineActiveFloor4946" class="mineActiveFloor4946"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><canvas id="mineLife4930" class="mineLife4930" width="320" height="140" aria-hidden="true"></canvas><button id="mineRobotHot4925" aria-label="Улучшить IIWII"><span id="mineAvatar4926"></span></button></div>
+            <div id="mineActiveFloor4946" class="mineActiveFloor4946"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><canvas id="mineLife4930" class="mineLife4930" width="320" height="140" aria-hidden="true"></canvas><button id="mineRobotHot4925" aria-label="Улучшить автодобычу"><span id="mineAvatar4926"></span></button></div>
             <div class="minePictureDepth4947"><span>Глубина</span> · <b id="minePictureDepth4947">0 / 100</b></div>
-            <div class="mineExploreControls4946"><button type="button" id="mineUp4946" aria-label="На глубину выше">↑</button><div><span id="mineBrowseStatus4946" aria-live="polite">Текущая шахта</span><button type="button" id="mineBack4946" hidden>К Иви</button></div><button type="button" id="mineDown4946" aria-label="На глубину ниже">↓</button></div>
+            <div class="mineExploreControls4946"><button type="button" id="mineUp4946" aria-label="На глубину выше">↑</button><div><span id="mineBrowseStatus4946" aria-live="polite">Текущая шахта</span><button type="button" id="mineBack4946" hidden>К шахте</button></div><button type="button" id="mineDown4946" aria-label="На глубину ниже">↓</button></div>
           </div>
           <nav class="mineStats4925 mineNav4930" aria-label="Быстрые улучшения">
             <button type="button" data-mine-jump="depth" aria-controls="mine-card-depth" aria-label="Улучшение шахты"><small>Шахта</small><b id="mineStatDepth4930"></b><span aria-hidden="true">›</span></button>
-            <button type="button" data-mine-jump="robot" aria-controls="mine-card-robot" aria-label="Улучшение Иви" aria-describedby="mineRobot4925 mineIncome4925"><small>Иви</small><b id="mineRobot4925"></b><small class="mineRate4931" id="mineIncome4925"></small><span aria-hidden="true">›</span></button>
+            <button type="button" data-mine-jump="robot" aria-controls="mine-card-robot" aria-label="Улучшение автодобычи" aria-describedby="mineRobot4925 mineIncome4925"><small>Автодобыча</small><b id="mineRobot4925"></b><small class="mineRate4931" id="mineIncome4925"></small><span aria-hidden="true">›</span></button>
             <button type="button" data-mine-jump="pick" aria-controls="mine-card-pick" aria-label="Улучшение кирки"><small>Кирка</small><b id="minePick4925"></b><span aria-hidden="true">›</span></button>
           </nav>
           <button id="minePet4935" class="minePet4935">Выбрать питомца</button>
@@ -119,7 +119,7 @@
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
 </template>
-    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Уровень майнинга и уровень игрока совпадают. Улучшение опыта за рубины ускоряет их рост. Глубина шахты не может превышать уровень майнинга.</p><p>Шахта и Иви повышают базовую добычу (до 0,25 токина/с). Каждый уровень кирки отдельно добавляет +0,03 токина/с к добыче Иви, до +3 токинов/с.</p><p>За первое улучшение шахты бесплатно выдаётся собака. Другие питомцы выпадают только из сундука питомцев. Иви добывает руду слева, вагонетка доставляет её к лифту справа. Звуки шахты можно отключить в настройках.</p><p>Свободно листай непрерывную шахту вверх или вниз, чтобы посмотреть глубины от 0 до 100. Неоткрытые глубины доступны только для просмотра. Кнопка «К Иви» возвращает на текущий этаж.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
+    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Уровень майнинга и уровень игрока совпадают. Улучшение опыта за рубины ускоряет их рост. Глубина шахты не может превышать уровень майнинга.</p><p>Иви — твой эльф-шахтёр. Шахта и улучшения автодобычи повышают базовую добычу (до 0,25 токина/с). Каждый уровень кирки меняет её внешний вид и добавляет +0,03 токина/с, до +3 токинов/с.</p><p>За первое улучшение шахты бесплатно выдаётся собака. Другие питомцы выпадают только из сундука питомцев. Иви добывает руду слева, вагонетка доставляет её к лифту справа. Звуки шахты можно отключить в настройках.</p><p>Свободно листай непрерывную шахту вверх или вниз, чтобы посмотреть глубины от 0 до 100. Неоткрытые глубины доступны только для просмотра. Кнопка «К шахте» возвращает на текущий этаж.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
     <section id="leaders4915" class="page">
       <header class="section-head"><h2>Рейтинг игроков</h2></header>
       <div id="rankSort4915" role="group" aria-label="Рейтинг по" data-value="clicks"><button data-sort="clicks" aria-pressed="true"><img src="assets/nav/game-29.webp" alt="">Нажатия</button><button data-sort="gold" aria-pressed="false"><img src="assets/currency.webp" alt="">Токины</button><button data-sort="rubies" aria-pressed="false"><img src="assets/ruby.webp" alt="">Рубины</button><button data-sort="koins" aria-pressed="false"><img src="assets/koin495.svg" alt="">Коины</button></div>
