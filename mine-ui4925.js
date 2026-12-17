@@ -1,14 +1,17 @@
 import {equippedPet4935,pets4935,petRateMilli4935,petRateText4936,ownsPet4935} from './pets4935.js?v=4936-release1';
-import {createMineLife4930,hasMineDog4930,profileDog4930,pickHasParticles4933} from './mine-life4930.js?v=4936-release1';
-import {avatarMarkup4926,createAvatar4926,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4936-release1';
-import {clickPower} from './rules.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4936-release1';
-const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString(window.en44?'en-US':'ru-RU',{maximumFractionDigits:2});
-const fmtRate=n=>Number(n).toLocaleString(window.en44?'en-US':'ru-RU',{maximumFractionDigits:4});
+import {createMineLife4930,hasMineDog4930,profileDog4930,pickHasParticles4933} from './mine-life4930.js?v=4940-release1';
+import {avatarMarkup4926,createAvatar4926,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4940-release1';
+import {clickPower} from './rules.js?v=4940-release1';
+import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4940-release1';
+const $=id=>document.getElementById(id);
+const formatters4940=Object.fromEntries(['en-US','ru-RU'].map(lang=>[lang,[2,4].map(maximumFractionDigits=>new Intl.NumberFormat(lang,{maximumFractionDigits}))]));
+const fmt=n=>formatters4940[window.en44?'en-US':'ru-RU'][0].format(n);
+const fmtRate=n=>formatters4940[window.en44?'en-US':'ru-RU'][1].format(n);
 const tr=(ru,en)=>window.en44?en:ru;
 const kindName=k=>({robot:'Улучшение Иви',depth:'Улучшение шахты',pick:'Улучшение кирки'}[k]);
 export const mineJumpTargets4930=Object.freeze({depth:'mine-card-depth',robot:'mine-card-robot',pick:'mine-card-pick'});
-function set(id,value){if($(id).textContent!==String(value))$(id).textContent=value}
+function setText(el,value){if(el.textContent!==String(value))el.textContent=value}
+function set(id,value){setText($(id),value)}
 function canvas(w=96,h=72){const c=document.createElement('canvas');c.width=w;c.height=h;c.setAttribute('aria-hidden','true');return c}
 function text(tag,value){const e=document.createElement(tag);e.textContent=value;return e}
 export function renderMineProfile4925(p){
@@ -27,7 +30,7 @@ export function renderMineProfile4925(p){
  return block
 }
 export function createMineUI4925({getState,getBalance,transact,notify,accountKey,skinAuto,still}){
- let busy=false,key='',pending=null,depthStamp=-1,avatarStamp='',frame=-Infinity;
+ let busy=false,key='',pending=null,depthStamp=-1,avatarStamp='',frame=-Infinity,sceneVisible=true,pickVisible=true,lastPickFrame=-1;
  const root=$('mine4925'),bg=$('mineBg4925').getContext('2d'),cards=$('mineCards4928'),kinds=['robot','depth','pick'];
  bg.scale(2,2);const life=createMineLife4930($('mineLife4930'),140/180);
  const views={};
@@ -40,6 +43,14 @@ export function createMineUI4925({getState,getBalance,transact,notify,accountKey
    const buy=document.createElement('button');buy.className='mineGold4925';buy.type='button';const req=text('small','');req.className='mineReq4928';
    card.append(head,row,buy,req);cards.append(card);views[kind]={card,level,visual,preview,name,bonus,buy,req,stamp:-1};
    buy.onclick=()=>{const m=getState().mine4925;if(m&&m[kind]<100){const level=m[kind]+1;action({kind,level,price:mineSpec4925(kind,level).cost})}};
+ }
+ if(typeof IntersectionObserver!=='undefined'){
+  const scene=$('mineBg4925').parentElement;
+  const observer=new IntersectionObserver(entries=>{for(const e of entries){
+   if(e.target===scene){sceneVisible=e.isIntersecting;if(sceneVisible){frame=-Infinity;life.resize()}}
+   else {pickVisible=e.isIntersecting;if(pickVisible)lastPickFrame=-1}
+  }},{rootMargin:'80px 0px'});
+  observer.observe(scene);observer.observe(views.pick.card);
  }
  loadMineArt4926().then(()=>{depthStamp=-1;for(const v of Object.values(views))v.stamp=-1;if(root.closest('.page')?.classList.contains('active'))render()});
  function refreshPending(){
@@ -77,22 +88,22 @@ export function createMineUI4925({getState,getBalance,transact,notify,accountKey
    $('mineXPBar4925').value=lvl===100?100:Math.min(100,100*((s.xp||0)-miningXP4925(lvl))/(miningXP4925(lvl+1)-miningXP4925(lvl)));
    for(const kind of kinds){
     const v=views[kind],n=m[kind],next=Math.min(100,n+1),spec=mineSpec4925(kind,next),max=n===100,blocked=kind==='depth'&&next>lvl;
-    v.level.textContent=n+' / 100'+(max?'':' → '+next);v.name.textContent=tr(spec.name,spec.nameEn);
+    setText(v.level,n+' / 100'+(max?'':' → '+next));setText(v.name,tr(spec.name,spec.nameEn));
     const after=mineCents4925({...m,[kind]:next},skinAuto(s),clickPower(s)),difference=Math.max(0,after-rate);
     const benefit=kind==='robot'?tr('Комплект и сияние','Outfit and aura'):kind==='depth'?(next===1&&!ownsPet4935(s,'starter')?tr('Новая деталь шахты и собака','New mine detail and dog'):tr('Новая деталь шахты','New mine detail')):tr('Новая кирка','New pickaxe');
-    v.bonus.textContent=max?tr('Максимальный уровень','Maximum level'):benefit+' · '+(difference>.00001?'+'+fmtRate(difference/100)+tr(' токина/с',' tokens/s'):tr('Добыча растёт постепенно','Income grows gradually'));
+    setText(v.bonus,max?tr('Максимальный уровень','Maximum level'):benefit+' · '+(difference>.00001?'+'+fmtRate(difference/100)+tr(' токина/с',' tokens/s'):tr('Добыча растёт постепенно','Income grows gradually')));
     if(v.stamp!==next){v.stamp=next;v.visual.replaceChildren();if(kind==='robot')v.visual.append(createAvatar4926(next,{},m.pick,false,'progress'));else {v.visual.append(v.preview);drawMiningIcon4925(v.preview.getContext('2d'),kind,next)}}
     v.buy.disabled=locked||max||blocked||balance<spec.cost;
-    v.buy.textContent=max?tr('Максимальный уровень','Maximum level'):tr('Улучшить · ','Upgrade · ')+fmt(spec.cost)+' '+tr('токинов','tokens');
-    v.req.textContent=max?'':blocked?tr('Нужен уровень майнинга ','Mining level required: ')+next:balance<spec.cost?tr('Не хватает ','Need ')+fmt(spec.cost-balance)+' '+tr('токинов','tokens'):'';
+    setText(v.buy,max?tr('Максимальный уровень','Maximum level'):tr('Улучшить · ','Upgrade · ')+fmt(spec.cost)+' '+tr('токинов','tokens'));
+    setText(v.req,max?'':blocked?tr('Нужен уровень майнинга ','Mining level required: ')+next:balance<spec.cost?tr('Не хватает ','Need ')+fmt(spec.cost-balance)+' '+tr('токинов','tokens'):'');
    }
    $('mineRetry4925').hidden=!pending;$('mineRetry4925').disabled=busy;
  }
  function tick(now){
   const m=getState().mine4925;if(!m||now-frame<(still()?1000:30))return;frame=now;
-  const avatar=$('mineAvatar4926').firstElementChild,hot=$('mineRobotHot4925');if(!avatar)return;
-  const pose=mineMotion4929(now,still());hot.style.left=pose.x*100+'%';applyMinePose4929(avatar,pose);life.paint(now,m,pose.x,pose,still(),mineSpec4925('depth',m.depth).hue,mineSpec4925('pick',m.pick).hue,equippedPet4935(getState()));
-  if(!still()&&pickHasParticles4933(views.pick.stamp)&&Math.floor(now/120)!==Math.floor((now-35)/120)){const v=views.pick;drawMiningIcon4925(v.preview.getContext('2d'),'pick',v.stamp,now);}
+  if(sceneVisible){const avatar=$('mineAvatar4926').firstElementChild,hot=$('mineRobotHot4925');
+   if(avatar){const pose=mineMotion4929(now,still()),left=pose.x*100+'%';if(hot.style.left!==left)hot.style.left=left;applyMinePose4929(avatar,pose);life.paint(now,m,pose.x,pose,still(),mineSpec4925('depth',m.depth).hue,mineSpec4925('pick',m.pick).hue,equippedPet4935(getState()));}}
+  if(pickVisible&&!still()&&pickHasParticles4933(views.pick.stamp)&&Math.floor(now/120)!==lastPickFrame){lastPickFrame=Math.floor(now/120);const v=views.pick;drawMiningIcon4925(v.preview.getContext('2d'),'pick',v.stamp,now);}
  }
  return {render,tick}
 }

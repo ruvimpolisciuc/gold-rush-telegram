@@ -1,7 +1,7 @@
 import {clothesMarkup} from './outfit.js?v=4936-release1';
 import {miningLook4926,progressLook4928} from './closet2.js?v=4936-release1';
-import {furnishings} from './rules.js?v=4936-release1';
-import {mineSpec4925,drawPick4925} from './mine4925.js?v=4936-release1';
+import {furnishings} from './rules.js?v=4940-release1';
+import {mineSpec4925,drawPick4925} from './mine4925.js?v=4940-release1';
 export function robotLook4926(level,manual={}){
  return miningLook4926(level,manual);
 }
@@ -86,5 +86,5 @@ export function applyMinePose4929(el,p,{mood=p.mood,prop=false}={}){
  const mode=prop?'prop':p.mode,dir=p.dir<0?'left':'right';
  const data={rig4929:'yes',motion:mode,dir,mood,mining:mode==='mine'?'on':'off',moving:mode==='walk'?'walk':'no',rest:mode==='rest'?'on':'off'};
  for(const [k,v] of Object.entries(data))if(el.dataset[k]!==v)el.dataset[k]=v;
- for(const [k,v] of Object.entries({'--facing4929':p.dir,'--lean4929':p.lean+'deg','--lift4929':p.lift+'px','--armL4929':p.left+'deg','--armR4929':p.right+'deg','--elbowL4929':p.elbowL+'deg','--elbowR4929':p.elbowR+'deg','--footL4929':p.footL+'px','--footR4929':p.footR+'px','--dust4929':p.dust,'--scatter4929':(p.scatter*10)+'px'}))el.style.setProperty(k,String(v));
+ for(const [k,v] of Object.entries({'--facing4929':p.dir,'--lean4929':p.lean+'deg','--lift4929':p.lift+'px','--armL4929':p.left+'deg','--armR4929':p.right+'deg','--elbowL4929':p.elbowL+'deg','--elbowR4929':p.elbowR+'deg','--footL4929':p.footL+'px','--footR4929':p.footR+'px','--dust4929':p.dust,'--scatter4929':(p.scatter*10)+'px'})){const value=String(v);if(el.style.getPropertyValue?.(k)!==value)el.style.setProperty(k,value);}
 }

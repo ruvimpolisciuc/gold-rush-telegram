@@ -1,4 +1,4 @@
-import {drawMineDetails4930,drawPickParticles4933} from './mine-life4930.js?v=4936-release1';
+import {drawMineDetails4930,drawPickParticles4933} from './mine-life4930.js?v=4940-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
 export const MINE_MAX4925=100, MAX_DYNAMITE4925=50, COMBO_TAPS4925=100;

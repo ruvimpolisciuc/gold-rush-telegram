@@ -1,5 +1,5 @@
 import {pets4935} from './pets4935.js?v=4936-release1';
-import {mineSpec4925} from './mine4925.js?v=4936-release1';
+import {mineSpec4925} from './mine4925.js?v=4940-release1';
 const phrases={"Выбери предмет со склада для установки.":"Choose an item from storage to place.","Первое имя бесплатно. Смена стоит 20 коинов и 35 рубинов.":"The first name is free. Renaming costs 20 koins and 35 rubies.","Склад пуст.":"Storage is empty.","Склад":"Storage","На складе":"In storage","Вернуть на склад":"Return to storage","В комнате":"In room","Ковёр":"Rug","Картина":"Painting","Окно":"Window","Для мебели нажми один раз для примерки, дважды для покупки или установки. Кнопка «Отмена» возвращает прежнюю комнату.":"Tap furniture once to preview it, twice to buy or place it. Cancel restores the previous room.","Дважды коснись карточки покупки или используй кнопку. На маркете подтверждай цену.":"Double-tap a purchase card or use its button. Confirm the price on the market.","Рейтинг игроков":"Player rankings","Рейтинг по":"Rank by","Рейтинг":"Rankings","Клики":"Taps","Показать ещё":"Show more","Игроков":"Players","показано":"shown","Установить":"Place","Продать все свободные дубликаты за рубины? По одной копии каждого скина останется. Среди дубликатов сохранятся легендарные и мифические — они не продаются этой кнопкой.":"Sell all available duplicates for rubies? One copy of every skin will remain. Legendary and mythic duplicates are not sold by this button.","Обмен коинов на рубины":"Exchange koins for rubies","Обменять":"Exchange","Нажми на коин или рубин в балансе. Выбери количество и подтверди обмен. За 1 коин ты получишь 3 рубина. Обратного обмена нет.":"Tap the koin or ruby in your balance. Choose an amount and confirm. Each koin gives you 3 rubies. The exchange is one-way.","Правила почты": "Mail rules", "Письма IIWII и незабранные подарки удаляются через 48 часов после отправки. Получить подарок можно один раз. Ответить на рассылку нельзя.": "IIWII announcements and unclaimed gifts expire 48 hours after sending. Claim each gift once. Announcements are read-only.", "Поддержка хранит переписку отдельно. До 1000 символов в сообщении и до 5 сообщений в минуту. Корзина убирает прочитанное только у тебя.": "Support keeps separate conversations. Up to 1,000 characters per message and 5 messages per minute. The bin only clears read messages for you.", "До удаления": "Expires", "Дверь «Мёд»": "Honey door", "Дверь «Шалфей»": "Sage door", "Дверь «Ночной сад»": "Night garden door", "Окно «Лофт»": "Loft window", "Окно «Слоновая кость»": "Ivory window", "Безрамное окно": "Frameless window", "Безрамная панорама": "Frameless panorama", "Окна и двери": "Windows and doors", "В конверте мои письма и подарки. Забери подарок за 48 часов после отправки. Красная точка означает, что осталось непрочитанное.": "My letters and gifts are in the envelope. Claim gifts within 48 hours of sending. The red dot means you have unread mail.", "Вторая вкладка почты — поддержка. Нажми i для правил. Корзина убирает прочитанные письма, а незабранные подарки остаются до конца срока.": "The second mail tab is Support. Tap i for rules. The bin clears read mail and keeps unclaimed gifts until expiry.", "В Treasure и Royal выпадает либо скин с шансом 45%, либо от 1 до 25 коинов с шансом 55%. Раскрой список под сундуком, чтобы увидеть скины.": "Treasure and Royal give either a skin (45%) or 1–25 koins (55%). Expand the list below each chest to see the skins.", "Базовые скины за 1 коин меняют вид золота. Для бонуса надень скин с редкостью. Кнопка i покажет прибавку за нажатия и автодобычу.": "Basic skins for 1 koin change how gold looks. Equip a rarity skin for bonuses. Tap i to see tap and auto mining bonuses.", "В разделе «Окна и двери» примерь дверь и выбери окно с рамой или без неё. Перетащи их вдоль стены. Мебель можно выдвинуть за край и вернуть за видимую часть.": "Try a door and a framed or frameless window in Windows and doors. Drag them along the wall. Pull furniture back by its visible edge.", "Поверни камин топкой к себе, чтобы увидеть огонь. На полку можно поставить маленький декор.": "Turn the fireplace towards you to see the flames. Place small decorations on the mantel.","Удалить прочитанные сообщения из этой вкладки?":"Delete read messages from this tab?","Удалить прочитанные":"Delete read messages",
 "Почта": "Mail", "Возможные скины": "Possible skins", "Подарок в коинах": "Gift in koins", "Подарок": "Gift", "Забрать": "Claim", "Получено": "Claimed", "Отправить всем игрокам?": "Send to all players?", "Отправить всем": "Send to all", "За нажатие": "Per tap", "Каждые 200 нажатий": "Every 200 taps", "Рубины из сундуков": "Chest rubies", "Шанс коина за нажатие": "Koin chance per tap", "Защита серии": "Streak protection", "Коины": "Koins", "Автодобыча": "Auto mining", "Слишком большой баланс.": "Balance too high.",
  "О скине":"Skin details","Получение":"Source","Продажа":"Sell","Бонус к добыче":"Income bonus","В коллекции":"Owned",
@@ -1109,7 +1109,9 @@ if(typeof document!=='undefined'){
  const attributes=['aria-label','alt','placeholder','title'];
  function update(node,key,raw){
   if(!raw)return;
-  const record=original.get(node)||{};
+  const known=original.get(node);
+  if(!known&&!/[а-яё]/i.test(raw)&&!(/\d,\d/.test(raw)))return;
+  const record=known||{};
   const previous=record[key];
   const ru=previous?.en===raw?previous.ru:raw;
   if(!/[а-яё]/i.test(ru)&&!(/\d,\d/.test(ru)))return;
@@ -1121,7 +1123,7 @@ if(typeof document!=='undefined'){
  }
  function walk(node){
   if(node.nodeType===3){
-   if(!node.parentElement?.closest('script,style,#name28,#nickname,#playerId,#lang44,#language45,#log47,#who47'))update(node,'text',node.data);
+   if((original.has(node)||/[а-яё]|\d,\d/i.test(node.data))&&!node.parentElement?.closest('script,style,#name28,#nickname,#playerId,#lang44,#language45,#log47,#who47'))update(node,'text',node.data);
   }else if(node.nodeType===1){
    if(node.matches('script,style'))return;
    for(const k of attributes)update(node,k,node.getAttribute(k));
@@ -1139,10 +1141,12 @@ if(typeof document!=='undefined'){
  select.value=saved==='ru'?'ru':'en';
  select.onchange=switchLanguage;switchLanguage();
  new MutationObserver(records=>{
+  // Russian is the source language. A full walk runs on language changes.
+  if(!window.en44)return;
   for(const r of records){
    if(r.type==='attributes')update(r.target,r.attributeName,r.target.getAttribute(r.attributeName));
    else if(r.type==='characterData')walk(r.target);
-   else for(const n of r.addedNodes)walk(n);
+   else for(const n of r.addedNodes)if(n.isConnected)walk(n);
   }
  }).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attributes});
 }

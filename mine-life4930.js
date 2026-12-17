@@ -156,7 +156,19 @@ export function drawCart4930(c,x,y,pose,accent=38){
 export function createMineLife4930(canvas,floorRatio){
  const ctx=canvas.getContext('2d'),dog=document.createElement('canvas');dog.width=52;dog.height=36;
  const dc=dog.getContext('2d');
- let size=null,follower=null,last=-Infinity;
+ let size=null,follower=null,last=-Infinity,detailDepth=-1,shimmers=[],petStamp='';
+ const cart=document.createElement('canvas');cart.width=64;cart.height=52;
+ const wagon=cart.getContext('2d');let cartStamp='';
+ // Only the tiny sprite is cached; its position, follower and particles stay animated.
+ function paintCart(ride,floor,accent){
+  if(!ride.visible)return;
+  // Four symmetric wheel spokes; 32 phases over a quarter turn are sub-pixel accurate.
+  const wheel=Math.round(ride.x*52/(Math.PI/2)*32)%32;
+  const stamp=[ride.loaded,ride.dir,accent,wheel].join(':');
+  if(stamp!==cartStamp){cartStamp=stamp;wagon.clearRect(0,0,64,52);
+   drawCart4930(wagon,32,44,{...ride,x:wheel/32*(Math.PI/2)/52},accent)}
+  ctx.drawImage(cart,Math.round(ride.x*320)-32,floor-4-44);
+ }
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
   const logicalH=Math.max(1,Math.round(320*h/w));if(canvas.width!==320)canvas.width=320;if(canvas.height!==logicalH)canvas.height=logicalH;
@@ -167,11 +179,11 @@ export function createMineLife4930(canvas,floorRatio){
   if(!size)resize();if(!size)return;
   const floor=Math.round(size.logicalH*floorRatio);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;
-  const ride=cartMotion4930(now,still);drawCart4930(ctx,ride.x*320,floor-4,ride,accent);
+  const ride=cartMotion4930(now,still);paintCart(ride,floor,accent);
   // Small moving shimmer on the latest settings, not on every rock.
   if(!still&&m.depth>=1){
-   const recent=mineDetailPlan4930(m.depth);
-   for(const d of recent.filter(d=>['lamp','lantern','beacon','crystal'].includes(d.kind))){
+   if(detailDepth!==m.depth){detailDepth=m.depth;shimmers=mineDetailPlan4930(m.depth).filter(d=>['lamp','lantern','beacon','crystal'].includes(d.kind))}
+   for(const d of shimmers){
     const a=.18+.22*(1+Math.sin(now*.003+d.x));
     ctx.globalAlpha=a;px(ctx,d.x-1,floor*d.y-10,3,3,'#fff0a6');
    }
@@ -185,7 +197,16 @@ export function createMineLife4930(canvas,floorRatio){
   if(!petKey)return;
   const move=pose.mode==='walk'||Math.abs(follower-target)>.018,t=still?5:move?(now/1000)%4:5+(now/1000)%4;
   const facing=move&&Math.abs(target-follower)>.001?(target<follower?-1:1):(robotX<follower?-1:1);
-  if(petKey==='starter')animal38(dc,'dog38',t);else drawPet4935(dc,petKey,t);
+  // Keep all animation phases. Most consecutive frames have identical pixel poses.
+  const walking=t%10<5;
+  let spriteStamp;
+  if(petKey==='starter'){
+   const tail=Math.sin(t*6);
+   spriteStamp=[petKey,walking,Math.floor(t*4)%2,t%4<.14,walking?0:Math.round(Math.sin(t*3)),
+    ...Array.from({length:12},(_,i)=>Math.round(i*.4*tail))].join(':');
+  }else if(petKey==='frog'){spriteStamp=petKey+':'+t}
+  else spriteStamp=[petKey,walking,Math.floor(t*5)%2,t%4<.13,Math.round(Math.sin(t*8)*2)].join(':');
+  if(spriteStamp!==petStamp){petStamp=spriteStamp;if(petKey==='starter')animal38(dc,'dog38',t);else drawPet4935(dc,petKey,t);}
   const w=36*320/size.w,h=w*36/52;
   ctx.save();ctx.translate(follower*320,floor-1);ctx.scale(facing,1);
   ctx.drawImage(dog,-w/2,-h*34/36,w,h);ctx.restore();
