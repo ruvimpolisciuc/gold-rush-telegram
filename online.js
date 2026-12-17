@@ -1,4 +1,4 @@
-export function createGameApi(initData, testMode=false) {
+export function createGameApi(initData, testMode=false, onBlocked) {
   // The economy-29 wire format is unchanged; keep compatible with the previous Worker during rollout.
   let resetEpoch4918=0;
   return async function request(payload) {
@@ -24,7 +24,9 @@ export function createGameApi(initData, testMode=false) {
           if(data.playerId&&data.state)resetEpoch4918=data.state.resetEpoch4918||0;
           return data;
         }
-        throw Object.assign(new Error(data.error || 'Операция отклонена.'), { status: response.status });
+        const error=Object.assign(new Error(data.error || 'Операция отклонена.'), { status: response.status });
+        if(response.status===403&&/^Аккаунт заблокирован(?:[.:]|$)/.test(error.message))onBlocked?.(error);
+        throw error;
       } catch (error) {
         if (error.status) throw error;
         if (attempt >= 1) throw new Error('Связь с сервером прервалась. Попробуй ещё раз.');

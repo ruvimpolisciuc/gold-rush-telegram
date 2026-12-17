@@ -557,7 +557,7 @@ test('Room trial commits payment, rotation and placement together, rejects inval
  assert.ok(!saved.decorOwned.books);
 });
 
-test('Mythic serials stop independently at 450 even inside a batch, Fiery Sun continues past 100',async t=>{
+test('Mythic active supply stops independently at 450 even inside a batch, Fiery Sun continues past 100',async t=>{
  const {db,seed,act,restart}=fixture(t);
  const {skins,tradable}=await import('./rules.js');
  const crypto=(await import('node:crypto')).default;
@@ -568,7 +568,9 @@ test('Mythic serials stop independently at 450 even inside a batch, Fiery Sun co
   syncBuiltinESMExports();
   seed('A',{...defaults(),marketVersion:1,royalChests:8,skinChests:8});
   seed('B',{...defaults(),marketVersion:1,royalChests:8,skinChests:8});
-  db.exec("INSERT INTO pieces(skin,serial,owner,origin,born) VALUES('eye',449,'old','old',0),('royal',449,'old','old',0),('legendary',100,'old','old',0)");
+  const piece=db.prepare("INSERT INTO pieces(skin,serial,owner,origin,born) VALUES(?,?,'old','old',0)");
+  for(const k of ['eye','royal'])for(let n=1;n<=449;n++)piece.run(k,n);
+  piece.run('legendary',100);
   const a=act('A','openSkinChest',{count:8});
   assert.deepEqual(a.mythicIssued,{eye:450,royal:449});
   assert.equal(a.result.drops[0].serial,450);

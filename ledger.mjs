@@ -558,6 +558,10 @@ export function createLedger(db, transaction, sandbox=false) {
     market.upgrade();
     db.prepare('INSERT OR IGNORE INTO changes28 VALUES(370)').run();
     db.prepare('INSERT OR IGNORE INTO changes28 VALUES(490)').run();
+    if(!db.prepare('SELECT 1 FROM changes28 WHERE version=4938').get()){
+      for(const row of db.prepare('SELECT player FROM bans4915').all())closePlayerMarket4938(row.player);
+      db.prepare('INSERT INTO changes28 VALUES(4938)').run();
+    }
   });
   function accrue(state, now) {
     const seconds = Math.min(offlineLimit48, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
@@ -580,11 +584,17 @@ export function createLedger(db, transaction, sandbox=false) {
     return next==null?null:next+ttl411;
   }
 
+  function closePlayerMarket4938(id){
+    // Remove listings, every offer against them, and the player's own offers/favorites.
+    // Keep piece ownership and trade history intact.
+    for(const [table,field] of [['bids','buyer'],['stars','account']])
+      db.prepare('DELETE FROM '+table+' WHERE '+field+'=? OR lot IN (SELECT id FROM lots WHERE seller=? OR piece IN (SELECT id FROM pieces WHERE owner=?))').run(id,id,id);
+    db.prepare('DELETE FROM lots WHERE seller=? OR piece IN (SELECT id FROM pieces WHERE owner=?)').run(id,id);
+  }
   function resetProgress4918(target,reason,now){
         db.exec('CREATE TABLE IF NOT EXISTS reset4915_backup(id INTEGER PRIMARY KEY, player TEXT, state TEXT, tap TEXT, at INTEGER)');
         db.prepare('INSERT INTO reset4915_backup(player,state,tap,at) VALUES(?,?,?,?)').run(target.public_id,target.state,target.tap,now);
-        for(const [table,field] of [['bids','buyer'],['stars','account']])db.prepare('DELETE FROM '+table+' WHERE '+field+'=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(target.public_id,target.public_id);
-        db.prepare('DELETE FROM lots WHERE seller=?').run(target.public_id);
+        closePlayerMarket4938(target.public_id);
         db.prepare('UPDATE pieces SET owner=NULL WHERE owner=?').run(target.public_id);
         db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(target.public_id);
         const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,public4915:old.public4915,resetEpoch4918:(old.resetEpoch4918||0)+1,heartCursor:randomInt(1,4294967296),historyAfter:db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM sales),0),COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0)) n').get().n,noteIndex:(old.noteIndex||0)+1};
@@ -615,7 +625,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const prior=db.prepare('SELECT id FROM moderation4915 WHERE actor=? AND target=? AND action=? AND prior=?').get(testId,testId,'reset',input.requestId);
       const fresh=prior?JSON.parse(existing.state):resetProgress4918(existing,'Сброс тестового профиля',now);
       if(!prior)db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(testId,testId,'reset','Сброс тестового профиля',now,input.requestId);
-      return {state:snapshot(existing,fresh),playerId:testId,serverTime:now,result:{ok:true}};
+      return {mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},state:snapshot(existing,fresh),playerId:testId,serverTime:now,result:{ok:true}};
     });
     if(input.type==='moderation4915')return transaction(()=>{
       requireThat(admin&&!sandbox&&existing?.public_id===developerId,'Нет доступа.',403);
@@ -648,11 +658,32 @@ export function createLedger(db, transaction, sandbox=false) {
       if(prior)return {state:{economy:29,testMode:true},result:{ok:true}};
       invalidateRank4917();
       if(mode==='ban'){
-        db.prepare('INSERT OR REPLACE INTO bans4915 VALUES(?,?,?)').run(input.target,reason,now);
-        for(const [table,field] of [['bids','buyer'],['stars','account']])db.prepare('DELETE FROM '+table+' WHERE '+field+'=? OR lot IN (SELECT id FROM lots WHERE seller=?)').run(input.target,input.target);
-        db.prepare('DELETE FROM lots WHERE seller=?').run(input.target);
+        const previousBan=db.prepare('SELECT at FROM bans4915 WHERE player=?').get(input.target);
+        if(!previousBan){
+          const player=decode(target);
+          if(player.state.levels.auto||player.state.mine4925)accrue(player.state,now);
+          player.state.lastSave=now;
+          player.tap={at:now,credit:0,combo:0};
+          write(player);
+        }
+        db.prepare('INSERT OR REPLACE INTO bans4915 VALUES(?,?,?)').run(input.target,reason,previousBan?.at??now);
+        closePlayerMarket4938(input.target);
+        db.prepare('DELETE FROM presence498 WHERE player=?').run(input.target);
+        online4917={until:0,value:0};
       }
-      if(mode==='unban')db.prepare('DELETE FROM bans4915 WHERE player=?').run(input.target);
+      if(mode==='unban'){
+        const banned=db.prepare('SELECT at FROM bans4915 WHERE player=?').get(input.target);
+        if(banned){
+          const player=decode(target),s=player.state;
+          // Do not grant offline earnings or consume care time during a ban.
+          if(Number.isFinite(s.meal42))s.meal42+=Math.max(0,now-Math.max(banned.at,s.lastSave||0));
+          s.lastSave=now;
+          s.resetEpoch4918=(s.resetEpoch4918||0)+1; // invalidate any pre-ban queued taps or purchases
+          player.tap={at:now,credit:3,combo:0};
+          write(player);
+          db.prepare('DELETE FROM bans4915 WHERE player=?').run(input.target);
+        }
+      }
       if(mode==='reset'){
         resetProgress4918(target,reason,now);
       }

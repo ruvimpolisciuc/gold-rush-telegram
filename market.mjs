@@ -11,6 +11,7 @@ export function createMarket(db,check,load,write,unlimited){
   db.exec(`
     CREATE TABLE IF NOT EXISTS pieces(id INTEGER PRIMARY KEY,skin TEXT,serial INTEGER,owner TEXT,origin TEXT,born INTEGER,UNIQUE(skin,serial));
     CREATE INDEX IF NOT EXISTS pieces_owner ON pieces(owner,skin);
+    CREATE INDEX IF NOT EXISTS pieces_live_skin4938 ON pieces(skin) WHERE owner IS NOT NULL;
     CREATE TABLE IF NOT EXISTS lots(id INTEGER PRIMARY KEY AUTOINCREMENT,piece INTEGER UNIQUE,seller TEXT,price INTEGER,created INTEGER);
     CREATE INDEX IF NOT EXISTS lots_price ON lots(price);
     CREATE INDEX IF NOT EXISTS lots_seller ON lots(seller);
@@ -68,7 +69,9 @@ export function createMarket(db,check,load,write,unlimited){
     run('INSERT INTO changes28 VALUES(28)');
   }
   const issued=k=>get('SELECT COALESCE(MAX(serial),0) AS n FROM pieces WHERE skin=?',k).n;
-  const supply=k=>issued(k)+(k==='legendary'?get('SELECT COALESCE(SUM(qty),0) AS n FROM legacy_sun').n:0);
+  // Serials are permanent identities, not the size of the live edition.
+  // Reset/exchanged copies are retained as historical rows with owner=NULL.
+  const supply=k=>get('SELECT COUNT(*) AS n FROM pieces WHERE skin=? AND owner IS NOT NULL',k).n+(k==='legendary'?get('SELECT COALESCE(SUM(qty),0) AS n FROM legacy_sun').n:0);
   function mint(owner,k,now,legacy=false){
     const serial=issued(k)+1;
     check(legacy || !skins[k].limit || supply(k)<skins[k].limit,'Тираж закончился.');
@@ -123,7 +126,7 @@ export function createMarket(db,check,load,write,unlimited){
   function quote(skin,now){
     check(keys.includes(skin),'Нет такого скина.');
     const end=Math.floor(now/86400000),first=end-6;
-    const low=get('SELECT MIN(l.price) AS price FROM lots l JOIN pieces p ON l.piece=p.id WHERE p.skin=?',skin).price;
+    const low=get('SELECT MIN(l.price) AS price FROM lots l JOIN pieces p ON l.piece=p.id WHERE p.skin=? AND p.owner=l.seller AND p.owner NOT IN (SELECT player FROM bans4915)',skin).price;
     const days=Array(7).fill(null);
     for(const row of all('SELECT CAST(created / 86400000 AS INTEGER) AS day,AVG(price) AS mean FROM sales WHERE skin=? AND created>=? AND created<=? GROUP BY day',skin,first*86400000,now)){
       days[row.day-first]=Math.round(row.mean);
@@ -141,9 +144,9 @@ export function createMarket(db,check,load,write,unlimited){
     check(i.view!=='trail','История владельцев недоступна.');
     if(i.view==='stats')return {rows:keys.map(k=>quote(k,now))};
     if(i.view==='offers') return page(`SELECT b.id AS bid,b.buyer,b.amount,l.id AS lot,l.price,l.seller,p.skin,p.serial,p.id AS piece
-      FROM bids b JOIN lots l ON b.lot=l.id JOIN pieces p ON l.piece=p.id WHERE l.seller=? OR b.buyer=? ORDER BY b.id DESC`,me,me);
+      FROM bids b JOIN lots l ON b.lot=l.id JOIN pieces p ON l.piece=p.id WHERE (l.seller=? OR b.buyer=?) AND p.owner=l.seller AND l.seller NOT IN (SELECT player FROM bans4915) AND b.buyer NOT IN (SELECT player FROM bans4915) ORDER BY b.id DESC`,me,me);
     const stock=i.view==='stock';
-    const params=[me],where=["p.skin<>'dawn'"];
+    const params=[me],where=["p.skin<>'dawn'","p.owner IS NOT NULL","p.owner NOT IN (SELECT player FROM bans4915)","(l.id IS NULL OR l.seller=p.owner)"];
     if(stock){
       const allowed=keys.filter(tradable);
       where.push('l.id IS NULL','p.skin IN ('+allowed.map(()=>'?').join(',')+')');
@@ -169,6 +172,7 @@ export function createMarket(db,check,load,write,unlimited){
   }
   function act(p,i,now){
     const me=p.public_id,s=p.state;
+    check(!get('SELECT 1 FROM bans4915 WHERE player=?',me),'Аккаунт заблокирован.',403);
     const valid=n=>Number.isSafeInteger(n)&&n>=1;
     if(['list','buy','bid','accept'].includes(i.type))check(i.currency==='koins','Маркет обновлён. Перезапусти игру.',409);
     const close=id=>{
@@ -218,6 +222,7 @@ export function createMarket(db,check,load,write,unlimited){
     check(Number.isSafeInteger(i.lot),'Нет номера лота.');
     const lot=get('SELECT l.*,p.skin,p.serial FROM lots l JOIN pieces p ON l.piece=p.id AND p.owner=l.seller WHERE l.id=?',i.lot);
     check(lot&&keys.includes(lot.skin),'Лот уже закрыт. Обнови маркет.',409);
+    check(!get('SELECT 1 FROM bans4915 WHERE player=?',lot.seller),'Лот уже закрыт. Обнови маркет.',403);
     const own=me===lot.seller, name=label(lot);
     if(i.type==='cancel'){
       check(own,'Это чужой лот.');close(lot.id);return {};

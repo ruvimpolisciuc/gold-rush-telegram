@@ -11,7 +11,7 @@ import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMil
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
 import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4936-release1';
 import {createMineLife4930} from './mine-life4930.js?v=4936-release1';
-import {createGameApi} from './online.js?v=4936-release1';
+import {createGameApi} from './online.js?v=4938-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -1204,7 +1204,7 @@ function moderationSetup4915(){
  form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value,packet={type:'moderation4915',target,reason,mode,confirm:true};
    if(mode==='adjust'){const raw=$('adjustAmount4920').value.trim();if(!/^[+-]?\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||!Number(raw))return out.textContent='Введи ненулевое целое изменение баланса.';packet.currency=$('adjustCurrency4920').value;packet.amount=Number(raw)}
    if(adminPending&&adminPending.key!==JSON.stringify(packet))return out.textContent='Сначала повтори предыдущую операцию с теми же параметрами.';
-   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены.':mode==='adjust'?'Изменить баланс '+target+' на '+packet.amount+' ('+({gold:'Токины',rubies:'Рубины',koins:'Коины'}[packet.currency]||packet.currency)+')?':'Подтвердить '+mode+' для '+target+'?'))return;
+   if(!confirm(mode==='reset'?'Сбросить ЛИЧНЫЙ прогресс '+target+'? Балансы, коллекции и улучшения будут обнулены.':mode==='adjust'?'Изменить баланс '+target+' на '+packet.amount+' ('+({gold:'Токины',rubies:'Рубины',koins:'Коины'}[packet.currency]||packet.currency)+')?':mode==='ban'?'Заблокировать '+target+'? Добыча остановится, имущество будет заморожено, а лоты и предложения сняты с маркета.':'Подтвердить '+mode+' для '+target+'?'))return;
    const button=form.querySelector('button.action');button.disabled=true;
    const key=JSON.stringify(packet);if(!adminPending)adminPending={key,requestId:crypto.randomUUID()};packet.requestId=adminPending.requestId;
    try{await enqueue(async()=>{await flushTaps();await action(packet);adminPending=null;if(target===currentPlayerId)await send({type:'sync'})});out.textContent=mode==='reset'?'Личный прогресс сброшен.':'Действие выполнено.';if(mode!=='reset')$('lookup4920').click();else detail.textContent='';}catch(e){if(e.status&&e.status<500)adminPending=null;out.textContent=e.message}finally{button.disabled=false}
@@ -1566,13 +1566,18 @@ function applySnapshot(data) {
   render();
 }
 function report(error) {
-  if (error.status === 401) {
+  const banned=error.status===403&&/^Аккаунт заблокирован(?:[.:]|$)/.test(error.message);
+  if (error.status === 401 || banned) {
     signedIn = false;
     pendingTaps.length = 0;
+    doubles.length=0;pendingAttempts=[];pendingCoins=sendingCoins=previewAuto=0;
     outstanding = null;
+    clearTimeout(tapTimer);tapTimer=undefined;
+    if(currentPlayerId)saveQueue();
+    document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
     $('gameShell').hidden = true;
     $('entry').hidden = false;
-    $('signInAgain').hidden = true;
+    $('signInAgain').hidden = error.status===401;
     $('entryMessage').textContent = error.message;
   } else toast(error.message);
 }
@@ -2040,7 +2045,7 @@ async function signIn() {
   $('entryMessage').textContent = 'Проверяем аккаунт Telegram…';
   setupTelegram();
   try{sessionStorage.removeItem('test36')}catch{}
-  api=createGameApi(telegram.initData,false);
+  api=createGameApi(telegram.initData,false,report);
   try {
     const data = await api({ type:'sync' });
     state = data.state;

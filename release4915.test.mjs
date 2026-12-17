@@ -345,3 +345,72 @@ test('4.9.24: all six chest purchases charge their own currency exactly once; st
  const poor=store.act('poor',{type:'sync'},now).state;
  assert.equal(poor.inventory.wood,0);assert.equal(poor.coins,cases.wood.cost-1);assert.equal(poor.cents,99);
 });
+
+test('4.9.38: resets restore mythic edition availability, keep others and preserve serial history',async t=>{
+ const {db,store,now,seed,tx}=setup(t);
+ const a='GR-1111111111111111',b='GR-2222222222222222';
+ seed('1',a,{ownedSkins:{silver:true,luck:true,eye:true,royal:true},extras:{eye:1}});
+ seed('2',b,{ownedSkins:{silver:true,luck:true,eye:true},skinChests:1,royalChests:1});
+ seed('3',DEV);
+ const piece=db.prepare('INSERT INTO pieces(skin,serial,owner,origin,born) VALUES(?,?,?,?,?)');
+ // Previously reset pieces represent the discrepancy seen on existing production databases.
+ for(let n=1;n<=8;n++)piece.run('eye',n,null,a,0);
+ for(let n=1;n<=5;n++)piece.run('royal',n,null,a,0);
+ piece.run('eye',9,a,a,now);piece.run('eye',10,a,a,now);piece.run('eye',11,b,a,now);
+ piece.run('royal',6,a,a,now);
+ assert.deepEqual(store.act('2',{type:'sync'},now).mythicIssued,{eye:3,royal:1});
+ const reset={type:'test36',action:op('moderation4915',{mode:'reset',target:a,reason:'Reset edition test',confirm:true})};
+ store.act('3',reset,now);
+ const current=store.act('2',{type:'sync'},now);
+ assert.deepEqual(current.mythicIssued,{eye:1,royal:0});
+ assert.ok(current.state.ownedSkins.eye);
+ assert.equal(db.prepare('SELECT owner FROM pieces WHERE skin=? AND serial=?').get('eye',11).owner,b);
+ assert.deepEqual(createLedger(db,tx).act('2',{type:'sync'},now).mythicIssued,{eye:1,royal:0});
+ const crypto=(await import('node:crypto')).default,{syncBuiltinESMExports}=await import('node:module'),original=crypto.randomInt;
+ try{
+  crypto.randomInt=n=>n-1;syncBuiltinESMExports();
+  const eye=store.act('2',op('openSkinChest'),now);
+  assert.equal(eye.result.id,'eye');assert.equal(eye.result.serial,12);
+  assert.deepEqual(eye.mythicIssued,{eye:2,royal:0});
+  const royal=store.act('2',op('openRoyalChest'),now);
+  assert.equal(royal.result.id,'royal');assert.equal(royal.result.serial,7);
+  assert.deepEqual(royal.mythicIssued,{eye:2,royal:1});
+ }finally{crypto.randomInt=original;syncBuiltinESMExports()}
+});
+
+test('4.9.38: ban freezes mining and inventory, removes listings and offers, hides profile, unban cannot earn during ban',t=>{
+ const {db,store,now,seed,tx}=setup(t),a='GR-1111111111111111',b='GR-2222222222222222';
+ const state=seed('1',a,{hearts:120,gems:321,coins:40,levels:{...defaults().levels,auto:3},ownedSkins:{silver:true,luck:true,eye:true,royal:true},extras:{eye:1},public4915:true,skinChests:2,decorOwned:{tree:true},pets4935:{corgi:true}});
+ seed('2',b,{hearts:120,ownedSkins:{silver:true,luck:true,legendary:true},public4915:true});
+ seed('3',DEV);
+ const piece=db.prepare('INSERT INTO pieces(skin,serial,owner,origin,born) VALUES(?,?,?,?,?)');
+ piece.run('eye',1,a,a,now);piece.run('eye',2,a,a,now);piece.run('royal',1,a,a,now);piece.run('legendary',1,b,b,now);
+ const listed=store.act('1',op('list',{piece:1,price:50,currency:'koins'}),now).result.lot;
+ const other=store.act('2',op('list',{piece:4,price:50,currency:'koins'}),now).result.lot;
+ store.act('1',op('bid',{lot:other,price:10,currency:'koins'}),now);
+ store.act('2',op('bid',{lot:listed,price:10,currency:'koins'}),now);
+ store.act('2',op('star',{lot:listed,on:true}),now);
+ const admin=(mode,requestId=randomUUID())=>({type:'test36',action:{type:'moderation4915',mode,target:a,reason:'Moderation test',confirm:true,requestId}});
+ const ban=admin('ban');
+ store.act('3',ban,now);store.act('3',ban,now+5000);
+ assert.deepEqual(db.prepare('SELECT seller FROM lots').all().map(x=>x.seller),[b]);
+ assert.equal(db.prepare('SELECT count(*) n FROM bids').get().n,0);
+ assert.equal(db.prepare('SELECT count(*) n FROM stars').get().n,0);
+ assert.equal(db.prepare('SELECT count(*) n FROM pieces WHERE owner=?').get(a).n,3);
+ assert.deepEqual(store.act('2',{type:'sync'},now).mythicIssued,{eye:2,royal:1});
+ assert.throws(()=>store.act('2',op('buy',{lot:listed,price:50,currency:'koins'}),now),{status:409});
+ for(const input of [{type:'sync'},op('tap',{gaps:[250]}),op('openSkinChest'),op('list',{piece:2,price:1,currency:'koins'}),op('market',{view:'stock'})])assert.throws(()=>store.act('1',input,now+1000),{status:403});
+ assert.throws(()=>store.act('2',{type:'mineProfile4925',id:a},now),{status:404});
+ assert.ok(!store.act('2',{type:'leaders4915'},now).result.some(p=>p.id===a));
+ // No earnings from the full banned interval, including after a restart.
+ const restarted=createLedger(db,tx),later=now+3600000;
+ restarted.act('3',admin('unban'),later);
+ const thawed=restarted.act('1',{type:'sync'},later);
+ for(const key of ['coins','cents','gems','hearts','skinChests','ownedSkins','extras','decorOwned','pets4935'])assert.deepEqual(thawed.state[key],state[key],key);
+ assert.equal(thawed.state.lastSave,later);
+ assert.equal(thawed.state.resetEpoch4918,1);
+ assert.throws(()=>restarted.act('1',op('tap',{gaps:[250]}),later+1000),{status:409});
+ assert.equal(db.prepare('SELECT count(*) n FROM lots WHERE seller=?').get(a).n,0);
+ assert.doesNotThrow(()=>restarted.act('1',op('list',{piece:1,price:25,currency:'koins',resetEpoch4918:1}),later));
+ assert.ok(restarted.act('1',{type:'sync'},later+60000).state.coins>state.coins);
+});
