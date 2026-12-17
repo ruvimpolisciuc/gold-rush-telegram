@@ -225,7 +225,7 @@ function double4916(previous,key){
 function cardDouble4916(card,button){
  let last=null,blockedUntil=0;
  card.addEventListener('click',e=>{
-   if(e.target.closest('button,input,select,label,a')){last=null;return}
+   if(e.target.closest('button,input,select,label,a,details')){last=null;return}
    const hit=double4916(last,'card');last=hit.next;
    if(hit.double&&!button.disabled&&performance.now()>=blockedUntil){blockedUntil=performance.now()+650;button.click()}
  });
@@ -450,7 +450,7 @@ function render() {
     limit42(buy,heartPreview.hearts,chestPrice);
     open.max=Math.max(1,Math.min(n,100));
     if(quantity(open)>Number(open.max))open.value=1;
-    $('buy'+suffix).innerHTML='Купить · '+format(Math.max(1,quantity(buy))*chestPrice)+' <img class="heart-icon" src="assets/koin495.svg" alt="коинов">';
+    $('buy'+suffix).innerHTML='Купить'+(quantity(buy)>1?' ×'+quantity(buy):'')+' · '+format(Math.max(1,quantity(buy))*chestPrice)+' <img class="heart-icon" src="assets/koin495.svg" alt="коинов">';
     if(!quantity(buy))$('buy'+suffix).innerHTML='Нужно '+format(chestPrice)+' '+koinIcon;
     $('open'+suffix).textContent='Открыть ×'+quantity(open);
   }
@@ -1323,7 +1323,8 @@ function setup() {
   for(const [suffix,kind,name] of [['Chest','Skin','Сундук сокровищ'],['Royal','Royal','Королевский сундук']]){
     for(const mode of ['buy','open']){
       const button=$(mode+suffix);
-      button.insertAdjacentHTML('beforebegin',range32(mode,suffix,name));
+      const slot=button.closest('.compactChest4937').querySelector('[data-chest-quantity]');
+      slot.innerHTML=range32(mode,suffix,name);
       $(mode+'-count-'+suffix).addEventListener('input',render);
       button.onclick=()=>chestAction(mode+kind+'Chest');
       if(mode==='buy')cardDouble4916(button.closest('.special')||button.parentElement,button);

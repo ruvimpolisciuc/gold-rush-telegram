@@ -1525,11 +1525,11 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .petActive4935 small,.petCard4935 small{color:#c7bbd0;font-size:.78rem}
 .petActive4935 h3{margin:4px 0;color:#ffebb9;font-size:1.05rem}
 .petActive4935 p{margin:2px 0;color:#d5edb5;font-size:.86rem}
-.petCase4935>.petChestArt4936{width:100%;max-width:148px;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;align-self:center}
+.compactChest4937>img,.petCase4935>.petChestArt4936{width:100%;max-width:148px;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;align-self:center}
 .petSource4936{margin:6px 0 12px;color:#c7bbd0;font-size:.79rem;line-height:1.4}
-.petCase4935>div{min-width:0}
-.petCase4935 button{margin-top:5px;min-height:40px}
-.petCase4935>p,.petCase4935>details{grid-column:1/-1;font-size:.83rem;margin:0}
+.compactChest4937>div,.petCase4935>div{min-width:0}
+.compactChest4937>div>button,.petCase4935 button{margin-top:5px;min-height:40px}
+.compactChest4937>.chestMore4937,.petCase4935>p,.petCase4935>details{grid-column:1/-1;font-size:.83rem;margin:0}
 #petOdds4935>div{display:grid;grid-template-columns:1.3fr .6fr 1.1fr;gap:6px;font-size:.77rem;padding:7px 0;border-bottom:1px solid #b7a5bf30}
 #petOdds4935>div span:last-child{text-align:right}
 .petFilters4935{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 9px}
@@ -1550,3 +1550,10 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 .dropPet4935{width:100%;height:75px;object-fit:contain;image-rendering:pixelated}
 .minePet4935{width:100%;padding:9px 12px;font-size:.8rem;color:#f9dba6;background:#302239;border:1px solid #80627f;border-radius:10px;margin:9px 0 3px}
 @media(min-width:550px){.petGrid4935{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Compact skin-chest cards match the pet chest. Controls and reward details stay available on demand. */
+.compactChest4937>.chestMore4937{width:100%;min-width:0}
+.chestMore4937>summary{padding:0;line-height:1.35;color:#e8d0a6;min-height:1.35em}
+.chestMore4937[open]>summary{padding:5px 0 9px;border-bottom:1px solid #b7a5bf30;margin-bottom:6px}
+.chestMore4937>[data-chest-quantity]{padding:0 4px}
+.chestMore4937>details{margin:2px 0}
