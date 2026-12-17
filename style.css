@@ -1512,3 +1512,40 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #tipsEnabled4934:disabled{opacity:.6}
 #training4934 #learn42{width:100%;margin:10px 0 0}
 #training4934 #learn42:disabled{opacity:.45;cursor:default}
+
+/* 4.9.35: collectible mine companions and a compact, swipeable navigation row. */
+#gameShell[data-home] #dock28{grid-template-columns:repeat(8,minmax(45px,1fr));overflow-x:auto;scrollbar-width:none}
+#dock28::-webkit-scrollbar{display:none}
+#dock28 .tab,#dock28 #transferTab{font-size:clamp(8px,2.05vw,11px);min-width:45px;white-space:normal}
+#dock28 .tab img,#dock28 .tab svg,#dock28 #transferTab img,#petNav4935{width:clamp(27px,7.4vw,37px);height:clamp(27px,7.4vw,37px);object-fit:contain}
+#petNav4935{image-rendering:pixelated}
+#pets4935{padding-bottom:20px}
+.petActive4935{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid #78617c;border-radius:16px;background:linear-gradient(135deg,#38283f,#23182e);margin:8px 0 12px}
+.petActive4935 canvas{width:116px;height:80px;object-fit:contain;background:radial-gradient(ellipse,#a6799a44,transparent 70%);image-rendering:pixelated;flex:none}
+.petActive4935 small,.petCard4935 small{color:#c7bbd0;font-size:.78rem}
+.petActive4935 h3{margin:4px 0;color:#ffebb9;font-size:1.05rem}
+.petActive4935 p{margin:2px 0;color:#d5edb5;font-size:.86rem}
+.petCase4935>canvas{width:100%;max-width:130px;aspect-ratio:52/36;image-rendering:pixelated;align-self:center}
+.petCase4935>div{min-width:0}
+.petCase4935 button{margin-top:5px;min-height:40px}
+.petCase4935>p,.petCase4935>details{grid-column:1/-1;font-size:.83rem;margin:0}
+#petOdds4935>div{display:grid;grid-template-columns:1.3fr .6fr 1.1fr;gap:6px;font-size:.77rem;padding:7px 0;border-bottom:1px solid #b7a5bf30}
+#petOdds4935>div span:last-child{text-align:right}
+.petFilters4935{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 9px}
+.petFilters4935>div{display:flex;gap:5px}
+.petFilters4935 button,.petFilters4935 select{padding:8px 12px;border:1px solid #786583;border-radius:9px;background:#30243d;color:#e8deed;font-size:.85rem}
+.petFilters4935 button.active{color:#ffe6a9;border-color:#ffce7b;background:#513852}
+.petGrid4935{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.petCard4935{display:flex;flex-direction:column;align-items:center;min-width:0;gap:4px;padding:9px;border:1px solid var(--petRim);border-radius:12px;background:radial-gradient(ellipse at 50% 26%,#51405c66,transparent 60%),linear-gradient(#32263b,#241c31);text-align:center}
+.petCard4935 canvas{width:104px;height:72px;max-width:100%;aspect-ratio:52/36;image-rendering:pixelated;object-fit:contain}
+.petCard4935 strong{font-size:.84rem;line-height:1.18;min-height:2.35em;display:grid;place-items:center;color:#f3e9db}
+.petCard4935 small{color:var(--petRim)}
+.petCard4935 b{font-size:.77rem;color:#f9dba6}
+.petCard4935 button{width:100%;margin-top:5px;min-height:32px;font-size:.73rem;border-radius:8px;border:1px solid #8e748f;background:#44314f;color:#ffdf9f;padding:4px 2px}
+.petCard4935[data-owned=false] canvas{opacity:.76}
+.petCard4935[data-active=true]{box-shadow:inset 0 0 0 1px #ffcf85,0 0 10px #e2aa4c30;border-color:#ffcf85}
+.petCard4935[data-active=true] button{background:#755a3d;color:#ffe9b5;opacity:1}
+.petCard4935 button:disabled:not([data-active=true]){opacity:.8}
+.dropPet4935{width:100%;height:75px;object-fit:contain;image-rendering:pixelated}
+.minePet4935{width:100%;padding:9px 12px;font-size:.8rem;color:#f9dba6;background:#302239;border:1px solid #80627f;border-radius:10px;margin:9px 0 3px}
+@media(min-width:550px){.petGrid4935{grid-template-columns:repeat(3,minmax(0,1fr))}}

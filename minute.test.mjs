@@ -702,7 +702,7 @@ test('4.9.24: a fast click pair and another chest cannot start a second purchase
  assert.equal(packets.length,3);
 });
 
-test('4.9.34: tutorial visits fourteen current destinations, supports back, reversible setting, skip and replay',async()=>{
+test('4.9.34: tutorial visits fifteen current destinations, supports back, reversible setting, skip and replay',async()=>{
  const src=readFileSync(new URL('./game.js',import.meta.url),'utf8'),html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
  const code=src.slice(src.indexOf(' const lessons=[',src.indexOf('function setup42')),src.indexOf('\n}\nconst spoken42'));
  const elements=new Map(),visited=[],highlighted=[],stored=new Map();
@@ -715,14 +715,14 @@ test('4.9.34: tutorial visits fourteen current destinations, supports back, reve
  },querySelectorAll(){return []},addEventListener(){},hidden:false};
  let timer; const state={mine4925:{},clicks:0},packets=[];
  const env=vm.createContext({$:el,document,settings:el('settings'),tour:el('tour42'),staffMode4920:()=>false,localPlayerKey:()=> 'test',read44:(k,d)=>stored.get(k)||d,write44:(k,v)=>stored.set(k,v),setInterval:f=>{timer=f},clearTimeout(){},setTimeout(){},performance:{now:()=>0},signedIn:true,state,drag33:false,busy31:false,confirm31:false,guidanceEvent4934(){},crypto:{randomUUID:()=> 'uuid'},enqueue:f=>f(),flushTaps:async()=>{},send:async p=>{packets.push(p);state.noTips44=!p.enabled},report:e=>{throw e}});
- vm.runInContext(code,env);timer();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 14');
- for(let i=1;i<14;i++)el('next42').onclick();
- assert.equal(el('tourProgress4933').textContent,'14 / 14');
- el('prev42').onclick();assert.equal(el('tourProgress4933').textContent,'13 / 14');
+ vm.runInContext(code,env);timer();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 15');
+ for(let i=1;i<15;i++)el('next42').onclick();
+ assert.equal(el('tourProgress4933').textContent,'15 / 15');
+ el('prev42').onclick();assert.equal(el('tourProgress4933').textContent,'14 / 15');
  el('next42').onclick();el('next42').onclick();assert.equal(el('tour42').open,false);
  assert.ok(visited.includes('#chestNav [data-tab="owned"]'));assert.ok(visited.includes('#dock28 [data-tab="leaders4915"]'));
  assert.ok(highlighted.includes('.mineNav4930'));assert.ok(stored.get('guidance4934:test').finished);assert.ok(highlighted.includes('#skinInfo497'));
- el('learn42').onclick();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 14');
+ el('learn42').onclick();assert.equal(el('tour42').open,true);assert.equal(el('tourProgress4933').textContent,'1 / 15');
  el('skip42').onclick();assert.equal(el('tour42').open,false);assert.equal(packets.length,0);
  el('tipsEnabled4934').checked=false;await el('tipsEnabled4934').onchange();
  assert.equal(state.noTips44,true);assert.equal(el('learn42').disabled,true);assert.equal(packets[0].type,'setTips4934');

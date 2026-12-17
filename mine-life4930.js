@@ -1,6 +1,7 @@
 // Original mine props, shared by the mining screen and IIWII's workshop.
 // Cosmetic only: no account fields, timers on the server or reward mutations.
-import {animal38} from './studio38.js?v=4934-release1';
+import {drawPet4935} from './pet-art4935.js?v=4935-release1';
+import {animal38} from './studio38.js?v=4935-release1';
 
 const limit=n=>Math.max(0,Math.min(100,Math.floor(Number(n)||0)));
 const hue=(h,s,l)=>'hsl('+h+' '+s+'% '+l+'%)';
@@ -162,7 +163,7 @@ export function createMineLife4930(canvas,floorRatio){
   size={w,h,logicalH};
  }
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
- function paint(now,m,robotX,pose,still=false,accent=38,pickHue=accent){
+ function paint(now,m,robotX,pose,still=false,accent=38,pickHue=accent,petKey=hasMineDog4930(m.robot)?'starter':null){
   if(!size)resize();if(!size)return;
   const floor=Math.round(size.logicalH*floorRatio);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;
@@ -181,17 +182,17 @@ export function createMineLife4930(canvas,floorRatio){
   if(follower===null||now-last>1000||still)follower=target;
   else follower+=(target-follower)*Math.min(1,Math.max(0,now-last)/150);
   last=now;
-  if(!hasMineDog4930(m.robot))return;
+  if(!petKey)return;
   const move=pose.mode==='walk'||Math.abs(follower-target)>.018,t=still?5:move?(now/1000)%4:5+(now/1000)%4;
   const facing=move&&Math.abs(target-follower)>.001?(target<follower?-1:1):(robotX<follower?-1:1);
-  animal38(dc,'dog38',t);
+  if(petKey==='starter')animal38(dc,'dog38',t);else drawPet4935(dc,petKey,t);
   const w=36*320/size.w,h=w*36/52;
   ctx.save();ctx.translate(follower*320,floor-1);ctx.scale(facing,1);
   ctx.drawImage(dog,-w/2,-h*34/36,w,h);ctx.restore();
  }
  return {paint,resize};
 }
-export function profileDog4930(){
+export function profileDog4930(petKey='starter'){
  const dog=document.createElement('canvas');dog.className='mineProfileDog4930';dog.width=52;dog.height=36;dog.setAttribute('aria-hidden','true');
- animal38(dog.getContext('2d'),'dog38',5);return dog;
+ drawPet4935(dog.getContext('2d'),petKey,5);return dog;
 }
