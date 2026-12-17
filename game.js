@@ -3891,6 +3891,12 @@ function setupPets4935(){
 }
 function renderPets4935(){
  if(!petsReady4935)return;
+ const nav=$('petNav4935'),equipped=equippedPet4935(state);
+ if(nav&&nav.dataset.petKey!==String(equipped)){
+  nav.dataset.petKey=String(equipped);
+  if(equipped){const portrait=document.createElement('canvas');portrait.width=104;portrait.height=72;const ctx=portrait.getContext('2d');ctx.imageSmoothingEnabled=false;drawPet4935(ctx,equipped,10);nav.src=portrait.toDataURL('image/png');nav.alt=pets4935[equipped]?.name||'Питомец';}
+  else {nav.src='assets/nav/dock-pets-4953.webp';nav.alt='Питомцы';}
+ }
  const enabled=!!state.petFeature4935&&!!state.mine4925,stock=state.petChests4935||0;
  $('petStore4935').hidden=!enabled;$('petStock4935').hidden=!stock;
  for(const id of ['buyPet4935','buyPetCase4935'])$(id).disabled=!enabled||chestPurchaseBlocked4924();
