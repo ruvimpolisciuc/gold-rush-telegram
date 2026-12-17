@@ -225,9 +225,9 @@ export function createMineLife4930(canvas,floorRatio){
   if(!size)resize();if(!size)return;
   const floor=Math.round(size.logicalH*floorRatio);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;
-  const ride=cartMotion4930(now,still);paintCart(ride,floor,accent);
+  const ride=cartMotion4930(now,still);if(m.depth>0)paintCart({...ride,x:ride.x*.79},floor,accent);
   // Lanterns and machinery are animated by the selected panorama floor overlay.
-  if(!still&&pose.mode!=='rest')drawPickParticles4933(ctx,m.pick,robotX*320+pose.dir*12,floor-25,now,pickHue,.65,.85);
+  if(m.depth>0&&!still&&pose.mode!=='rest')drawPickParticles4933(ctx,m.pick,robotX*320+pose.dir*12,floor-25,now,pickHue,.65,.85);
   const target=dogTarget4930(robotX,pose.dir);
   if(follower===null||now-last>1000||still)follower=target;
   else follower+=(target-follower)*Math.min(1,Math.max(0,now-last)/150);

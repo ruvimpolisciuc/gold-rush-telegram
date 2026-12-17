@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=4947-release1">
-  <script type="module" src="locale44.js?v=4947-release1"></script>
-  <script type="module" src="game.js?v=4947-release1"></script>
+  <link rel="stylesheet" href="style.css?v=4948-release1">
+  <script type="module" src="locale44.js?v=4948-release1"></script>
+  <script type="module" src="game.js?v=4948-release1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -119,7 +119,7 @@
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
 </template>
-    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Уровень майнинга и уровень игрока совпадают. Улучшение опыта за рубины ускоряет их рост. Глубина шахты не может превышать уровень майнинга.</p><p>Улучшения шахты, Иви и кирки увеличивают добычу. Чтобы ручная игра оставалась выгоднее, Иви добывает не более половины дохода от базового ручного нажатия в секунду и не более 0,25 токина/с.</p><p>За первое улучшение шахты бесплатно выдаётся собака. Другие питомцы выпадают только из сундука питомцев. Каждая глубина имеет уникальный фон, руду и оборудование. Вагонетка приезжает и уезжает автоматически.</p><p>Свободно листай непрерывную шахту вверх или вниз, чтобы посмотреть глубины от 0 до 100. Неоткрытые глубины доступны только для просмотра. Кнопка «К Иви» возвращает на текущий этаж.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
+    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Уровень майнинга и уровень игрока совпадают. Улучшение опыта за рубины ускоряет их рост. Глубина шахты не может превышать уровень майнинга.</p><p>Улучшения шахты, Иви и кирки увеличивают добычу. Чтобы ручная игра оставалась выгоднее, Иви добывает не более половины дохода от базового ручного нажатия в секунду и не более 0,25 токина/с.</p><p>За первое улучшение шахты бесплатно выдаётся собака. Другие питомцы выпадают только из сундука питомцев. Каждая глубина имеет уникальный фон и руду. Лифт и вагонетки движутся автоматически. Звуки шахты можно отключить в настройках.</p><p>Свободно листай непрерывную шахту вверх или вниз, чтобы посмотреть глубины от 0 до 100. Неоткрытые глубины доступны только для просмотра. Кнопка «К Иви» возвращает на текущий этаж.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
     <section id="leaders4915" class="page">
       <header class="section-head"><h2>Рейтинг игроков</h2></header>
       <div id="rankSort4915" role="group" aria-label="Рейтинг по" data-value="clicks"><button data-sort="clicks" aria-pressed="true"><img src="assets/nav/game-29.webp" alt="">Нажатия</button><button data-sort="gold" aria-pressed="false"><img src="assets/currency.webp" alt="">Токины</button><button data-sort="rubies" aria-pressed="false"><img src="assets/ruby.webp" alt="">Рубины</button><button data-sort="koins" aria-pressed="false"><img src="assets/koin495.svg" alt="">Коины</button></div>
@@ -256,7 +256,9 @@
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Звук <input type="checkbox" id="sound44"></label>
 <label>Иви <input type="range" min="0" max="100" id="bot44"></label>
-<label>Погода <input type="range" min="0" max="100" id="rain44"></label></div>
+<label>Погода <input type="range" min="0" max="100" id="rain44"></label>
+<label>Звуки шахты <input type="checkbox" id="mineSound4948" checked></label>
+<label>Громкость шахты <input type="range" min="0" max="100" id="mine44" value="35"></label></div>
 <div class="services472"><button id="promoOpen46">Промокоды</button></div><button id="editName">Изменить имя</button><button id="openModeration4915">Жалобы и модерация</button><section id="training4934" aria-label="Обучение"><label class="trainingSwitch4934" for="tipsEnabled4934"><span><b>Обучение и подсказки</b><small>Иви поможет освоиться в игре и подскажет при затруднениях.</small></span><input id="tipsEnabled4934" type="checkbox" role="switch" checked></label><button id="learn42">Пройти обучение заново</button></section>
 
 <button data-close42>Закрыть</button></dialog>

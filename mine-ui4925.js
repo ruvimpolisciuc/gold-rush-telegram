@@ -1,11 +1,10 @@
-import {focusPanorama4947,subscribePanorama4947} from './mine-art4947.js?v=4947-release1';
-import {drawPanoramaEffects4947} from './mine-panorama4947.js?v=4947-release1';
-import {createMineExplorer4946} from './mine-explorer4946.js?v=4947-release1';
+import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-release1';
+import {createMineExplorer4946} from './mine-explorer4946.js?v=4948-release1';
 import {equippedPet4935,pets4935,petRateMilli4935,petRateText4936,ownsPet4935} from './pets4935.js?v=4936-release1';
-import {createMineLife4930,hasMineDog4930,profileDog4930,pickHasParticles4933} from './mine-life4930.js?v=4947-release1';
+import {createMineLife4930,hasMineDog4930,profileDog4930,pickHasParticles4933} from './mine-life4930.js?v=4948-release1';
 import {avatarMarkup4926,createAvatar4926,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4945-release1';
 import {clickPower,levelInfo} from './rules.js?v=4945-release1';
-import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4947-release1';
+import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4948-release1';
 const $=id=>document.getElementById(id);
 const formatters4940=Object.fromEntries(['en-US','ru-RU'].map(lang=>[lang,[2,4].map(maximumFractionDigits=>new Intl.NumberFormat(lang,{maximumFractionDigits}))]));
 const fmt=n=>formatters4940[window.en44?'en-US':'ru-RU'][0].format(n);
@@ -37,7 +36,7 @@ export function createMineUI4925({getState,getProgress=()=>levelInfo(getState())
  const root=$('mine4925'),bg=$('mineBg4925').getContext('2d'),cards=$('mineCards4928'),kinds=['robot','depth','pick'];
  bg.scale(2,2);const life=createMineLife4930($('mineLife4930'),140/180);
  let browseLoad=0,artFocus=-1;
- const explorer=createMineExplorer4946({viewport:$('mineViewport4946'),active:$('mineActiveFloor4946'),up:$('mineUp4946'),down:$('mineDown4946'),back:$('mineBack4946'),readout:$('mineBrowseStatus4946'),draw:drawMine4925,animate:drawPanoramaEffects4947,still,changed:depth=>{
+ const explorer=createMineExplorer4946({viewport:$('mineViewport4946'),active:$('mineActiveFloor4946'),up:$('mineUp4946'),down:$('mineDown4946'),back:$('mineBack4946'),readout:$('mineBrowseStatus4946'),draw:drawMine4925,still,changed:depth=>{
    const spec=mineSpec4925('depth',depth);set('mineRegion4925',tr(spec.name,spec.nameEn));set('mineDepth4925',depth+' / 100');
    set('minePictureDepth4947',depth+' / 100');
    clearTimeout(browseLoad);browseLoad=setTimeout(()=>focusPanorama4947(depth),150);
@@ -114,10 +113,10 @@ export function createMineUI4925({getState,getProgress=()=>levelInfo(getState())
  }
  function tick(now){
   const m=getState().mine4925;if(!m||now-frame<(still()?1000:30))return;frame=now;
-  if(sceneVisible)explorer.paintEffects(now,still());
+  if(sceneVisible)explorer.paintLift(now,still());
   if(sceneVisible&&Math.abs(explorer.selected()-m.depth)<=1){const avatar=$('mineAvatar4926').firstElementChild,hot=$('mineRobotHot4925');
    if(avatar){const pose=mineMotion4929(now,still()),left=pose.x*100+'%';if(hot.style.left!==left)hot.style.left=left;applyMinePose4929(avatar,pose);life.paint(now,m,pose.x,pose,still(),mineSpec4925('depth',m.depth).hue,mineSpec4925('pick',m.pick).hue,equippedPet4935(getState()));}}
   if(pickVisible&&!still()&&pickHasParticles4933(views.pick.stamp)&&Math.floor(now/120)!==lastPickFrame){lastPickFrame=Math.floor(now/120);const v=views.pick;drawMiningIcon4925(v.preview.getContext('2d'),'pick',v.stamp,now);}
  }
- return {render,tick,refreshExplorer:explorer.refresh}
+ return {render,tick,refreshExplorer:explorer.refresh,soundState:()=>({visible:sceneVisible,depth:explorer.selected()})}
 }

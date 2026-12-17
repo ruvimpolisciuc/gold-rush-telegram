@@ -23,7 +23,7 @@ test('world geometry uses continuous global coordinates and native free scrollin
  const css=src('./style.css'),html=src('./index.html'),ui=src('./mine-ui4925.js');
  assert.match(css,/scroll-snap-type:none/);assert.doesNotMatch(css,/\.mineFloor4946\{[^}]*assets\/mine\.png/);
  assert.match(html,/id="minePictureDepth4947"/);
- assert.match(ui,/explorer\.paintEffects\(now,still\(\)\)/);
+ assert.match(ui,/explorer\.paintLift\(now,still\(\)\)/);
  assert.match(src('./mine4925.js'),/return drawPanoramaArt4947\(c,level\)/);
 });
 test('draw full world band and bounded lightweight active-floor animation',()=>{

@@ -1590,7 +1590,7 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x
 .mineExplorer4946{touch-action:pan-y}
 .mineViewport4946{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-snap-type:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#29162f}
 .mineViewport4946::-webkit-scrollbar{display:none}
-.mineFloor4946{position:relative;width:100%;height:100%;overflow:hidden;background:#29162f url("assets/mine-panorama-preview-4947.webp") 0 0 / 1100% 1000% no-repeat}
+.mineFloor4946{position:relative;width:100%;height:100%;overflow:hidden;background:#29162f url("assets/mine-panorama-preview-4948.webp") 0 0 / 1100% 1000% no-repeat}
 .mineActiveFloor4946{position:absolute;inset:0;overflow:hidden}
 .mineExplorer4946>.mineActiveFloor4946{visibility:hidden}
 .mineExploreControls4946{position:absolute;z-index:5;bottom:4px;left:7px;right:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
@@ -1608,3 +1608,7 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x
 .minePictureDepth4947{position:absolute;top:6px;left:7px;z-index:5;padding:5px 8px;border:1px solid #a78563;border-radius:7px;color:#ffe0ac;background:#201525df;font:600 clamp(10px,2.8vw,13px)/1.1 system-ui;pointer-events:none;text-shadow:0 1px 2px #170d1e}
 .mineFX4947{z-index:1;pointer-events:none}
 #mineScene4922::before{background:#211526}
+
+/* A single cabin moves in the continuous empty elevator shaft. */
+.mineViewport4946 .mineLift4948{position:absolute;inset:auto;left:86%;width:9.2%;height:auto;aspect-ratio:28/35;z-index:3;pointer-events:none;image-rendering:pixelated}
+.mineViewport4946 .mineLift4948[hidden]{display:none!important}

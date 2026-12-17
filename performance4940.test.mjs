@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {applyMinePose4929,mineMotion4929} from './mine-avatar4926.js';
+import {createMineSound4948} from './mine-sound4948.js';
 import {createMineLife4930} from './mine-life4930.js';
 const js=readFileSync(new URL('./game.js',import.meta.url),'utf8');
 function node(value=''){
@@ -19,7 +20,7 @@ function harness(){
   $:id=>elements[id],window:{en44:false},document:{hidden:false},performance:{now:()=>now},
   requestAnimationFrame(){},signedIn:true,page:'click',developerMode4920:false,comboFx4939:null,stopComboFx4939(){},
   updateCompanion(){counts.companion++},drawAura28(){counts.aura++},tickComboFx4939(){},animateCoin(){counts.spring++},
-  mineController4925:{tick(){counts.cabin++}},combo:0,lastTap:-Infinity,state:{activeSkin:'luck'},heartPreview:{},
+  mineController4925:{tick(){counts.cabin++}},mineSound4948:createMineSound4948({getContext:()=>null}),combo:0,lastTap:-Infinity,state:{activeSkin:'luck'},heartPreview:{},
   comboWindow:()=>1000,comboMultiplier:n=>n>=100?2:n>=50?1.5:1,perks498:()=>({myth:false}),serverTime:()=>now,
   format:String,console
  });

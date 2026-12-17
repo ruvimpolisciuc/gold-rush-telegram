@@ -1,4 +1,6 @@
-import {focusPanorama4947,subscribePanorama4947} from './mine-art4947.js?v=4947-release1';
+import {createMineSound4948} from './mine-sound4948.js?v=4948-release1';
+import {liftPose4948} from './mine-lift4948.js?v=4948-release1';
+import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-release1';
 'use strict';
 
 const $ = id => document.getElementById(id);
@@ -22,16 +24,18 @@ function html4940(el,value){
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
 import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4945-release1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4947-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4948-release1';
 import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4945-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4947-release1';
-import {createMineLife4930} from './mine-life4930.js?v=4947-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4948-release1';
+import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4948-release1';
 import {createGameApi} from './online.js?v=4938-release1';
 import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4945-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
+const mineSound4948=createMineSound4948({getContext:()=>audio37});
+let mineSoundCheck4948=-Infinity,mineMainVisible4948=true;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
 const staffMode4920=()=>developerMode4920&&!!state.canTest;
 let toastTimer;
@@ -1358,6 +1362,10 @@ function setup() {
   $('buyDawn28').onclick=()=>{$('dawn28').close();runAction('skin',{key:'dawn'})};
   $('cancelDawn28').onclick=()=>$('dawn28').close();
   $("walker").addEventListener("animationend",e=>{if(e.animationName==="jump25"||e.animationName==="jump26")delete companion.dataset.party});
+  document.addEventListener('pointerdown',()=>{
+   if(!prefs44.sound44||!prefs44.mineSound4948||!prefs44.mine44||(page!=='cabin'&&page!=='click')||audio37?.state==='running')return;
+   try{audio37??=new (window.AudioContext||window.webkitAudioContext)();audio37.resume().catch(()=>{})}catch{}
+  },{passive:true});
   mineController4925=createMineUI4925({getState:()=>state,getProgress:xpNow,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
   $('chatButton').onclick=()=>document.querySelector('#dock28 [data-tab="cabin"]').click();
   $('walker').onclick=()=>openLog();
@@ -1551,10 +1559,24 @@ function setupTelegram() {
   }
 }
 let previous = performance.now(),meterFrame4940=-Infinity,meterCombo4940=-1,meterLanguage4940;
+function updateMineSound4948(now){
+ const m=state.mine4925;
+ if(!m||!audio37||audio37.state!=='running'||developerMode4920||!prefs44.sound44||!prefs44.mineSound4948||!prefs44.mine44||(page!=='click'&&page!=='cabin')){mineSound4948.stop();return}
+ let visible=true,depth=m.depth;
+ if(page==='cabin'){const info=mineController4925?.soundState();visible=!!info?.visible;depth=info?.depth??m.depth}
+ else{
+  if(now-mineSoundCheck4948>450){mineSoundCheck4948=now;const r=$('mineScene4922').getBoundingClientRect();mineMainVisible4948=r.bottom>0&&r.top<innerHeight}
+  visible=mineMainVisible4948;
+ }
+ if(!visible){mineSound4948.stop();return}
+ const actual=depth===m.depth,still=reduceMotion.matches;
+ mineSound4948.tick(now,{depth,volume:prefs44.mine44,pose:actual?mineMotion4929(now,still):null,cart:actual?cartMotion4930(now,still):null,lift:page==='cabin'?liftPose4948(now,m.depth,still):null});
+}
 function tick(now) {
   requestAnimationFrame(tick);
   const dt=Math.min((now-previous)/1000,.25);previous=now;
-  if(!signedIn||document.hidden){stopComboFx4939();return}
+  if(!signedIn||document.hidden){stopComboFx4939();mineSound4948.stop();return}
+  updateMineSound4948(now);
   const playing=page==='click'&&!developerMode4920;
   if(playing){
     updateCompanion(now);drawAura28(now);
@@ -2226,7 +2248,7 @@ function saveBeforeExit() {
   if (signedIn && (pendingTaps.length || outstanding)) {saveQueue();enqueue(flushTaps).catch(report);}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {stopComboFx4939();saveBeforeExit();}
+  if (document.hidden) {stopComboFx4939();mineSound4948.stop();saveBeforeExit();}
   else synchronize(true);
 });
 window.addEventListener('pagehide', saveBeforeExit);
@@ -3786,7 +3808,7 @@ function hintIndex44(s,seen,now){
  ];
  return options.find(([id,ok])=>ok&&!seen.has(id))?.[0]??-1;
 }
-const prefs44={sound44:true,bot44:48,rain44:25,...read44('sound44',{})},buses44={};
+const prefs44={sound44:true,bot44:48,rain44:25,mineSound4948:true,mine44:35,...read44('sound44',{})},buses44={};
 function bus44(channel){
  if(!buses44[channel]){
   const gain=audio37.createGain();
@@ -3817,17 +3839,21 @@ function controls44(){
   b.onclick=()=>{menu.value=opt.value;menu.onchange();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
   $('groups44').appendChild(b);
  }
- for(const key of ['sound44','bot44','rain44']){
-   const el=$(key),toggle=key==='sound44';
+ for(const key of ['sound44','bot44','rain44','mineSound4948','mine44']){
+   const el=$(key),toggle=key==='sound44'||key==='mineSound4948';
    if(toggle)el.checked=prefs44[key];else el.value=prefs44[key];
    el.oninput=()=>{
     prefs44[key]=toggle?el.checked:+el.value;write44('sound44',prefs44);
     for(const [k,bus] of Object.entries(buses44))bus.gain.setTargetAtTime(prefs44.sound44?prefs44[k]/100:0,audio37.currentTime,.012);
-    $('bot44').disabled=$('rain44').disabled=!prefs44.sound44;
+    $('bot44').disabled=$('rain44').disabled=$('mineSound4948').disabled=!prefs44.sound44;
+    $('mine44').disabled=!prefs44.sound44||!prefs44.mineSound4948;
+    if(!prefs44.sound44||!prefs44.mineSound4948||!prefs44.mine44)mineSound4948.stop();
    };
-   el.onchange=()=>{if(key==='rain44')thunder37();else chirp44('go')};
+   el.onchange=()=>{if(key==='rain44')thunder37();else if(key==='bot44'||key==='sound44')chirp44('go')};
  }
- $('bot44').disabled=$('rain44').disabled=!prefs44.sound44;
+ $('bot44').disabled=$('rain44').disabled=$('mineSound4948').disabled=!prefs44.sound44;
+    $('mine44').disabled=!prefs44.sound44||!prefs44.mineSound4948;
+    if(!prefs44.sound44||!prefs44.mineSound4948||!prefs44.mine44)mineSound4948.stop();
 }
 
 // Pet collection is rendered from the server snapshot; only the server chooses and awards pets.
