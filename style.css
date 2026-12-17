@@ -1518,14 +1518,15 @@ dialog::backdrop{background:#10091c8a;-webkit-backdrop-filter:blur(5px);backdrop
 #dock28::-webkit-scrollbar{display:none}
 #dock28 .tab,#dock28 #transferTab{font-size:clamp(8px,2.05vw,11px);min-width:45px;white-space:normal}
 #dock28 .tab img,#dock28 .tab svg,#dock28 #transferTab img,#petNav4935{width:clamp(27px,7.4vw,37px);height:clamp(27px,7.4vw,37px);object-fit:contain}
-#petNav4935{image-rendering:pixelated}
+#dock28 #petNav4935{width:clamp(34px,8.8vw,44px);height:clamp(34px,8.8vw,44px);image-rendering:pixelated;flex:none;object-fit:contain}
 #pets4935{padding-bottom:20px}
 .petActive4935{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid #78617c;border-radius:16px;background:linear-gradient(135deg,#38283f,#23182e);margin:8px 0 12px}
 .petActive4935 canvas{width:116px;height:80px;object-fit:contain;background:radial-gradient(ellipse,#a6799a44,transparent 70%);image-rendering:pixelated;flex:none}
 .petActive4935 small,.petCard4935 small{color:#c7bbd0;font-size:.78rem}
 .petActive4935 h3{margin:4px 0;color:#ffebb9;font-size:1.05rem}
 .petActive4935 p{margin:2px 0;color:#d5edb5;font-size:.86rem}
-.petCase4935>canvas{width:100%;max-width:130px;aspect-ratio:52/36;image-rendering:pixelated;align-self:center}
+.petCase4935>.petChestArt4936{width:100%;max-width:148px;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;align-self:center}
+.petSource4936{margin:6px 0 12px;color:#c7bbd0;font-size:.79rem;line-height:1.4}
 .petCase4935>div{min-width:0}
 .petCase4935 button{margin-top:5px;min-height:40px}
 .petCase4935>p,.petCase4935>details{grid-column:1/-1;font-size:.83rem;margin:0}

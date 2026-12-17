@@ -2,16 +2,16 @@
 
 const $ = id => document.getElementById(id);
 const format = number => number.toLocaleString('ru-RU',{maximumFractionDigits:1});
-import {art,clothesMarkup} from "./outfit.js?v=4935-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4935-release1';
-import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4935-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4935-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4935-release1';
-import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,PET_PRICE4935} from './pets4935.js?v=4935-release1';
-import {drawPet4935,drawPetChest4935} from './pet-art4935.js?v=4935-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4935-release1';
-import {createMineLife4930} from './mine-life4930.js?v=4935-release1';
-import {createGameApi} from './online.js?v=4935-release1';
+import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4936-release1';
+import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4936-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4936-release1';
+import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
+import {drawPet4935} from './pet-art4935.js?v=4936-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4936-release1';
+import {createMineLife4930} from './mine-life4930.js?v=4936-release1';
+import {createGameApi} from './online.js?v=4936-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 let developerMode4920=false,adminApi4920=null,developerReturn4920="click";
@@ -904,7 +904,7 @@ function showBatchReward4923(result){
  modal.classList.remove('reveal26','hidden');modal.dataset.batch4923='yes';
  $('rewardTitle').textContent='Открыто · '+format(drops.length);
  const skinsWon=drops.filter(d=>d.id).length;
- $('rewardText').innerHTML=[skinsWon?'Скины · '+format(skinsWon):'',drops.some(d=>d.kind==='pet')?'Животные · '+format(drops.filter(d=>d.kind==='pet').length):'',result.gems?'+'+format(result.gems)+' '+rubyIcon:'',result.bonus?'+'+format(result.bonus)+' '+gold498():'',result.koins?'+'+format(result.koins)+' '+koinIcon:''].filter(Boolean).join(' · ');
+ $('rewardText').innerHTML=[skinsWon?'Скины · '+format(skinsWon):'',drops.some(d=>d.kind==='pet')?'Питомцы · '+format(drops.filter(d=>d.kind==='pet').length):'',result.gems?'+'+format(result.gems)+' '+rubyIcon:'',result.bonus?'+'+format(result.bonus)+' '+gold498():'',result.koins?'+'+format(result.koins)+' '+koinIcon:''].filter(Boolean).join(' · ');
  $('loot33').innerHTML=lootMarkup33(drops);
  for(const c of $('loot33').querySelectorAll('[data-pet-drop]'))drawPet4935(c.getContext('2d'),c.dataset.petDrop,5);
  modal.showModal();$('loot33').scrollTop=0;$('closeModal').focus({preventScroll:true});
@@ -3348,7 +3348,7 @@ function setup42(){
   "cabin",
   ".mineNav4930",
   "Три улучшения шахты",
-  "Нажми «Шахта», «Иви» или «Кирка»: каждая кнопка ведёт к своему улучшению. Прокачка шахты меняет её вид, Иви получает одежду и собаку, кирки повышают добычу."
+  "Нажми «Шахта», «Иви» или «Кирка»: каждая кнопка ведёт к своему улучшению. Первое улучшение шахты даёт бесплатную собаку. Прокачка шахты меняет её вид, Иви получает одежду, кирки повышают добычу."
  ],
  [
   "cabin",
@@ -3378,7 +3378,7 @@ function setup42(){
   "cases",
   "#chestNav",
   "Купить сундуки",
-  "Во вкладке «Купить» выбирай сундуки. За токины покупаются сундуки с рубинами, за коины — сундуки со скинами, за рубины — сундуки животных."
+  "Во вкладке «Купить» выбирай сундуки. За токины покупаются сундуки с рубинами, за коины — сундуки со скинами, за рубины — сундуки питомцев."
  ],
  [
   "owned",
@@ -3413,8 +3413,8 @@ function setup42(){
  [
   "pets4935",
   "#petChestPanel4935",
-  "Животные",
-  "В сундуке за 100 рубинов находится случайный питомец. Повторка возвращает 99 рубинов. Выбирай одного питомца из коллекции: он сопровождает Иви и добывает от 0,005 до 0,3 токина в секунду, в том числе офлайн до 24 часов."
+  "Питомцы",
+  "Любого питомца, кроме базовой собаки, можно получить только из сундука за 100 рубинов. Повторка возвращает 99 рубинов. Выбирай одного полученного питомца: он сопровождает Иви и добывает от 0,005 до 0,300 токина в секунду, в том числе офлайн до 24 часов."
  ],
  [
   "click",
@@ -3690,7 +3690,7 @@ function controls44(){
 
 // Pet collection is rendered from the server snapshot; only the server chooses and awards pets.
 let petsReady4935=false,petsStamp4935='',petFilter4935=false,petEquipBusy4935=false;
-const petRateText4935=m=>Number(m/1000).toLocaleString('ru-RU',{maximumFractionDigits:3});
+const petRateText4935=m=>petRateText4936(m);
 function setupPets4935(){
  const buy=()=>purchaseChest4924({type:'buyPetChest4935',count:1});
  const open=()=>openChest4920({type:'openBatch4923',counts:{pet:1}});
@@ -3699,8 +3699,16 @@ function setupPets4935(){
  $('retryPetBuy4935').onclick=()=>purchaseChest4924(null,true);
  $('retryPetOpen4935').onclick=()=>openChest4920(null,true);
  $('minePet4935').onclick=()=>document.querySelector('#dock28 [data-tab="pets4935"]').click();
- for(const c of document.querySelectorAll('[data-pet-chest]'))drawPetChest4935(c.getContext('2d'));
- drawPet4935($('petNav4935').getContext('2d'),'corgi',5);
+ // Square navigation artwork: the Arctic fox fills the icon instead of a tiny wide sprite.
+ const icon=$('petNav4935').getContext('2d'),fox=document.createElement('canvas');fox.width=52;fox.height=36;
+ drawPet4935(fox.getContext('2d'),'arcticfox',5);
+ icon.clearRect(0,0,52,52);icon.imageSmoothingEnabled=false;
+ icon.drawImage(fox,2,4,48,30,0,7,52,36);
+ // A small warm pedestal matches the existing menu's gold pixel accents.
+ icon.fillStyle='#68485b';icon.fillRect(8,43,36,3);
+ icon.fillStyle='#d3ad79';icon.fillRect(10,42,32,2);
+ icon.fillStyle='#f3dca6';icon.fillRect(13,42,26,1);
+
  const el=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
  for(const [i,t] of petTiers4935.entries()){
    const option=el('option',t.name);option.value=i;$('petTier4935').append(option);
@@ -3744,7 +3752,7 @@ function renderPets4935(){
    if(petFilter4935&&!have||tier!==''&&Number(tier)!==pet.tier)continue;
    const card=document.createElement('article');card.className='petCard4935';card.dataset.owned=String(have);card.dataset.active=String(selected);card.style.setProperty('--petRim',rarity.color);
    const art=document.createElement('canvas');art.width=52;art.height=36;art.setAttribute('aria-hidden','true');drawPet4935(art.getContext('2d'),key,5);
-   const name=el('strong',pet.name),tag=el('small',rarity.name),rate=el('b','+'+petRateText4935(rarity.milli)+' токина/с'),button=el('button',selected?'Выбран':have?'Выбрать':key==='starter'?'Уровень Иви 1':'Не получен');
+   const name=el('strong',pet.name),tag=el('small',rarity.name),rate=el('b','+'+petRateText4935(rarity.milli)+' токина/с'),button=el('button',selected?'Выбран':have?'Выбрать':key==='starter'?'Шахта: уровень 1':'Только из сундука');
    button.type='button';button.dataset.equipPet=key;button.disabled=!have||selected||petEquipBusy4935||!enabled;card.append(art,name,tag,rate,button);frag.append(card);
  }
  if(!frag.childNodes.length)frag.append(el('p','Нет питомцев этой редкости.'));

@@ -143,6 +143,7 @@ function applyAction(player, input, now) {
         requireThat(free||state.coins>=cost,'Недостаточно токинов.');
         if(!free)state.coins-=cost;
         m[kind]=next;result={kind,level:next,spent:free?0:cost};
+        if(kind==='depth'&&next===1)state.petStarter4936=true;
       }else requireThat(false,'Выбери улучшение шахты.');
       m.revision++;return result;
     }
@@ -544,6 +545,8 @@ export function createLedger(db, transaction, sandbox=false) {
       state.levels.duo=0;
       state.economy=29;
     }
+    // Persist the old entitlement once, before any new upgrade can be applied.
+    if(state.petStarter4936===undefined)state.petStarter4936=Boolean(state.mine4925?.robot>=1);
     state.resetVersion=490;
     return {...row,state,tap:JSON.parse(row.tap)};
   };
@@ -819,7 +822,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (!(state.frame?.length>4) && state.economy===29 && state.resetVersion===490 && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
+        if (!(state.frame?.length>4) && state.economy===29 && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
           return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }

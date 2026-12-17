@@ -1,7 +1,7 @@
-import {clothesMarkup} from './outfit.js?v=4935-release1';
-import {miningLook4926,progressLook4928} from './closet2.js?v=4935-release1';
-import {furnishings} from './rules.js?v=4935-release1';
-import {mineSpec4925,drawPick4925} from './mine4925.js?v=4935-release1';
+import {clothesMarkup} from './outfit.js?v=4936-release1';
+import {miningLook4926,progressLook4928} from './closet2.js?v=4936-release1';
+import {furnishings} from './rules.js?v=4936-release1';
+import {mineSpec4925,drawPick4925} from './mine4925.js?v=4936-release1';
 export function robotLook4926(level,manual={}){
  return miningLook4926(level,manual);
 }

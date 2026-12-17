@@ -4,8 +4,8 @@ import {randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {createLedger} from './ledger.mjs';
 import {defaults,autoUnits43,rate42} from './rules.js';
-import {newMine4925} from './mine4925.js';
-import {petPool4935,pets4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935} from './pets4935.js';
+import {newMine4925,mineSpec4925,miningXP4925} from './mine4925.js';
+import {petPool4935,pets4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935,petRateText4936} from './pets4935.js';
 function fixture(t,extra={}){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  const store=createLedger(db,f=>{db.exec('BEGIN IMMEDIATE');try{const r=f();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}});
@@ -45,9 +45,9 @@ test('mixed batch and duplicate refunds are atomic, not earnings, no duplicate i
  assert.equal(r.state.earned4915.rubies,(r.result.gems-198)*10);assert.deepEqual(act(open).result,r.result);assert.equal(act(open).state.gems,r.state.gems);
 });
 test('one pet bonus only, exact fractional accrual and 24h cap',t=>{
- const base={...defaults(),mine4925:{...newMine4925(),robot:1}};
+ const base={...defaults(),mine4925:{...newMine4925(),depth:1}};
  assert.equal(equippedPet4935(base),'starter');assert.equal(petRateMilli4935(base),5);
- const plain={...base,mine4925:{...base.mine4925,robot:0}},withPet={...plain,pets4935:{lion:true,beagle:true},activePet4935:'beagle'};
+ const plain={...base,mine4925:{...base.mine4925,depth:0}},withPet={...plain,pets4935:{lion:true,beagle:true},activePet4935:'beagle'};
  assert.equal(autoUnits43(withPet,1)-autoUnits43(plain,1),12.5);assert.equal(rate42(withPet)-rate42(plain),2.5);
  const split=autoUnits43({...withPet,units43:autoUnits43(withPet,1)%25},1);
  assert.equal(Math.floor(autoUnits43(withPet,1)/25)+Math.floor(split/25),Math.floor(autoUnits43(withPet,2)/25));
@@ -64,6 +64,10 @@ test('pet tab, tutorial, both chest locations and result cards are wired to auth
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  for(const id of ['petNav4935','petGrid4935','buyPet4935','buyPetCase4935','openPet4935','openPetCase4935','petStock4935','petChestPanel4935','minePet4935','petOdds4935'])assert.equal(html.split('id="'+id+'"').length,2,id);
  assert.match(html,/data-tab="cabin"[^]*data-tab="pets4935"[^]*data-tab="skins"/);
+ assert.match(html,/data-tab="pets4935"><canvas[^>]*><\/canvas>Питомцы/);
+ assert.match(src,/drawPet4935\(fox.getContext\('2d'\),'arcticfox',5\)/);
+ assert.equal((html.match(/src="assets\/pet-chest-4936.png"/g)||[]).length,3);
+ assert.ok(readFileSync(new URL('./assets/pet-chest-4936.png',import.meta.url)).length>10000);
  assert.match(src,/purchaseChest4924\(\{type:'buyPetChest4935',count:1\}\)/);
  assert.match(src,/openChest4920\(\{type:'openBatch4923',counts:\{pet:1\}\}\)/);
  assert.match(src,/type:'equipPet4935',key/);
@@ -71,4 +75,35 @@ test('pet tab, tutorial, both chest locations and result cards are wired to auth
  assert.equal(counts.pet,3);assert.equal(counts.wood,2);
  const result=runInNewContext(src.slice(src.indexOf('function lootMarkup33'),src.indexOf('function showBatchReward4923'))+";lootMarkup33([{kind:'pet',pet:'lion',duplicate:true,refund:99}])",{skins:{},cases:{},pets4935,petTiers4935});
  assert.match(result,/data-pet-drop="lion"/);assert.match(result,/Повторка · \+99 рубинов/);
+});
+
+test('starter dog unlocks on the first mine upgrade, not IIWII or pickaxe; existing dogs stay',t=>{
+ const f=fixture(t,{coins:1000000,xp:miningXP4925(10)});
+ let s=f.act({type:'sync'}).state;
+ assert.equal(ownsPet4935(s,'starter'),false);
+ const upgrade=kind=>{s=f.act(f.packet('mineAction4925',{kind,level:s.mine4925[kind]+1,price:mineSpec4925(kind,s.mine4925[kind]+1).cost,revision:s.mine4925.revision})).state};
+ upgrade('robot');upgrade('pick');assert.equal(ownsPet4935(s,'starter'),false);
+ assert.throws(()=>f.act(f.packet('equipPet4935',{key:'starter'})),{status:400});
+ assert.throws(()=>f.act(f.packet('equipPet4935',{key:'arcticfox'})),{status:400});
+ upgrade('depth');assert.equal(ownsPet4935(s,'starter'),true);assert.equal(equippedPet4935(s),'starter');
+ assert.equal(s.petStarter4936,true);assert.equal(s.petChests4935||0,0);
+ assert.deepEqual(s.pets4935||{},{});
+ const old=fixture(t,{mine4925:{...newMine4925(),robot:2},petStarter4936:undefined});
+ const prev=old.act({type:'sync'}).state;assert.equal(prev.petStarter4936,true);assert.equal(equippedPet4935(prev),'starter');
+});
+test('all mythical pets accrue exactly twice the legendary rate across server syncs and cards use fixed decimals',t=>{
+ assert.equal(petRateText4936(150),'0,150');assert.equal(petRateText4936(300),'0,300');
+ assert.deepEqual(petTiers4935.map(x=>petRateText4936(x.milli)),['0,005','0,015','0,040','0,080','0,150','0,300']);
+ const bare={...defaults(),mine4925:newMine4925()};
+ const baseline=autoUnits43(bare,60);let legendary=0,mythic=0;
+ for(const key of petPool4935){
+  const tier=petTiers4935[pets4935[key].tier];
+  const s={...bare,pets4935:{[key]:true},activePet4935:key};
+  assert.equal(autoUnits43(s,60)-baseline,tier.milli*150);
+  if(tier.milli===150)legendary=autoUnits43(s,60)-baseline;if(tier.milli===300)mythic=autoUnits43(s,60)-baseline;
+ }
+ assert.equal(mythic,2*legendary);
+ const actual=key=>{const f=fixture(t,{pets4935:{[key]:true},activePet4935:key});const a=f.act({type:'sync'}).state,b=f.act({type:'sync'},f.now+60000).state;return (b.coins-a.coins)*100+b.cents-a.cents};
+ const base=fixture(t);const a=base.act({type:'sync'}).state,b=base.act({type:'sync'},base.now+60000).state,n=(b.coins-a.coins)*100+b.cents-a.cents;
+ assert.equal(actual('alpaca')-n,900);assert.equal(actual('arcticfox')-n,1800);
 });

@@ -1,4 +1,4 @@
-import {closet} from './closet2.js?v=4935-release1';
+import {closet} from './closet2.js?v=4936-release1';
 export function art(item){
  const {slot,n,color:c}=item,d='#311c43',w='#fff4cf',g='#ffd560',b='#65e4fd';
  const r=(x,y,l,h,f=c)=>'<rect x="'+x+'" y="'+y+'" width="'+l+'" height="'+h+'" fill="'+f+'"/>';

@@ -1,6 +1,6 @@
 // Original hand-built pixel sprites. Integer coordinates, layered shading and animated legs/tails.
-import {pets4935} from './pets4935.js?v=4935-release1';
-import {animal38} from './studio38.js?v=4935-release1';
+import {pets4935} from './pets4935.js?v=4936-release1';
+import {animal38} from './studio38.js?v=4936-release1';
 export function drawPet4935(c,key,t=5){
  const a=pets4935[key];c.clearRect(0,0,52,36);if(!a)return;
  if(key==='starter'){animal38(c,'dog38',t);return}

@@ -1,7 +1,7 @@
 // Original mine props, shared by the mining screen and IIWII's workshop.
 // Cosmetic only: no account fields, timers on the server or reward mutations.
-import {drawPet4935} from './pet-art4935.js?v=4935-release1';
-import {animal38} from './studio38.js?v=4935-release1';
+import {drawPet4935} from './pet-art4935.js?v=4936-release1';
+import {animal38} from './studio38.js?v=4936-release1';
 
 const limit=n=>Math.max(0,Math.min(100,Math.floor(Number(n)||0)));
 const hue=(h,s,l)=>'hsl('+h+' '+s+'% '+l+'%)';
@@ -24,7 +24,7 @@ export function mineDetailPlan4930(depth){
  const n=limit(depth);
  return stations.map(([kind,x,y],i)=>({kind,x,y,grade:n>i?1+Math.floor((n-1-i)/10):0})).filter(p=>p.grade);
 }
-export const hasMineDog4930=robot=>limit(robot)>=1;
+export const hasMineDog4930=depth=>limit(depth)>=1;
 export const dogTarget4930=(robotX,direction=1)=>Math.max(.07,Math.min(.93,robotX-(direction<0?-.125:.125)));
 // Half-unit strokes produce crisp one-pixel details on the 640px scenery.
 const fine=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,Math.max(.5,Math.round(w*2)/2),Math.max(.5,Math.round(h*2)/2))};
@@ -163,7 +163,7 @@ export function createMineLife4930(canvas,floorRatio){
   size={w,h,logicalH};
  }
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
- function paint(now,m,robotX,pose,still=false,accent=38,pickHue=accent,petKey=hasMineDog4930(m.robot)?'starter':null){
+ function paint(now,m,robotX,pose,still=false,accent=38,pickHue=accent,petKey=hasMineDog4930(m.depth)?'starter':null){
   if(!size)resize();if(!size)return;
   const floor=Math.round(size.logicalH*floorRatio);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;

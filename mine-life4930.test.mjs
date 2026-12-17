@@ -12,7 +12,7 @@ test('All 100 mine upgrades add one enduring visible detail, including biome tra
  }
  assert.equal(mineSpec4925('depth',5).nameEn,'Timber Vein V');
 });
-test('Original dog unlocks after the first IIWII upgrade, no duplicate pets',()=>{
+test('Original dog unlocks after the first mine upgrade, no duplicate pets',()=>{
  assert.equal(hasMineDog4930(0),false);for(let n=1;n<=100;n++)assert.equal(hasMineDog4930(n),true);
  const src=readFileSync(new URL('./mine-life4930.js',import.meta.url),'utf8');
  assert.match(src,/animal38\(dc,'dog38',t\)/);assert.doesNotMatch(src,/fetch\(|localStorage|requestId/);

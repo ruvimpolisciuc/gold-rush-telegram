@@ -70,8 +70,15 @@ const groups=[
 ];
 export const pets4935=Object.freeze(Object.fromEntries([['starter',Object.freeze({key:'starter',name:'Собака Иви',nameEn:"IIWII’s dog",tier:0,body:'starter'})],...groups.flatMap((list,tier)=>list.map(([key,name,nameEn,body,coat,shade,light,pattern])=>[key,Object.freeze({key,name,nameEn,tier,body,coat,shade,light,pattern})]))]));
 export const petPool4935=Object.freeze(Object.keys(pets4935).filter(k=>k!=='starter'));
+// Old accounts keep a dog they already unlocked under the previous IIWII rule.
+export function starterUnlocked4936(s){
+ return !!s.mine4925&&(s.mine4925.depth>=1||s.petStarter4936===true||(s.petStarter4936===undefined&&s.mine4925.robot>=1));
+}
+export function petRateText4936(m,lang='ru-RU'){
+ return (m/1000).toLocaleString(lang,{minimumFractionDigits:3,maximumFractionDigits:3});
+}
 export function ownsPet4935(s,key){
- return typeof key==='string'&&Object.hasOwn(pets4935,key)&&(key==='starter'?(s.mine4925?.robot||0)>=1:s.pets4935?.[key]===true);
+ return typeof key==='string'&&Object.hasOwn(pets4935,key)&&(key==='starter'?starterUnlocked4936(s):s.pets4935?.[key]===true);
 }
 export function equippedPet4935(s){return s.mine4925?(ownsPet4935(s,s.activePet4935)?s.activePet4935:ownsPet4935(s,'starter')?'starter':null):null}
 export function petRateMilli4935(s){const k=equippedPet4935(s);return k?petTiers4935[pets4935[k].tier].milli:0}

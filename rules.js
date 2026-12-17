@@ -1,5 +1,5 @@
-import {petRateMilli4935} from './pets4935.js?v=4935-release1';
-import {mineIncomeUnits4933} from './mine4925.js?v=4935-release1';
+import {petRateMilli4935} from './pets4935.js?v=4936-release1';
+import {mineIncomeUnits4933} from './mine4925.js?v=4936-release1';
 const cases = {
   wood: { name: 'Деревянный сундук',nameEn:'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Золотой сундук',nameEn:'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
@@ -29,7 +29,7 @@ const skins = {
   newyear: { name: 'Новый год 2027',nameEn:'New Year 2027', image: 'coin_11_newyear', event: true }
 };
 const defaults = () => ({
-  economy:29, cents:0, coins: 0, gems: 0, clicks: 0, xp: 0, levels: { duo:0, tap: 0, auto: 0, epic: 0, rhythm: 0, magnet: 0 },
+  economy:29, petStarter4936:false, cents:0, coins: 0, gems: 0, clicks: 0, xp: 0, levels: { duo:0, tap: 0, auto: 0, epic: 0, rhythm: 0, magnet: 0 },
   hearts: 0, heartAttempts: 0, ownedSkins: { luck: true, silver: true }, activeSkin: "luck",
   inventory: Object.fromEntries(Object.keys(cases).map(key => [key, 0])), lastSave: Date.now()
 });
@@ -144,7 +144,7 @@ export function rollHeart(s) {
   return false;
 }
 
-export {closet,slots} from './closet2.js?v=4935-release1';
+export {closet,slots} from './closet2.js?v=4936-release1';
 
 // Cosmetic purchases only. Prices are whole coins.
 export const furnishings = {
