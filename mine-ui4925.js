@@ -1,3 +1,4 @@
+import {createMineExplorer4946} from './mine-explorer4946.js?v=4946-release1';
 import {equippedPet4935,pets4935,petRateMilli4935,petRateText4936,ownsPet4935} from './pets4935.js?v=4936-release1';
 import {createMineLife4930,hasMineDog4930,profileDog4930,pickHasParticles4933} from './mine-life4930.js?v=4945-release1';
 import {avatarMarkup4926,createAvatar4926,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4945-release1';
@@ -33,6 +34,11 @@ export function createMineUI4925({getState,getProgress=()=>levelInfo(getState())
  let busy=false,key='',pending=null,depthStamp=-1,avatarStamp='',frame=-Infinity,sceneVisible=true,pickVisible=true,lastPickFrame=-1;
  const root=$('mine4925'),bg=$('mineBg4925').getContext('2d'),cards=$('mineCards4928'),kinds=['robot','depth','pick'];
  bg.scale(2,2);const life=createMineLife4930($('mineLife4930'),140/180);
+ const explorer=createMineExplorer4946({viewport:$('mineViewport4946'),active:$('mineActiveFloor4946'),up:$('mineUp4946'),down:$('mineDown4946'),back:$('mineBack4946'),readout:$('mineBrowseStatus4946'),draw:drawMine4925,still,changed:depth=>{
+   const spec=mineSpec4925('depth',depth);set('mineRegion4925',tr(spec.name,spec.nameEn));set('mineDepth4925',depth+' / 100');
+   frame=-Infinity;
+ }});
+
  const views={};
  for(const kind of kinds){
    const card=document.createElement('article');card.className='minePanel4925 upgrade4928';card.id=mineJumpTargets4930[kind];card.tabIndex=-1;
@@ -45,14 +51,14 @@ export function createMineUI4925({getState,getProgress=()=>levelInfo(getState())
    buy.onclick=()=>{const m=getState().mine4925;if(m&&m[kind]<100){const level=m[kind]+1;action({kind,level,price:mineSpec4925(kind,level).cost})}};
  }
  if(typeof IntersectionObserver!=='undefined'){
-  const scene=$('mineBg4925').parentElement;
+  const scene=$('mineExplorer4946');
   const observer=new IntersectionObserver(entries=>{for(const e of entries){
    if(e.target===scene){sceneVisible=e.isIntersecting;if(sceneVisible){frame=-Infinity;life.resize()}}
    else {pickVisible=e.isIntersecting;if(pickVisible)lastPickFrame=-1}
   }},{rootMargin:'80px 0px'});
   observer.observe(scene);observer.observe(views.pick.card);
  }
- loadMineArt4926().then(()=>{depthStamp=-1;for(const v of Object.values(views))v.stamp=-1;if(root.closest('.page')?.classList.contains('active'))render()});
+ loadMineArt4926().then(()=>{explorer.invalidate();depthStamp=-1;for(const v of Object.values(views))v.stamp=-1;if(root.closest('.page')?.classList.contains('active'))render()});
  function refreshPending(){
    const next='goldrush_mine4925_'+accountKey();if(next===key)return;key=next;pending=null;
    try{const v=JSON.parse(localStorage.getItem(key));if(v?.packet?.type==='mineAction4925'&&kinds.includes(v.packet.kind)&&v.packet.requestId&&Date.now()-v.at<47*3600000)pending=v.packet;else localStorage.removeItem(key)}catch{}
@@ -79,9 +85,9 @@ export function createMineUI4925({getState,getProgress=()=>levelInfo(getState())
    refreshPending();const s=getState(),m=s.mine4925;
    $('mineLoading4925').hidden=Boolean(m);$('mineContent4925').hidden=!m;if(!m)return;
    const info=getProgress(),lvl=info.level,rate=mineCents4925(m,skinAuto(s),clickPower(s)),balance=getBalance(),locked=busy||!!pending;
+   explorer.setDepth(m.depth,accountKey());
    if(depthStamp!==m.depth){depthStamp=m.depth;drawMine4925(bg,m.depth);frame=-Infinity}
    const avStamp=m.robot+':'+m.pick;if(avatarStamp!==avStamp){avatarStamp=avStamp;$('mineAvatar4926').innerHTML=avatarMarkup4926(m.robot,{},m.pick,{work:false,appearance:'progress'})}
-   const spec=mineSpec4925('depth',m.depth);set('mineRegion4925',tr(spec.name,spec.nameEn));set('mineDepth4925',m.depth+' / 100');
    set('mineStatDepth4930',m.depth+' / 100');set('mineRank4925',lvl+' / 100');set('mineIncome4925','+'+fmtRate(rate/100)+tr(' токина/с',' tokens/s'));set('mineRobot4925',m.robot+' / 100');set('minePick4925',m.pick+' / 100');
    const pet=equippedPet4935(s);set('minePet4935',pet?tr(pets4935[pet].name,pets4935[pet].nameEn)+' · +'+petRateText4936(petRateMilli4935(s),window.en44?'en-US':'ru-RU')+tr(' токина/с',' tokens/s'):tr('Выбрать питомца','Choose a pet'));
    set('mineXP4925',lvl===100?tr('Максимум','Maximum'):fmt(info.remain)+' / '+fmt(info.need)+' XP');
@@ -101,9 +107,9 @@ export function createMineUI4925({getState,getProgress=()=>levelInfo(getState())
  }
  function tick(now){
   const m=getState().mine4925;if(!m||now-frame<(still()?1000:30))return;frame=now;
-  if(sceneVisible){const avatar=$('mineAvatar4926').firstElementChild,hot=$('mineRobotHot4925');
+  if(sceneVisible&&Math.abs(explorer.selected()-m.depth)<=1){const avatar=$('mineAvatar4926').firstElementChild,hot=$('mineRobotHot4925');
    if(avatar){const pose=mineMotion4929(now,still()),left=pose.x*100+'%';if(hot.style.left!==left)hot.style.left=left;applyMinePose4929(avatar,pose);life.paint(now,m,pose.x,pose,still(),mineSpec4925('depth',m.depth).hue,mineSpec4925('pick',m.pick).hue,equippedPet4935(getState()));}}
   if(pickVisible&&!still()&&pickHasParticles4933(views.pick.stamp)&&Math.floor(now/120)!==lastPickFrame){lastPickFrame=Math.floor(now/120);const v=views.pick;drawMiningIcon4925(v.preview.getContext('2d'),'pick',v.stamp,now);}
  }
- return {render,tick}
+ return {render,tick,refreshExplorer:explorer.refresh}
 }

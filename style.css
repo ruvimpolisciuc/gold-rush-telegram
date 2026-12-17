@@ -1585,3 +1585,20 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x
 #options42 #profiles36:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:12px 0;padding:4px}
 #options42 #profiles36 button{min-width:0;font-size:clamp(11px,3.5vw,15px);overflow-wrap:anywhere;padding:10px 4px}
 
+
+/* Depth explorer: a native, independently scrolling shaft inside the cave frame. */
+.mineExplorer4946{touch-action:pan-y}
+.mineViewport4946{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#29162f}
+.mineViewport4946::-webkit-scrollbar{display:none}
+.mineFloor4946{position:relative;width:100%;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:normal;background:#29162f url("assets/mine.png") center/cover no-repeat}
+.mineActiveFloor4946{position:absolute;inset:0;overflow:hidden}
+.mineExplorer4946>.mineActiveFloor4946{visibility:hidden}
+.mineExploreControls4946{position:absolute;z-index:5;bottom:4px;left:7px;right:7px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+.mineExploreControls4946>div{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.mineExploreControls4946 button,.mineExploreControls4946 span{border:1px solid #ae8a61;color:#ffe0a6;background:#21162bdb;border-radius:8px;font:700 clamp(10px,2.8vw,13px)/1.1 system-ui;text-shadow:0 1px 2px #190b1c}
+.mineExploreControls4946 button{padding:6px 9px;min-width:34px;min-height:28px;pointer-events:auto;touch-action:manipulation}
+.mineExploreControls4946 button:disabled{opacity:.32}
+.mineExploreControls4946>button{font-size:18px}
+.mineExploreControls4946 span{padding:6px 8px;font-weight:600;white-space:nowrap}
+.mineExploreControls4946 span[data-locked="true"]{border-color:#79658a;color:#d8bded}
+.mineExploreControls4946 #mineBack4946{white-space:nowrap}

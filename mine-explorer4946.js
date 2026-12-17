@@ -1,0 +1,78 @@
+// Native vertical scrolling: browser supplies touch inertia and snapping.
+// Only neighboring cave canvases are kept in memory, even at 100 floors.
+export const MINE_FLOORS4946=101;
+const clamp=n=>Math.max(0,Math.min(MINE_FLOORS4946-1,Math.round(Number(n)||0)));
+export function visibleMineFloors4946(scrollTop,height,radius=2){
+ const selected=clamp(height>0?scrollTop/height:0);
+ return {selected,floors:Array.from({length:Math.min(100,selected+radius)-Math.max(0,selected-radius)+1},(_,i)=>Math.max(0,selected-radius)+i)};
+}
+export function createMineExplorer4946({viewport,active,up,down,back,readout,draw,changed,still,raf=requestAnimationFrame}){
+ let real=-1,selected=0,account='',height=0,queued=false,needsPosition=true;
+ const doc=viewport.ownerDocument,floors=[],pool=[],rendered=new Map();
+ for(let i=0;i<MINE_FLOORS4946;i++){
+  const floor=doc.createElement('div');floor.className='mineFloor4946';floor.dataset.depth=String(i);floor.setAttribute('aria-hidden','true');viewport.append(floor);floors.push(floor);
+ }
+ function getCanvas(){
+  if(pool.length)return pool.pop();
+  const c=doc.createElement('canvas');c.width=640;c.height=360;c.setAttribute('aria-hidden','true');return c;
+ }
+ function paintNear(n){
+  const wanted=new Set(visibleMineFloors4946(n,1).floors.filter(i=>i!==real));
+  for(const [i,c] of rendered)if(!wanted.has(i)){c.remove();rendered.delete(i);pool.push(c)}
+  for(const i of wanted)if(!rendered.has(i)){
+    const c=getCanvas(),ctx=c.getContext('2d');ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,320,180);
+    draw(ctx,i);floors[i].append(c);rendered.set(i,c);
+  }
+ }
+ function status(n){
+  selected=n;
+  const isReal=n===real;
+  up.disabled=n<=0;down.disabled=n>=MINE_FLOORS4946-1;
+  back.hidden=isReal;
+  const en=Boolean(doc.documentElement.lang==='en');
+  readout.textContent=isReal?(en?'Current mine':'Текущая шахта'):n>real?(en?'Preview':'Предпросмотр'):(en?'Explored floor':'Открытая глубина');
+  readout.dataset.locked=String(n>real);
+  changed(n);
+ }
+ function updateScroll(){
+  queued=false;
+  if(real<0)return;
+  if(!viewport.clientHeight){needsPosition=true;return}
+  const h=viewport.clientHeight;
+  // A resize changes every snap point; keep the same floor visible.
+  if(needsPosition||height!==h){height=h;needsPosition=false;viewport.scrollTop=selected*h}
+  const {selected:n}=visibleMineFloors4946(viewport.scrollTop,h);
+  paintNear(n);if(n!==selected)status(n);
+ }
+ function schedule(){if(!queued){queued=true;raf(updateScroll)}}
+ function go(n,smooth=true){
+  n=clamp(n);smooth=smooth&&Math.abs(n-selected)<=3;selected=n;paintNear(n);status(n);
+  const h=viewport.clientHeight;
+  if(!h){needsPosition=true;return}
+  height=h;needsPosition=false;
+  viewport.scrollTo({top:n*h,behavior:smooth&&!still()?'smooth':'auto'});
+ }
+ viewport.addEventListener('scroll',schedule,{passive:true});
+ viewport.addEventListener('keydown',e=>{
+  // Keep keys and buttons accessible; do not alter outside-page scrolling.
+  if(e.target!==viewport)return;
+  const n=e.key==='ArrowDown'||e.key==='PageDown'?selected+1:e.key==='ArrowUp'||e.key==='PageUp'?selected-1:e.key==='Home'?0:e.key==='End'?100:null;
+  if(n===null)return;e.preventDefault();go(n);
+ });
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(schedule).observe(viewport);
+ up.onclick=()=>go(selected-1);down.onclick=()=>go(selected+1);back.onclick=()=>go(real);
+ function setDepth(depth,key){
+  const n=clamp(depth);
+  if(real===n&&key===account){if(needsPosition)schedule();return}
+  const first=real<0||key!==account;
+  if(real>=0)floors[real].setAttribute('aria-hidden','true');
+  account=key;real=n;
+  floors[real].removeAttribute('aria-hidden');
+  // Remove a static canvas before moving the live mine onto this depth.
+  const prior=rendered.get(real);if(prior){prior.remove();rendered.delete(real);pool.push(prior)}
+  floors[real].append(active);
+  go(real,!first);schedule();
+ }
+ function invalidate(){for(const c of rendered.values()){c.remove();pool.push(c)}rendered.clear();if(real>=0)paintNear(selected)}
+ return {setDepth,invalidate,refresh:()=>{if(real>=0){status(selected);schedule()}},selected:()=>selected};
+}

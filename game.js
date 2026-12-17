@@ -25,7 +25,7 @@ import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from 
 import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4945-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4945-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4946-release1';
 import {createMineLife4930} from './mine-life4930.js?v=4945-release1';
 import {createGameApi} from './online.js?v=4938-release1';
 import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4945-release1';
