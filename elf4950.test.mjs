@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {elfLook4950,pickTile4950,installElfArt4950,drawElf4950,elfIdlePose4950} from './elf4950.js?v=4950-release1';
-test('All 100 outfit upgrades and 101 equipped picks map to distinct stages',()=>{
+import {elfLook4950,pickTile4950,installElfArt4950,drawElf4950,elfIdlePose4950,elfFrame4951,elfFrameGeometry4951,ELF_ATLAS4950} from './elf4950.js?v=4951-release1';
+test('All 100 outfit upgrades and 101 picks map to distinct stages',()=>{
  const looks=Array.from({length:100},(_,i)=>elfLook4950(i+1));
  assert.equal(new Set(looks.map(a=>a.tier+':'+a.features)).size,100);
  assert.equal(new Set(looks.map(a=>a.palette.join(','))).size,10);
@@ -10,26 +10,42 @@ test('All 100 outfit upgrades and 101 equipped picks map to distinct stages',()=
  assert.equal(new Set(tiles.map(a=>a.x+':'+a.y)).size,101);
  assert.ok(tiles.every(a=>a.x+a.w<=640&&a.y+a.h<=880));
 });
-test('Compact original atlas assets are present as WebP',()=>{
- const sizes=['elf-icon-4950.webp','elf-outfits-4950.webp','elf-picks-4950.webp'].map(name=>{
- const a=readFileSync(new URL('./assets/'+name,import.meta.url));
- assert.equal(a.toString('ascii',0,4),'RIFF');assert.equal(a.toString('ascii',8,12),'WEBP');return a.length;
+test('Original full-pose atlases are compact and available',()=>{
+ const sizes=['elf-icon-4950.webp','elf-frames-4951.webp','elf-picks-4950.webp'].map(name=>{
+  const a=readFileSync(new URL('./assets/'+name,import.meta.url));
+  assert.equal(a.toString('ascii',0,4),'RIFF');assert.equal(a.toString('ascii',8,12),'WEBP');return a.length;
  });
- assert.ok(sizes.reduce((a,b)=>a+b,0)<400000);
+ assert.ok(sizes.reduce((a,b)=>a+b,0)<800000);
 });
-test('Current pick is held by the articulated elf in rest, walk, mine and loading',()=>{
+test('Mining, walking, loading and resting use intact frames with correct tool attachments',()=>{
  const atlas={},picks={};installElfArt4950(atlas,picks);
- const render=(pick,mode,elapsed)=>{
+ const render=(level,pick,mode,elapsed,dir=-1)=>{
   const ops=[];let depth=0;
   const c={save(){depth++},restore(){depth--},drawImage(...args){ops.push(['image',...args])},translate(...args){ops.push(['translate',...args])},rotate(...args){ops.push(['rotate',...args])},scale(){},fillRect(){},beginPath(){},ellipse(){},fill(){}};
-  assert.equal(drawElf4950(c,72,pick,96,140,1,{...elfIdlePose4950(),mode,elapsed,right:40,elbowR:15},elapsed),true);assert.equal(depth,0);
+  const pose={...elfIdlePose4950(dir),mode,elapsed};
+  assert.equal(drawElf4950(c,level,pick,96,140,1,pose,elapsed),true);assert.equal(depth,0);
+  const f=elfFrameGeometry4951(level,pose),body=ops.filter(a=>a[0]==='image'&&a[1]===atlas);
+  assert.equal(body.length,1,'a complete connected pose is rendered instead of body parts');
+  assert.deepEqual(body[0].slice(2,6),[f.sx,f.sy,128,120]);
+  assert.ok(f.sx+128<=1024&&f.sy+120<=2400);
   const p=ops.filter(a=>a[0]==='image'&&a[1]===picks);
-  assert.equal(p.length,1);const tile=pickTile4950(pick);
-  assert.deepEqual(p[0].slice(2,6),[tile.x,tile.y,tile.w,tile.h]);
-  assert.ok(ops.filter(a=>a[0]==='image').length<=18);
-  return ops.filter(a=>a[0]==='rotate').map(a=>a[1]);
+  assert.equal(p.length,f.tip||f.hand?1:0,'both hands must be free for loading ore');
+  if(p.length){const tile=pickTile4950(pick);
+   assert.deepEqual(p[0].slice(2,6),[tile.x,tile.y,tile.w,f.tip?26:tile.h]);
+  }
+  return f;
  };
- render(56,'rest',0);render(57,'rest',0);
- assert.notDeepEqual(render(57,'walk',140),render(57,'mine',500));
- assert.notDeepEqual(render(57,'mine',500),render(57,'load',800));
+ for(const t of [0,220,470,730]){const f=render(23,56,'mine',t);assert.ok(f.tip&&f.base);assert.ok(Math.hypot(f.tip[0]-f.base[0],f.tip[1]-f.base[1])>20);}
+ render(23,57,'mine',730);assert.equal(render(23,57,'walk',0).flip,true);
+ assert.equal(render(23,57,'walk',0,1).flip,false);
+ for(const t of [0,300,650,1120])render(23,57,'load',t);
+ for(let level=0;level<=100;level++)render(level,level,'rest',0);
+ assert.equal(new Set([0,220,470,730].map(elapsed=>elfFrame4951({mode:'mine',elapsed}))).size,4);
+ assert.equal(new Set([0,300,650,1120].map(elapsed=>elfFrame4951({mode:'load',elapsed}))).size,4);
+ assert.ok(ELF_ATLAS4950.floor<ELF_ATLAS4950.h);
+});
+test('The main navigation retains IIWII, while the upgrade remains auto mining',()=>{
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ assert.match(html,/data-tab="cabin"[^>]*><img[^>]*>IIWII<\/button>/);
+ assert.match(html,/aria-label="Улучшение автодобычи"/);
 });

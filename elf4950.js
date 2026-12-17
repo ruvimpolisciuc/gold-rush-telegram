@@ -1,6 +1,6 @@
-// Original modular pixel-art elf and 101 pick models. Two compact shared
-// texture atlases; all movement is a local canvas rig, never a server timer.
-export const ELF_ATLAS4950={w:64,h:72,parts:9,tiers:10};
+// Complete hand-drawn elf poses: no detached or rotating limbs.
+// Frames, tool art and clothing grades are local and share compact atlases.
+export const ELF_ATLAS4950={w:128,h:120,cols:8,frames:16,tiers:10,floor:117};
 export const PICK_ATLAS4950={w:64,h:80,cols:10,levels:101};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),levelOf=n=>clamp(Math.floor(Number(n)||0),0,100);
 const palettes=[
@@ -19,19 +19,11 @@ function readImage(file){
  return new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=new URL('./assets/'+file,import.meta.url).href});
 }
 export function loadElfArt4950(){
- if(!loading)loading=Promise.all([readImage('elf-outfits-4950.webp'),readImage('elf-picks-4950.webp')]).then(([elf,pick])=>{if(elf)art.elf=elf;if(pick)art.pick=pick;return !!(art.elf&&art.pick)});
+ if(!loading)loading=Promise.all([readImage('elf-frames-4951.webp'),readImage('elf-picks-4950.webp')]).then(([elf,pick])=>{if(elf)art.elf=elf;if(pick)art.pick=pick;return !!(art.elf&&art.pick)});
  return loading;
 }
 // Useful for deterministic asset verification in a serverless test harness.
 export function installElfArt4950(elf,pick){art={elf,pick};}
-const partWH=[[64,63],[64,41],[52,66],[25,46],[30,39],[29,45],[29,48],[42,45],[57,58]];
-function part(c,tier,i,x,y,w,h){
- const [sw,sh]=partWH[i];
- c.drawImage(art.elf,i*64+Math.floor((64-sw)/2),tier*72+Math.floor((72-sh)/2),sw,sh,x,y,w,h);
-}
-const rect=(c,x,y,w,h,v)=>{c.fillStyle=v;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
-const angle=d=>d*Math.PI/180;
-const smooth=t=>(t=clamp(t,0,1),t*t*(3-2*t));
 export function drawPickAsset4950(c,level,x,y,scale=1,rotation=0,{grip=false}={}){
  if(!art.pick)return false;
  const a=pickTile4950(level);c.save();c.translate(x,y);c.rotate(rotation);c.scale(scale,scale);
@@ -39,88 +31,75 @@ export function drawPickAsset4950(c,level,x,y,scale=1,rotation=0,{grip=false}={}
  c.drawImage(art.pick,a.x,a.y,a.w,a.h,-32,grip?-61:-40,64,80);c.restore();return true;
 }
 export function elfIdlePose4950(dir=-1){return {mode:'rest',dir,elapsed:0,lean:0,lift:0,mood:'calm',right:-12,left:12,elbowL:0,elbowR:0,dust:0};}
-function toolAngle(p){
- if(p.mode!=='mine')return .12;
- const q=(p.elapsed%1250)/1250;
- if(q<.35)return .12+1.05*smooth(q/.35);
- if(q<.56)return 1.17-3.20*smooth((q-.35)/.21);
- if(q<.67)return -2.03;
- return -2.03+2.15*smooth((q-.67)/.33);
+// Each pose is a complete sprite. The guide points were measured from the
+// actual art, including the existing two-handed rod, not estimated from joints.
+const FRAME_META4951=[{"vest":[71.1,69.7],"hand":[51.6,78.7],"pin":[68,68]},{"vest":[71.8,68.8],"hand":[52.0,77.5],"pin":[71,66]},{"vest":[70.1,70.3],"hand":[50.9,78.1],"pin":[66,68]},{"vest":[74.7,70.6],"hand":[56.1,78.7],"pin":[76,71]},{"vest":[74.1,68.9],"tip":[43.5,59.9],"base":[63.9,88.7],"pin":[72,66]},{"vest":[70.6,68.8],"tip":[46.6,44.5],"base":[35.5,68.5],"pin":[67,73]},{"vest":[72.3,72.0],"tip":[71.1,29.1],"base":[44.1,46.2],"pin":[73,65]},{"vest":[77.8,70.5],"tip":[32.2,102.3],"base":[57.4,82.8],"pin":[77,66]},{"vest":[59.7,80.8],"pin":[60,81]},{"vest":[78.4,78.8],"pin":[73,81]},{"vest":[72.0,67.0],"pin":[71,65]},{"vest":[60.9,67.9],"pin":[62,73]},{"vest":[69.4,66.2],"hand":[52.3,74.9],"pin":[67,64]},{"vest":[69.6,65.0],"hand":[48.6,76.1],"pin":[69,63]},{"vest":[71.6,65.8],"pin":[70,63]},{"vest":[74.1,65.1],"pin":[71,65]}];
+export function elfFrame4951(pose){
+ const t=Math.max(0,Number(pose.elapsed)||0);
+ if(pose.mode==='walk')return [2,0,3,1,12,14,13,1][Math.floor(t/105)%8];
+ if(pose.mode==='mine'){
+  const p=(t%1250)/1250;
+  return p<.15?4:p<.34?5:p<.56?6:p<.73?7:4;
+ }
+ if(pose.mode==='load'){
+  // The last phase extends both hands toward the cart before returning to idle.
+  return t<240?8:t<510?9:t<930?10:t<1300?11:14;
+ }
+ if(pose.mode==='scan')return t%4200>3050?15:14;
+ return t%2800<1450?0:1;
 }
-// Grounded, jointed human anatomy. Each joint rotates about its anatomical
-// attachment, carrying the current clothing and pickaxe along with it.
+export function elfFrameGeometry4951(level,pose){
+ const look=elfLook4950(level),frame=elfFrame4951(pose),index=look.tier*16+frame;
+ // Base art looks right, while the two-handed swing was drawn toward the left.
+ const flip=pose.mode==='mine'?pose.dir===1:pose.dir!==1;
+ return {frame,look,flip,sx:(index%8)*128,sy:Math.floor(index/8)*120,...FRAME_META4951[frame]};
+}
+function drawHeadOnRod(c,pick,tip,base){
+ const a=pickTile4950(pick),dx=tip[0]-base[0],dy=tip[1]-base[1],length=Math.hypot(dx,dy)||1;
+ // Preserve the original two closed fists and shaft underneath the blade.
+ // Put the metal socket exactly on the illustrated tip of the shaft.
+ const impact=dy>0,k=impact?.45:.53,rot=Math.atan2(dx,-dy);
+ c.save();c.translate(tip[0]-dx/length*1.1,tip[1]-dy/length*1.1);c.rotate(rot);c.scale(k,k);
+ c.drawImage(art.pick,a.x,a.y,64,26,-32,-12,64,26);c.restore();
+}
 export function drawElf4950(c,level,pick,x,y,scale=1,pose=elfIdlePose4950(),now=0){
  if(!art.elf||!art.pick)return false;
- const look=elfLook4950(level),{tier,features,cloak,pack,palette:[cloth,trim,dark]}=look;
- const move=pose.mode==='walk',mine=pose.mode==='mine',loading=pose.mode==='load',rest=pose.mode==='rest';
- const phase=move?Math.sin(pose.elapsed*Math.PI*2/520):0,settle=mine?Math.sin(pose.elapsed*Math.PI/1250):0;
- c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));c.scale(scale*(pose.dir===1?-1:1),scale);
- const bob=move?Math.abs(phase)*1.7:mine?Math.max(0,settle)*.6:loading?-2*Math.abs(Math.sin(pose.elapsed*.006)):Math.sin(now/700)*.22;
- c.fillStyle='#110c0a52';c.beginPath();c.ellipse(0,1,15,2.3,0,0,Math.PI*2);c.fill();
- function leg(x,step,far){
-  c.save();if(far)c.globalAlpha=.76;
-  const a=move?angle(step*28):angle(far?-4:4),bend=move?angle(Math.max(0,step)*-24):0;
-  // Keep boot sole above the floor even at full stride.
-  const hip=-27-Math.max(0,Math.sin(a)*2),end=hip+13*Math.cos(a)+15*Math.cos(a+bend),raise=Math.max(0,end);
-  c.translate(x,hip-raise);c.rotate(a);part(c,tier,5,-6,-2,12,15);
-  if(features>=6)rect(c,-5,8,6,2,trim);
-  c.translate(0,13);c.rotate(bend);part(c,tier,6,-8,-1,14,16);
-  if(features>=8)rect(c,-6,6,10,1,trim);
-  c.restore();
+ const f=elfFrameGeometry4951(level,pose);
+ c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));
+ c.scale(scale*(f.flip?-1:1),scale);c.translate(-64,-117);
+ // Stable floor and hip anchor. Tool is behind the closed fist while walking
+ // and resting, so neither the arm nor the far hand can vanish behind it.
+ if(f.hand)drawPickAsset4950(c,pick,f.hand[0],f.hand[1],.54,-.46,{grip:true});
+ c.drawImage(art.elf,f.sx,f.sy,128,120,0,0,128,120);
+ if(f.tip)drawHeadOnRod(c,pick,f.tip,f.base);
+ // Small rank-specific embroidered pin, measured on cloth, not added to skin.
+ if(f.pin&&f.look.features){
+  const [px,py]=f.pin,feature=f.look.features;
+  c.fillStyle=f.look.palette[2];c.fillRect(px,py,2,2);
+  c.fillStyle=f.look.palette[1];c.fillRect(px,py,1,1);
+  if(feature>=4)c.fillRect(px+1,py+1,1,1);
+  if(feature>=7)c.fillRect(px-1,py,1,1);
+  if(feature>=9){c.fillStyle='#ffedb8';c.fillRect(px,py-1,1,1)}
  }
- leg(-6,-phase,true);leg(7,phase,false);
- c.save();c.translate(0,-26-bob);c.rotate(angle(clamp(pose.lean||0,-7,7))*(pose.dir===1?-1:1));c.translate(0,26);
- const farArmAngle=mine?angle(28+12*Math.sin(pose.elapsed*Math.PI/625)):angle(move?-phase*24:13);
- function arm(sx,rot,bend,withTool,far){
-  c.save();if(far)c.globalAlpha=.82;
-  c.translate(sx,-48);c.rotate(rot);
-  part(c,tier,3,-5,-3,11,17);
-  if(features>=3)rect(c,-5,1,11,3,dark);
-  if(features>=4)rect(c,-5,1,11,1,trim);
-  c.translate(0,12);c.rotate(bend);
-  if(withTool){
-   // Keep the tool outside the torso; hand grips the precise shaft pivot.
-   drawPickAsset4950(c,pick,-3,12,.48,toolAngle(pose)-rot-bend,{grip:true});
-  }
-  part(c,tier,4,-7,-2,14,16);
-  if(loading&&!far&&Math.sin(pose.elapsed*.009)>-.35){rect(c,-9,10,6,4,'#584537');rect(c,-8,9,4,3,'#b59a70');rect(c,-6,9,2,1,'#f1d59d')}
-  if(features>=5){rect(c,-5,7,8,3,dark);rect(c,-5,7,8,1,trim)}
-  c.restore();
+ // Small sparks only on the actual equipped blade, synchronized with impact.
+ if(f.tip&&pick>=61&&now>0&&pose.dust>0){
+  const [px,py]=f.tip,n=pick>=91?4:pick>=81?3:2;
+  for(let i=0;i<n;i++){const p=(now*.002+i*.38)%1,a=i*2.4+now*.0005;
+   c.globalAlpha=(1-p)*pose.dust;c.fillStyle=pick>=91?'#ffe7a2':pick>=81?'#aff0ff':'#fff3bf';
+   c.fillRect(Math.round(px+Math.cos(a)*p*12),Math.round(py+Math.sin(a)*p*8),1,1)}
+  c.globalAlpha=1;
  }
- arm(11,-farArmAngle,angle(12),false,true);
- if(pack)part(c,tier,7,8,-46,18,23);
- if(loading)drawPickAsset4950(c,pick,13,-39,.40,-.48,{grip:true});
- part(c,tier,2,cloak?-15:-13,-53,cloak?32:28,34);
- if(features>=1){rect(c,6,-34,3,3,dark);rect(c,7,-33,1,1,trim)}
- if(features>=2){rect(c,-6,-50,7,2,cloth);rect(c,-6,-50,7,1,trim)}
- if(features>=7)for(let i=0;i<3;i++)rect(c,4+i*2,-39,1,2,trim);
- if(features>=9){rect(c,-10,-23,3,2,trim);rect(c,8,-23,3,2,trim)}
- if(features>=10){rect(c,6,-42,4,4,dark);rect(c,7,-41,2,2,trim)}
- const nearAngle=mine?angle(-pose.right):loading?angle(25+65*smooth((Math.sin(pose.elapsed*.009)+1)/2)):angle(move?phase*12+42:43);
- arm(-10,nearAngle,angle(mine?Math.max(-28,-pose.elbowR||0):-10),!loading,false);
- const tilt=mine?Math.sin(pose.elapsed*.005)*1.5:pose.mode==='scan'?Math.sin(pose.elapsed*.002)*2:0;
- c.save();c.translate(0,-51);c.rotate(angle(tilt));c.translate(0,51);
- part(c,0,0,-17,-80,34,34);
- part(c,tier,1,-20,-86,39,25);
- if(features>=2){rect(c,7,-70,9,2,trim);rect(c,11,-71,3,1,trim)}
- if(features>=6){rect(c,12,-73,3,3,dark);rect(c,13,-72,1,1,trim)}
- // Occasional blink is drawn over the two eyes rather than replacing the face.
- if(now>0&&now%4300<100){rect(c,-10,-65,4,1,'#69402b');rect(c,-4,-65,5,1,'#69402b')}
- c.restore();
- // Lantern and the rare tool have a tiny handful of pixel glints, no heavy filters.
- if(now>0){const light=.5+.5*Math.sin(now/700);c.globalAlpha=.26+light*.2;rect(c,-13,-80,3,2,'#fff6c2');c.globalAlpha=1}
- if(pick>=81&&now>0){for(let k=0;k<(pick>=91?4:2);k++){const a=now*.002+k*2.4,r=5+k*2;c.globalAlpha=.3+.45*Math.abs(Math.sin(a));rect(c,-15+Math.cos(a)*r,-47+Math.sin(a)*r,1,1,pick>=91?'#fff1ad':'#a9dcff')}c.globalAlpha=1}
- c.restore();c.restore();return true;
+ c.restore();return true;
 }
 const canvasStamp=new WeakMap();
 export function paintElfCanvas4950(canvas,level,pick,pose=elfIdlePose4950(),now=0){
  if(!canvas)return false;
- const stamp=[level,pick,pose.mode,pose.dir,pose.elapsed,now?Math.floor(now/33):0].join(':');
+ const stamp=[level,pick,pose.mode,pose.dir,elfFrame4951(pose),pick>=61&&pose.dust>0?Math.floor(now/80):0].join(':');
  if(canvasStamp.get(canvas)===stamp)return true;
  const c=canvas.getContext('2d');
  if(!art.elf||!art.pick)return false;
  c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
- const s=Math.min(canvas.width/128,canvas.height/108);
+ const s=Math.min(canvas.width/128,canvas.height/120);
  const drawn=drawElf4950(c,level,pick,canvas.width/2,canvas.height-3,s,pose,now);
  if(drawn)canvasStamp.set(canvas,stamp);return drawn;
 }

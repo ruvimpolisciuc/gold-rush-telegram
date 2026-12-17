@@ -1,4 +1,4 @@
-import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4950-release1';
+import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4951-release1';
 import {createMineSound4948} from './mine-sound4948.js?v=4949-release1';
 import {liftPose4948} from './mine-lift4948.js?v=4949-release1';
 import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-release1';
@@ -23,16 +23,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4950-release1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4951-release1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4950-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4950-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4951-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4951-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4950-release1';
-import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4950-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4951-release1';
+import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4951-release1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4950-release1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4951-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
@@ -3505,7 +3505,7 @@ function setup42(){
   "cabin",
   ".mineScene4925",
   "Автодобыча",
-  "Во вкладке «Автодобыча» работает эльф Иви. Он добывает токины даже офлайн до 24 часов. Здесь можно улучшать его экипировку и кирку."
+  "Во вкладке «IIWII» работает эльф Иви. Он добывает токины даже офлайн до 24 часов. Здесь можно улучшать его экипировку и кирку."
  ],
  [
   "cabin",
