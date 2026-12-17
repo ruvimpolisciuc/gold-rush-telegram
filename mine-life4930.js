@@ -1,6 +1,9 @@
+import {CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949} from './mine-motion4949.js?v=4949-release1';
+export {CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949} from './mine-motion4949.js?v=4949-release1';
 // Original mine props, shared by the mining screen and IIWII's workshop.
 // Cosmetic only: no account fields, timers on the server or reward mutations.
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
+import {liftPose4948,drawLift4948} from './mine-lift4948.js?v=4949-release1';
 import {animal38} from './studio38.js?v=4936-release1';
 
 const limit=n=>Math.max(0,Math.min(100,Math.floor(Number(n)||0)));
@@ -25,7 +28,8 @@ export function mineDetailPlan4930(depth){
  return stations.map(([kind,x,y],i)=>({kind,x,y,grade:n>i?1+Math.floor((n-1-i)/10):0})).filter(p=>p.grade);
 }
 export const hasMineDog4930=depth=>limit(depth)>=1;
-export const dogTarget4930=(robotX,direction=1)=>Math.max(.07,Math.min(.93,robotX-(direction<0?-.125:.125)));
+// Pets stay on the safe side, clear of the ore, pickaxe and elevator.
+export const dogTarget4930=robotX=>Math.max(.35,Math.min(.65,robotX+.13));
 // The latest installed fixture is a large, conspicuous silhouette on the middle wall.
 export function mineFeaturePlan4945(depth){
  const n=limit(depth);if(!n)return null;
@@ -166,15 +170,18 @@ export function drawPickParticles4933(c,level,x,y,time,accent,scale=1,opacity=1)
  c.restore();
 }
 
-export const CART_CYCLE4930=31000;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 export function cartMotion4930(now,still=false){
- if(still)return {visible:true,x:.18,dir:1,rolling:false,loaded:true,phase:'parked'};
+ const {left,right}=MINE_RAIL4949,{clearEnd,loadStart,loadEnd,dockStart,dockEnd}=MINE_SHIFT4949;
+ if(still)return {visible:true,x:right,dir:1,rolling:false,loaded:false,cargo:0,phase:'parked'};
  const t=((now%CART_CYCLE4930)+CART_CYCLE4930)%CART_CYCLE4930;
- if(t<4400)return {visible:true,x:1.14-.96*ease(t/4400),dir:-1,rolling:true,loaded:false,phase:'arrival'};
- if(t<7100)return {visible:true,x:.18,dir:1,rolling:false,loaded:t>=5850,phase:'stop'};
- if(t<11700)return {visible:true,x:.18+.96*ease((t-7100)/4600),dir:1,rolling:true,loaded:true,phase:'departure'};
- return {visible:false,x:1.14,dir:1,rolling:false,loaded:true,phase:'away'};
+ const pose=(x,dir,rolling,cargo,phase)=>({visible:true,x,dir,rolling,cargo,loaded:cargo>0,phase});
+ if(t<clearEnd)return pose(right,1,false,0,'dock');
+ if(t<loadStart)return pose(right+(left-right)*ease((t-clearEnd)/(loadStart-clearEnd)),-1,true,0,'arrival');
+ if(t<loadEnd)return pose(left,1,false,Math.floor(5*ease((t-loadStart)/(loadEnd-loadStart))+1e-7),'stop');
+ if(t<dockStart)return pose(left+(right-left)*ease((t-loadEnd)/(dockStart-loadEnd)),1,true,5,'departure');
+ if(t<dockEnd)return pose(right,1,false,Math.ceil(5*(1-ease((t-dockStart)/(dockEnd-dockStart)))-1e-7),'unload');
+ return pose(right,1,false,0,'dock');
 }
 // Wooden ore wagon with bronze rim, riveted steel chassis and rotating spokes.
 export function drawCart4930(c,x,y,pose,accent=38){
@@ -195,14 +202,14 @@ export function drawCart4930(c,x,y,pose,accent=38){
  for(let i=0;i<3;i++){px(c,-19+i,-25+i*4,38-i*2,1,highlight);px(c,-18+i,-22+i*4,36-i*2,1,'#603b37')}
  for(const a of [-14,10]){px(c,a,-26,4,13,steel);px(c,a+1,-25,1,10,'#9d7880');px(c,a+1,-23,2,2,highlight);px(c,a+1,-16,2,2,highlight)}
  px(c,-24,-29,48,4,edge);px(c,-22,-28,44,2,highlight);px(c,-21,-26,42,1,'#b6774e');
- if(pose.loaded){for(let i=0;i<5;i++)gem(c,-16+i*8,-29,6+(i%3)*4,hue(accent+i*5,48,36),hue(accent+i*5,78,67))}
+ if(pose.loaded){for(let i=0;i<(pose.cargo??5);i++)gem(c,-16+i*8,-29,6+(i%3)*4,hue(accent+i*5,48,36),hue(accent+i*5,78,67))}
  px(c,pose.dir===1?21:-27,-16,6,3,steel);
  c.restore();
 }
-export function createMineLife4930(canvas,floorRatio){
+export function createMineLife4930(canvas,floorRatio,showLift=false){
  const ctx=canvas.getContext('2d'),dog=document.createElement('canvas');dog.width=52;dog.height=36;
  const dc=dog.getContext('2d');
- let size=null,follower=null,last=-Infinity,petStamp='';
+ let size=null,follower=null,last=-Infinity,petStamp='',liftSprite=null,liftStamp='';
  const cart=document.createElement('canvas');cart.width=64;cart.height=52;
  const wagon=cart.getContext('2d');let cartStamp='';
  // Only the tiny sprite is cached; its position, follower and particles stay animated.
@@ -210,10 +217,10 @@ export function createMineLife4930(canvas,floorRatio){
   if(!ride.visible)return;
   // Four symmetric wheel spokes; 32 phases over a quarter turn are sub-pixel accurate.
   const wheel=Math.round(ride.x*52/(Math.PI/2)*32)%32;
-  const stamp=[ride.loaded,ride.dir,accent,wheel].join(':');
+  const stamp=[ride.cargo,ride.dir,accent,wheel].join(':');
   if(stamp!==cartStamp){cartStamp=stamp;wagon.clearRect(0,0,64,52);
    drawCart4930(wagon,32,44,{...ride,x:wheel/32*(Math.PI/2)/52},accent)}
-  ctx.drawImage(cart,Math.round(ride.x*320)-32,floor-4-44);
+  ctx.drawImage(cart,Math.round(ride.x*320)-26,floor-2-36,52,42);
  }
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
@@ -225,15 +232,24 @@ export function createMineLife4930(canvas,floorRatio){
   if(!size)resize();if(!size)return;
   const floor=Math.round(size.logicalH*floorRatio);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;
-  const ride=cartMotion4930(now,still);if(m.depth>0)paintCart({...ride,x:ride.x*.79},floor,accent);
+  const ride=cartMotion4930(now,still);if(m.depth>0)paintCart(ride,floor,accent);
+  if(showLift){
+   const lift=liftPose4948(now,m.depth,still),w=320*.092,h=w*35/28,y=floor+(lift.depth-m.depth)*size.logicalH*1.4-h;
+   if(y+h>0&&y<size.logicalH){
+    if(!liftSprite){liftSprite=document.createElement('canvas');liftSprite.width=28;liftSprite.height=35;}
+    const stamp=lift.gate+':'+lift.loaded;
+    if(stamp!==liftStamp){liftStamp=stamp;drawLift4948(liftSprite.getContext('2d'),lift)}
+    ctx.drawImage(liftSprite,320*.86,y,w,h);
+   }
+  }
   // Lanterns and machinery are animated by the selected panorama floor overlay.
-  if(m.depth>0&&!still&&pose.mode!=='rest')drawPickParticles4933(ctx,m.pick,robotX*320+pose.dir*12,floor-25,now,pickHue,.65,.85);
-  const target=dogTarget4930(robotX,pose.dir);
+  if(m.depth>0&&!still&&pose.mode==='mine'&&pose.dust>0)drawPickParticles4933(ctx,m.pick,robotX*320+pose.dir*12,floor-25,now,pickHue,.65,.85);
+  const target=dogTarget4930(robotX);
   if(follower===null||now-last>1000||still)follower=target;
-  else follower+=(target-follower)*Math.min(1,Math.max(0,now-last)/150);
+  else {const step=Math.min(.10,Math.max(0,now-last)*.00020);follower+=Math.max(-step,Math.min(step,target-follower));}
   last=now;
   if(!petKey)return;
-  const move=pose.mode==='walk'||Math.abs(follower-target)>.018,t=still?5:move?(now/1000)%4:5+(now/1000)%4;
+  const move=Math.abs(follower-target)>.008,t=still?5:move?(now/1000)%4:5+(now/1000)%4;
   const facing=move&&Math.abs(target-follower)>.001?(target<follower?-1:1):(robotX<follower?-1:1);
   // Keep all animation phases. Most consecutive frames have identical pixel poses.
   const walking=t%10<5;
@@ -245,7 +261,7 @@ export function createMineLife4930(canvas,floorRatio){
   }else if(petKey==='frog'){spriteStamp=petKey+':'+t}
   else spriteStamp=[petKey,walking,Math.floor(t*5)%2,t%4<.13,Math.round(Math.sin(t*8)*2)].join(':');
   if(spriteStamp!==petStamp){petStamp=spriteStamp;if(petKey==='starter')animal38(dc,'dog38',t);else drawPet4935(dc,petKey,t);}
-  const w=36*320/size.w,h=w*36/52;
+  const w=Math.min(40,34*320/size.w),h=w*36/52;
   ctx.save();ctx.translate(follower*320,floor-1);ctx.scale(facing,1);
   ctx.drawImage(dog,-w/2,-h*34/36,w,h);ctx.restore();
  }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {mineDetailPlan4930,hasMineDog4930,dogTarget4930,cartMotion4930,CART_CYCLE4930,drawMineDetails4930,drawCart4930} from './mine-life4930.js';
+import {mineDetailPlan4930,hasMineDog4930,dogTarget4930,cartMotion4930,CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949,drawMineDetails4930,drawCart4930} from './mine-life4930.js';
 import {mineJumpTargets4930} from './mine-ui4925.js';
 import {mineSpec4925} from './mine4925.js';
 import {drawPanorama4947} from './mine-panorama4947.js';
@@ -18,16 +18,28 @@ test('Original dog unlocks after the first mine upgrade, no duplicate pets',()=>
  const src=readFileSync(new URL('./mine-life4930.js',import.meta.url),'utf8');
  assert.match(src,/animal38\(dc,'dog38',t\)/);assert.doesNotMatch(src,/fetch\(|localStorage|requestId/);
 });
-test('Dog follows behind IIWII in either direction and remains on screen',()=>{
- assert.ok(dogTarget4930(.5,1)<.5);assert.ok(dogTarget4930(.5,-1)>.5);
- assert.equal(dogTarget4930(.02,1),.07);assert.equal(dogTarget4930(.98,-1),.93);
+test('Pets remain on the safe side of the miner, clear of ore and shaft',()=>{
+ for(const x of [.27,.30,.46]){
+  assert.ok(dogTarget4930(x,1)>x);assert.equal(dogTarget4930(x,1),dogTarget4930(x,-1));
+  assert.ok(dogTarget4930(x)<=.65);
+ }
 });
-test('Cart enters continuously, stops, picks up ore, leaves and remains absent between trips',()=>{
- const points=[0,4399,4400,5850,7100,11699,11700,24000,CART_CYCLE4930];
- assert.deepEqual(points.map(t=>cartMotion4930(t).phase),['arrival','arrival','stop','stop','departure','departure','away','away','arrival']);
- assert.equal(cartMotion4930(4400).rolling,false);assert.equal(cartMotion4930(5850).loaded,true);
- assert.equal(cartMotion4930(24000).visible,false);assert.equal(cartMotion4930(9000,true).phase,'parked');
- for(let t=0;t<CART_CYCLE4930;t+=16){const a=cartMotion4930(t),b=cartMotion4930(t+16);assert.ok(Math.abs(a.x-b.x)<.007)}
+test('Cart only runs between ore and dock; loading and unloading happen while stationary',()=>{
+ const {clearEnd,loadStart,loadEnd,dockStart,dockEnd}=MINE_SHIFT4949;
+ const points=[0,clearEnd,loadStart,loadEnd,dockStart,dockEnd,CART_CYCLE4930];
+ assert.deepEqual(points.map(t=>cartMotion4930(t).phase),['dock','arrival','stop','departure','unload','dock','dock']);
+ assert.equal(cartMotion4930(loadStart).rolling,false);
+ assert.equal(cartMotion4930(loadStart).cargo,0);
+ assert.equal(cartMotion4930(loadEnd).cargo,5);
+ assert.equal(cartMotion4930(dockEnd).cargo,0);
+ assert.equal(cartMotion4930(9000,true).phase,'parked');
+ for(let t=0;t<CART_CYCLE4930;t+=16){
+  const a=cartMotion4930(t),b=cartMotion4930(t+16);
+  assert.ok(Math.abs(a.x-b.x)<.007);assert.ok(a.visible);
+  assert.ok(a.x-MINE_RAIL4949.halfWidth>0&&a.x+MINE_RAIL4949.halfWidth<MINE_RAIL4949.shaft);
+  if(a.rolling&&b.rolling&&a.phase===b.phase)assert.equal(a.cargo,b.cargo);
+ }
+ assert.deepEqual(cartMotion4930(CART_CYCLE4930),cartMotion4930(0));
 });
 test('Every quick upgrade is a native button referring to an existing upgrade target',()=>{
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8'),ui=readFileSync(new URL('./mine-ui4925.js',import.meta.url),'utf8');

@@ -1,5 +1,5 @@
 import {levelInfo,playerXP4943} from './progress4945.js?v=4945-release1';
-import {drawPickParticles4933} from './mine-life4930.js?v=4948-release1';
+import {drawPickParticles4933} from './mine-life4930.js?v=4949-release1';
 import {drawPanoramaArt4947,loadMinePreview4947} from './mine-art4948.js?v=4948-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
@@ -47,15 +47,15 @@ function legacyMineCents4925(m,skinAuto=0){
  return Math.max(10,Math.floor(mineBase4925(m)*(100+cap(m?.pick)+Math.max(0,Math.min(10,Number(skinAuto)||0)))/100));
 }
 // Fixed point: one unit = 1/25 cent = 0.0004 clicks. All accrual is integer.
-export const MINE_UNITS_PER_CENT4933=25;
+export const MINE_UNITS_PER_CENT4933=25, PICK_UNITS4949=75;
 export function mineIncomeUnits4933(m,skinAuto=0,manualCents=5){
  const tap=Math.max(5,Math.min(1000005,Number(manualCents)||5));
- // At most half of a single unboosted manual tap per second, never over 0.25 clicks/s.
+ // Base income retains its ceiling. Each pick level independently adds 0.03 tokens/s.
  const ceiling=Math.min(625,Math.floor(tap*25/2)),base=25;
  const raw=(base+cap(m?.depth)*4+cap(m?.robot)*2+Math.floor(cap(m?.legacy,500)/2))*
-   (100+cap(m?.pick)*.5+Math.max(0,Math.min(10,Number(skinAuto)||0)))/100;
+   (100+Math.max(0,Math.min(10,Number(skinAuto)||0)))/100;
  const extra=Math.max(0,raw-base),headroom=ceiling-base;
- return Math.min(ceiling,base+Math.floor(headroom*extra/(headroom+extra)));
+ return Math.min(ceiling,base+Math.floor(headroom*extra/(headroom+extra)))+cap(m?.pick)*PICK_UNITS4949;
 }
 export function mineCents4925(m,skinAuto=0,manualCents=5){
  return mineIncomeUnits4933(m,skinAuto,manualCents)/MINE_UNITS_PER_CENT4933;

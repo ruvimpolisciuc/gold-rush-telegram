@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {mineSoundProfile4948,mineImpactKey4948,createMineSound4948} from './mine-sound4948.js';
-import {liftPose4948} from './mine-lift4948.js';
+import {cartMotion4930} from './mine-life4930.js';
+import {liftSchedule4949,liftPose4948} from './mine-lift4948.js';
 import {panoramaTile4947,MINE_TILE4947} from './mine-art4948.js';
 const source=p=>readFileSync(new URL(p,import.meta.url),'utf8');
 const fake=()=>{
@@ -44,7 +45,14 @@ test('single lift stays within opened depths and stops at surface or real floor'
   for(let t=0;t<140000;t+=79){const p=liftPose4948(t,n);assert.ok(p.depth>=0&&p.depth<=n)}
   assert.equal(liftPose4948(0,n).depth,0);
   assert.equal(liftPose4948(0,n,true).depth,n);
-  if(n>0)assert.equal(liftPose4948(2200+Math.max(3000,n*550),n).depth,n);
+  if(n>0){
+   const s=liftSchedule4949(n),p=liftPose4948(s.arrival,n);
+   assert.equal(p.depth,n);assert.equal(p.moving,false);
+   assert.equal(cartMotion4930(s.arrival).phase,'unload');
+   assert.equal(liftPose4948(s.arrival+1900,n).loaded,true);
+   assert.equal(liftPose4948(s.departure,n).gate,0);
+   assert.equal(liftPose4948(s.cycle,n).depth,0);
+  }
  }
 });
 test('new natural panorama is packed under 6 MB; only visible lift and mine sound run',()=>{

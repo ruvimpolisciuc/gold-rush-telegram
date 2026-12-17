@@ -1,4 +1,4 @@
-import {liftPose4948,drawLift4948} from './mine-lift4948.js?v=4948-release1';
+import {liftPose4948,drawLift4948} from './mine-lift4948.js?v=4949-release1';
 // Native free vertical scrolling: browser supplies touch inertia, but no snapping.
 // Only neighboring cave canvases are kept in memory, even at 100 floors.
 export const MINE_FLOORS4946=101;
@@ -8,7 +8,7 @@ export function visibleMineFloors4946(scrollTop,height,radius=2){
  return {selected,floors:Array.from({length:Math.min(100,selected+radius)-Math.max(0,selected-radius)+1},(_,i)=>Math.max(0,selected-radius)+i)};
 }
 export function createMineExplorer4946({viewport,active,up,down,back,readout,draw,changed,still,animate,raf=requestAnimationFrame}){
- let real=-1,selected=0,account='',height=0,queued=false,needsPosition=true,fx=null,fxDepth=-1,lastFX=-Infinity,lift=null,liftY=-Infinity;
+ let real=-1,selected=0,account='',height=0,queued=false,needsPosition=true,fx=null,fxDepth=-1,lastFX=-Infinity,lift=null,liftY=-Infinity,liftStamp='';
  const doc=viewport.ownerDocument,floors=[],pool=[],rendered=new Map();
  for(let i=0;i<MINE_FLOORS4946;i++){
   const floor=doc.createElement('div');floor.className='mineFloor4946';floor.dataset.depth=String(i);floor.style.backgroundPosition=(i%11*10)+'% '+(Math.floor(i/11)/9*100)+'%';floor.setAttribute('aria-hidden','true');viewport.append(floor);floors.push(floor);
@@ -86,8 +86,9 @@ export function createMineExplorer4946({viewport,active,up,down,back,readout,dra
   const pose=liftPose4948(now,real,reduced),spriteHeight=w*.092*35/28;
   const y=(pose.depth+140/180)*h-spriteHeight;
   if(y+spriteHeight<viewport.scrollTop||y>viewport.scrollTop+h){if(lift)lift.hidden=true;return}
-  if(!lift){lift=doc.createElement('canvas');lift.width=28;lift.height=35;lift.setAttribute('aria-hidden','true');lift.className='mineLift4948';viewport.append(lift);drawLift4948(lift.getContext('2d'))}
+  if(!lift){lift=doc.createElement('canvas');lift.width=28;lift.height=35;lift.setAttribute('aria-hidden','true');lift.className='mineLift4948';viewport.append(lift)}
   lift.hidden=false;
+  const stamp=pose.gate+':'+pose.loaded;if(stamp!==liftStamp){liftStamp=stamp;drawLift4948(lift.getContext('2d'),pose)}
   if(Math.abs(y-liftY)>.3){liftY=y;lift.style.top=y+'px'}
  }
  function invalidate(){for(const c of rendered.values()){c.remove();pool.push(c)}rendered.clear();if(real>=0)paintNear(selected)}

@@ -1,5 +1,5 @@
-import {createMineSound4948} from './mine-sound4948.js?v=4948-release1';
-import {liftPose4948} from './mine-lift4948.js?v=4948-release1';
+import {createMineSound4948} from './mine-sound4948.js?v=4949-release1';
+import {liftPose4948} from './mine-lift4948.js?v=4949-release1';
 import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-release1';
 'use strict';
 
@@ -22,16 +22,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4945-release1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4949-release1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4948-release1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4945-release1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4949-release1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4949-release1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4948-release1';
-import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4948-release1';
+import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4949-release1';
+import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4949-release1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4945-release1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4949-release1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
@@ -729,17 +729,12 @@ function updateCompanion(now){
   if(state.mine4925&&companion.style.setProperty){
     if(now-(walker.frame4929??-1000)<(reduceMotion.matches?1000:30))return;
     walker.frame4929=now;
-    const pose=mineMotion4929(now,reduceMotion.matches),robot=$('walker');
-    walker.x=walker.tx=walker.w*pose.x;walker.y=walker.ty=0;
+    const pose=mineMotion4929(now,reduceMotion.matches,state.mine4925.depth),robot=$('walker');
+    walker.x=walker.tx=Math.max(0,Math.min(walker.w,(walker.w+92)*pose.x-43));walker.y=walker.ty=0;
     robot.style.transform='translateX('+walker.x.toFixed(2)+'px)';
-    mainMineLife4930??=createMineLife4930($('mineMainLife4930'),.70);
+    mainMineLife4930??=createMineLife4930($('mineMainLife4930'),.70,true);
     mainMineLife4930.paint(now,state.mine4925,(walker.x+43)/(walker.w+92),pose,reduceMotion.matches,mineSpec4925('depth',state.mine4925.depth).hue,mineSpec4925('pick',state.mine4925.pick).hue,equippedPet4935(state));
-    // Preserve the original prop routines only during the dedicated rest period;
-    // otherwise a single controller owns the body and arms.
-    if(pose.mode==='play'&&!reduceMotion.matches&&(scene27||(pose.elapsed<250&&now>=again27))){
-      applyMinePose4929(companion,pose,{prop:true});
-      if(play27(now))return;
-    }
+    // Only the synchronized mine choreography controls the active miner.
     if(scene27)stopScene4918();
     const mood=companionLine.textContent&&now<until?companion.dataset.mood:pose.mood;
     applyMinePose4929(companion,pose,{mood});
@@ -1570,7 +1565,7 @@ function updateMineSound4948(now){
  }
  if(!visible){mineSound4948.stop();return}
  const actual=depth===m.depth,still=reduceMotion.matches;
- mineSound4948.tick(now,{depth,volume:prefs44.mine44,pose:actual?mineMotion4929(now,still):null,cart:actual?cartMotion4930(now,still):null,lift:page==='cabin'?liftPose4948(now,m.depth,still):null});
+ mineSound4948.tick(now,{depth,volume:prefs44.mine44,pose:actual?mineMotion4929(now,still,m.depth):null,cart:actual&&m.depth>0?cartMotion4930(now,still):null,lift:liftPose4948(now,m.depth,still)});
 }
 function tick(now) {
   requestAnimationFrame(tick);

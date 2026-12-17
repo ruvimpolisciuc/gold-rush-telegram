@@ -12,7 +12,7 @@ export function mineImpactKey4948(now,pose){
  return Math.round((now-pose.elapsed)/100)+'/'+Math.floor(pose.elapsed/1250);
 }
 export function createMineSound4948({getContext,random=Math.random}){
- let ctx=null,output=null,wind=null,windGain=null,windFilter=null,noise=null,lastDepth=-1,lastVolume=-1,lastTick=-Infinity,lastImpact=null,lastCart=-Infinity,lastLift=-Infinity,nextNature=0,nextDrip=0,playing=false;
+ let ctx=null,output=null,wind=null,windGain=null,windFilter=null,noise=null,lastDepth=-1,lastVolume=-1,lastTick=-Infinity,lastImpact=null,lastCart=-Infinity,lastLift=-Infinity,lastCargo=null,lastGate=null,nextNature=0,nextDrip=0,playing=false;
  function init(a){
   if(ctx===a&&output)return;
   stop();ctx=a;output=a.createGain();output.gain.value=0;output.connect(a.destination);
@@ -50,7 +50,7 @@ export function createMineSound4948({getContext,random=Math.random}){
   lastDepth=p.depth;
   if(windFilter)windFilter.frequency.setTargetAtTime(p.windHz,ctx.currentTime,.65);
   if(windGain)windGain.gain.setTargetAtTime(p.windGain,ctx.currentTime,.65);
-  nextNature=now+1200+random()*1500;nextDrip=now+2400+random()*2400;lastImpact=null;
+  nextNature=now+1200+random()*1500;nextDrip=now+2400+random()*2400;lastImpact=null;lastCargo=null;lastGate=null;
  }
  function bird(){
   const f=1550+random()*850;
@@ -68,6 +68,7 @@ export function createMineSound4948({getContext,random=Math.random}){
   burst(p.impactHz*.68,.025*p.echo*5,.14,.115,1.3);
  }
  function cart(p){burst(p.cartHz,.043,.085,0,1.2);tone(155+random()*55,95,.012,.08);if(random()>.55)burst(p.cartHz*1.45,.013,.07,.095,2)}
+ function ore(p){burst(p.impactHz*.63,.044,.10,0,1.15);tone(280,145,.015,.11)}
  function lift(p){burst(p.cartHz*.43,.032,.17,0,1.3);tone(100+random()*42,82,.014,.14)}
  function stop(){
   if(!playing&&!wind)return;
@@ -89,7 +90,15 @@ export function createMineSound4948({getContext,random=Math.random}){
    const key=mineImpactKey4948(now,pose);
    if(key&&key!==lastImpact){lastImpact=key;impact(p)}
    if(cartPose?.visible&&cartPose.rolling&&now-lastCart>=420){lastCart=now;cart(p)}
-   if(liftPose?.moving&&Math.abs(liftPose.depth-p.depth)<.60&&now-lastLift>=500){lastLift=now;lift(p)}
+   // Ore clinks only as the cargo actually changes, never on every frame.
+   const cargo=cartPose?.visible&&Number.isInteger(cartPose.cargo)?cartPose.cargo:null;
+   if(cargo!==null&&lastCargo!==null&&cargo!==lastCargo&&!cartPose.rolling)ore(p);
+   lastCargo=cargo;
+   const nearLift=liftPose&&Math.abs(liftPose.depth-p.depth)<.60;
+   if(nearLift&&liftPose.moving&&now-lastLift>=500){lastLift=now;lift(p)}
+   const gate=nearLift&&!liftPose.moving?liftPose.gate:null;
+   if(gate!==null&&lastGate!==null&&gate!==lastGate&&(gate===4||gate===0))lift(p);
+   lastGate=gate;
   }catch{stop()}
  }
  return {tick,stop};

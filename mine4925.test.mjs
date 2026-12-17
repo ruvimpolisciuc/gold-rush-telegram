@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {createLedger} from './ledger.mjs';
-import {defaults} from './rules.js';
-import {newMine4925,mineCatalog4925,mineCents4925,mineSpec4925,miningLevel4925,miningXP4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
+import {defaults,autoUnits43} from './rules.js';
+import {newMine4925,mineCatalog4925,mineIncomeUnits4933,mineCents4925,mineSpec4925,miningLevel4925,miningXP4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
 const ID='GR-1111111111111111';
 function fixture(t,extra={}){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
@@ -119,13 +119,13 @@ test('Articulated IIWII walks continuously, stays above the floor, and strikes o
  const modes=new Set();
  for(let t=0;t<MINE_CYCLE4929;t+=16){
   const p=mineMotion4929(t),q=mineMotion4929(t+16);
-  modes.add(p.mode);assert.ok(p.x>=.36&&p.x<=.70);assert.ok(Math.abs(p.x-q.x)<.006);
+  modes.add(p.mode);assert.ok(p.x>=.27&&p.x<=.46);assert.ok(Math.abs(p.x-q.x)<.006);
   assert.ok(p.lift<=0);assert.ok(p.footL<=0&&p.footR<=0);assert.ok(p.dust>=0&&p.dust<=1);
   if(p.mode!=='mine')assert.equal(p.dust,0);
  }
- assert.deepEqual([...modes],['walk','mine','scan','rest','cheer','play']);
+ assert.deepEqual([...modes],['walk','mine','scan','rest']);
  assert.deepEqual(mineMotion4929(MINE_CYCLE4929),mineMotion4929(0));
- const p=mineMotion4929(3800+750);assert.equal(p.mode,'mine');assert.ok(p.dust>0);
+ const p=mineMotion4929(2500+750);assert.equal(p.mode,'mine');assert.ok(p.dust>0);
  const el={dataset:{},style:{setProperty(k,v){this[k]=v}}};applyMinePose4929(el,p);
  assert.equal(el.dataset.mining,'on');assert.ok(el.style['--armR4929'].endsWith('deg'));
  applyMinePose4929(el,mineMotion4929(10000,true));assert.equal(el.dataset.mining,'off');assert.equal(el.dataset.rest,'on');
@@ -133,13 +133,34 @@ test('Articulated IIWII walks continuously, stays above the floor, and strikes o
 });
 
 
-test('4.9.33: passive income stays below manual tapping and increases with upgrades',()=>{
+test('4.9.49: base income stays capped and each pick upgrade separately adds exactly 0.03 tokens/s',()=>{
  for(const power of [5,10,25,50,100,1000]){
   let last=0;
   for(let n=0;n<=100;n++){
-   const rate=mineCents4925({...newMine4925(),depth:n,robot:n,pick:n,legacy:500},10,power);
+   const m={...newMine4925(),depth:n,robot:n,pick:0,legacy:500};
+   const rate=mineCents4925(m,10,power);
    assert.ok(rate>=last);assert.ok(rate<=Math.min(25,power/2));last=rate;
+   assert.equal(mineIncomeUnits4933({...m,pick:n},10,power)-mineIncomeUnits4933(m,10,power),75*n);
+   if(n)assert.equal(mineIncomeUnits4933({...m,pick:n},10,power)-mineIncomeUnits4933({...m,pick:n-1},10,power),75);
   }
+ }
+});
+test('4.9.49: previously upgraded picks earn the exact new bonus in live and offline ledger accrual',t=>{
+ const m=newMine4925(),one=fixture(t,{coins:0,mine4925:m}),ten=fixture(t,{coins:0,mine4925:{...m,pick:10}});
+ const a=one.sync(),b=ten.sync();
+ assert.equal(autoUnits43(b,1)-autoUnits43(a,1),750);
+ for(const elapsed of [60000,86400000]){
+  const plain=one.sync(one.now+elapsed),upgraded=ten.sync(ten.now+elapsed);
+  const cents=s=>s.coins*100+s.cents;
+  assert.equal(cents(upgraded)-cents(plain),elapsed/1000*30);
+ }
+});
+test('Mining is exclusively at the left ore face; the miner clears loading zone before arrival',()=>{
+ for(let t=0;t<MINE_CYCLE4929;t+=32){
+  const p=mineMotion4929(t,false,10),surface=mineMotion4929(t,false,0);
+  assert.notEqual(surface.mode,'mine');
+  if(p.mode==='mine'){assert.equal(p.x,.27);assert.equal(p.dir,-1);assert.ok(t>=2500&&t<12500)}
+  if(t>=14800)assert.equal(p.x,.46);
  }
 });
 test('4.9.33: old click-exchange requests fail without changing balances; rubies still work',t=>{
