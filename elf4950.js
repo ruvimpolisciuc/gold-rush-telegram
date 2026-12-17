@@ -19,7 +19,7 @@ function readImage(file){
  return new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=new URL('./assets/'+file,import.meta.url).href});
 }
 export function loadElfArt4950(){
- if(!loading)loading=Promise.all([readImage('elf-frames-4951.webp'),readImage('elf-picks-4950.webp')]).then(([elf,pick])=>{if(elf)art.elf=elf;if(pick)art.pick=pick;return !!(art.elf&&art.pick)});
+ if(!loading)loading=Promise.all([readImage('elf-frames-4952.webp'),readImage('elf-picks-4950.webp')]).then(([elf,pick])=>{if(elf)art.elf=elf;if(pick)art.pick=pick;return !!(art.elf&&art.pick)});
  return loading;
 }
 // Useful for deterministic asset verification in a serverless test harness.
@@ -33,10 +33,13 @@ export function drawPickAsset4950(c,level,x,y,scale=1,rotation=0,{grip=false}={}
 export function elfIdlePose4950(dir=-1){return {mode:'rest',dir,elapsed:0,lean:0,lift:0,mood:'calm',right:-12,left:12,elbowL:0,elbowR:0,dust:0};}
 // Each pose is a complete sprite. The guide points were measured from the
 // actual art, including the existing two-handed rod, not estimated from joints.
-const FRAME_META4951=[{"vest":[71.1,69.7],"hand":[51.6,78.7],"pin":[68,68]},{"vest":[71.8,68.8],"hand":[52.0,77.5],"pin":[71,66]},{"vest":[70.1,70.3],"hand":[50.9,78.1],"pin":[66,68]},{"vest":[74.7,70.6],"hand":[56.1,78.7],"pin":[76,71]},{"vest":[74.1,68.9],"tip":[43.5,59.9],"base":[63.9,88.7],"pin":[72,66]},{"vest":[70.6,68.8],"tip":[46.6,44.5],"base":[35.5,68.5],"pin":[67,73]},{"vest":[72.3,72.0],"tip":[71.1,29.1],"base":[44.1,46.2],"pin":[73,65]},{"vest":[77.8,70.5],"tip":[32.2,102.3],"base":[57.4,82.8],"pin":[77,66]},{"vest":[59.7,80.8],"pin":[60,81]},{"vest":[78.4,78.8],"pin":[73,81]},{"vest":[72.0,67.0],"pin":[71,65]},{"vest":[60.9,67.9],"pin":[62,73]},{"vest":[69.4,66.2],"hand":[52.3,74.9],"pin":[67,64]},{"vest":[69.6,65.0],"hand":[48.6,76.1],"pin":[69,63]},{"vest":[71.6,65.8],"pin":[70,63]},{"vest":[74.1,65.1],"pin":[71,65]}];
+const FRAME_META4951=[{"vest":[71.1,69.7],"hand":[51.6,78.7],"pin":[68,68]},{"vest":[71.8,68.8],"hand":[52.0,77.5],"pin":[71,66]},{"vest":[64.07,68.47],"hand":[82.47,74.73],"pin":[68,69]},{"vest":[63.93,68.47],"hand":[81.8,74.87],"pin":[67,66]},{"vest":[74.1,68.9],"tip":[43.5,59.9],"base":[63.9,88.7],"pin":[72,66]},{"vest":[70.6,68.8],"tip":[46.6,44.5],"base":[35.5,68.5],"pin":[67,73]},{"vest":[72.3,72.0],"tip":[71.1,29.1],"base":[44.1,46.2],"pin":[73,65]},{"vest":[77.8,70.5],"tip":[32.2,102.3],"base":[57.4,82.8],"pin":[77,66]},{"vest":[59.7,80.8],"pin":[60,81]},{"vest":[78.4,78.8],"pin":[73,81]},{"vest":[72.0,67.0],"pin":[71,65]},{"vest":[60.9,67.9],"pin":[62,73]},{"vest":[63.93,68.33],"hand":[81.53,74.6],"pin":[68,68]},{"vest":[64.8,68.33],"hand":[79.33,77.4],"pin":[68,67]},{"vest":[71.6,65.8],"pin":[70,63]},{"vest":[74.1,65.1],"pin":[71,65]}];
 export function elfFrame4951(pose){
  const t=Math.max(0,Number(pose.elapsed)||0);
- if(pose.mode==='walk')return [2,0,3,1,12,14,13,1][Math.floor(t/105)%8];
+ if(pose.mode==='walk'){
+  const phase=Number.isFinite(pose.walkDistance)?Math.floor(Math.max(0,pose.walkDistance)/5):Math.floor(t/125);
+  return [2,3,12,13][phase%4];
+ }
  if(pose.mode==='mine'){
   const p=(t%1250)/1250;
   return p<.15?4:p<.34?5:p<.56?6:p<.73?7:4;
@@ -50,7 +53,8 @@ export function elfFrame4951(pose){
 }
 export function elfFrameGeometry4951(level,pose){
  const look=elfLook4950(level),frame=elfFrame4951(pose),index=look.tier*16+frame;
- // Base art looks right, while the two-handed swing was drawn toward the left.
+ // The new walk frames explicitly face RIGHT (nose and boot toes). Mirror
+ // exactly once for leftward travel; the two-handed swing is toward the left.
  const flip=pose.mode==='mine'?pose.dir===1:pose.dir!==1;
  return {frame,look,flip,sx:(index%8)*128,sy:Math.floor(index/8)*120,...FRAME_META4951[frame]};
 }
@@ -69,7 +73,7 @@ export function drawElf4950(c,level,pick,x,y,scale=1,pose=elfIdlePose4950(),now=
  c.scale(scale*(f.flip?-1:1),scale);c.translate(-64,-117);
  // Stable floor and hip anchor. Tool is behind the closed fist while walking
  // and resting, so neither the arm nor the far hand can vanish behind it.
- if(f.hand)drawPickAsset4950(c,pick,f.hand[0],f.hand[1],.54,-.46,{grip:true});
+ if(f.hand)drawPickAsset4950(c,pick,f.hand[0],f.hand[1],.54,pose.mode==='walk'?.34:-.46,{grip:true});
  c.drawImage(art.elf,f.sx,f.sy,128,120,0,0,128,120);
  if(f.tip)drawHeadOnRod(c,pick,f.tip,f.base);
  // Small rank-specific embroidered pin, measured on cloth, not added to skin.

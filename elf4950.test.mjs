@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {elfLook4950,pickTile4950,installElfArt4950,drawElf4950,elfIdlePose4950,elfFrame4951,elfFrameGeometry4951,ELF_ATLAS4950} from './elf4950.js?v=4951-release1';
+import {elfLook4950,pickTile4950,installElfArt4950,drawElf4950,elfIdlePose4950,elfFrame4951,elfFrameGeometry4951,ELF_ATLAS4950} from './elf4950.js?v=4952-release1';
 test('All 100 outfit upgrades and 101 picks map to distinct stages',()=>{
  const looks=Array.from({length:100},(_,i)=>elfLook4950(i+1));
  assert.equal(new Set(looks.map(a=>a.tier+':'+a.features)).size,100);
@@ -11,7 +11,7 @@ test('All 100 outfit upgrades and 101 picks map to distinct stages',()=>{
  assert.ok(tiles.every(a=>a.x+a.w<=640&&a.y+a.h<=880));
 });
 test('Original full-pose atlases are compact and available',()=>{
- const sizes=['elf-icon-4950.webp','elf-frames-4951.webp','elf-picks-4950.webp'].map(name=>{
+ const sizes=['elf-icon-4950.webp','elf-frames-4952.webp','elf-picks-4950.webp'].map(name=>{
   const a=readFileSync(new URL('./assets/'+name,import.meta.url));
   assert.equal(a.toString('ascii',0,4),'RIFF');assert.equal(a.toString('ascii',8,12),'WEBP');return a.length;
  });
@@ -48,4 +48,17 @@ test('The main navigation retains IIWII, while the upgrade remains auto mining',
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
  assert.match(html,/data-tab="cabin"[^>]*><img[^>]*>IIWII<\/button>/);
  assert.match(html,/aria-label="Улучшение автодобычи"/);
+});
+test('The right-facing walk art advances by travel distance and mirrors only for left travel',async()=>{
+ const {mineMotion4929,MINE_CYCLE4929}=await import('./mine-avatar4926.js?v=4952-release1');
+ const frames=[2,3,12,13];
+ for(let i=0;i<8;i++)assert.equal(elfFrame4951({mode:'walk',dir:1,walkDistance:i*5+.1,elapsed:999}),frames[i%4]);
+ for(let t=10;t<MINE_CYCLE4929-10;t+=20){
+  const p=mineMotion4929(t),q=mineMotion4929(t+10);
+  if(p.mode!=='walk'||q.mode!=='walk'||p.dir!==q.dir)continue;
+  assert.equal(Math.sign(q.x-p.x),p.dir);
+  assert.ok(q.walkDistance>=p.walkDistance);
+  assert.equal(elfFrameGeometry4951(50,p).flip,p.dir===-1);
+  assert.ok(frames.includes(elfFrame4951(p)));
+ }
 });
