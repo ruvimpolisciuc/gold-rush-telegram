@@ -760,3 +760,20 @@ test('4.9.34 token currency and tap count are separate; mining keeps its destina
  const {english44}=await import('./locale44.js');
  assert.equal(english44('Токины'),'Tokens');assert.equal(english44('Майнинг'),'Mining');
 });
+
+
+test('Chest bonus token icons follow the equipped skin and remain static in every reward card',()=>{
+ const src=readFileSync(new URL('./game.js',import.meta.url),'utf8');
+ const env=vm.createContext({...rules});
+ const render=vm.runInContext(src.slice(src.indexOf('function lootMarkup33'),src.indexOf('function showBatchReward4923'))+';lootMarkup33',env);
+ for(const [key,skin] of Object.entries(rules.skins)){
+  const markup=render(Object.keys(rules.cases).map(kind=>({kind,gems:1,bonus:5,koins:1})),key);
+  const icon='assets/'+skin.image+'.png';
+  assert.equal(markup.split('src="'+icon+'" alt="Токины"').length-1,Object.keys(rules.cases).length);
+  assert.doesNotMatch(markup,/currency\.webp|\.gif/);
+  readFileSync(new URL(icon,import.meta.url));
+ }
+ assert.ok(render([{kind:'wood',gems:1,bonus:5}],'invalid').includes('assets/skins/luck.png'));
+ assert.match(src,/lootMarkup33\(drops,state\.activeSkin\)/);
+ assert.match(src,/lootMarkup33\(result\.drops,state\.activeSkin\)/);
+});

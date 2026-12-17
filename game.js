@@ -932,7 +932,7 @@ async function openChest4920(details,retry=false){
    if(!pendingChest4920)report(error);
  }finally{chestBusy.delete('open');delayChest4920();render()}
 }
-function lootMarkup33(drops){
+function lootMarkup33(drops,tokenSkin="luck"){
  return drops.map((drop,i)=>{
    const {id,koins=0,gems=0,bonus=0,kind}=drop,skin=Object.hasOwn(skins,id)?skins[id]:null,chest=Object.hasOwn(cases,kind)?cases[kind]:null;
    const amount=(n,src,alt)=>'<span><img loading="lazy" decoding="async" src="assets/'+src+'" alt="'+alt+'">+'+Number(n)+'</span>';
@@ -942,7 +942,7 @@ function lootMarkup33(drops){
      return '<figure style="--rim:'+tier.color+'">'+num+'<canvas class="dropPet4935" width="52" height="36" data-pet-drop="'+pet.key+'" aria-hidden="true"></canvas><figcaption><strong>'+pet.name+'</strong><small>'+tier.name+'</small><small>'+(drop.duplicate?'Повторка · +'+Number(drop.refund)+' рубинов':'Новый питомец')+'</small></figcaption></figure>';
    }
    if(skin)return '<figure style="--rim:'+skin.tier.color+'">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+skin.image+'.png" alt=""><figcaption><strong>'+skin.name+'</strong><small>'+skin.tier.label+'</small></figcaption></figure>';
-   if(chest)return '<figure style="--rim:#ff9da8">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+chest.image+'" alt=""><figcaption><strong>'+chest.name+'</strong><div class="dropAmounts4923">'+amount(gems,'ruby.webp','Рубины')+(bonus?amount(bonus,'currency.webp','Токины'):'')+(koins?amount(koins,'koin495.svg','Коины'):'')+'</div></figcaption></figure>';
+   if(chest)return '<figure style="--rim:#ff9da8">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/'+chest.image+'" alt=""><figcaption><strong>'+chest.name+'</strong><div class="dropAmounts4923">'+amount(gems,'ruby.webp','Рубины')+(bonus?amount(bonus,(Object.hasOwn(skins,tokenSkin)?skins[tokenSkin]:skins.luck).image+'.png','Токины'):'')+(koins?amount(koins,'koin495.svg','Коины'):'')+'</div></figcaption></figure>';
    return '<figure style="--rim:#ffd581">'+num+'<img class="dropArt4923" loading="lazy" decoding="async" src="assets/koin495.svg" alt=""><figcaption><strong>+'+Number(koins)+'</strong><small>Коины</small></figcaption></figure>';
  }).join('');
 }
@@ -954,7 +954,7 @@ function showBatchReward4923(result){
  $('rewardTitle').textContent='Открыто · '+format(drops.length);
  const skinsWon=drops.filter(d=>d.id).length;
  $('rewardText').innerHTML=[skinsWon?'Скины · '+format(skinsWon):'',drops.some(d=>d.kind==='pet')?'Питомцы · '+format(drops.filter(d=>d.kind==='pet').length):'',result.gems?'+'+format(result.gems)+' '+rubyIcon:'',result.bonus?'+'+format(result.bonus)+' '+gold498():'',result.koins?'+'+format(result.koins)+' '+koinIcon:''].filter(Boolean).join(' · ');
- $('loot33').innerHTML=lootMarkup33(drops);
+ $('loot33').innerHTML=lootMarkup33(drops,state.activeSkin);
  for(const c of $('loot33').querySelectorAll('[data-pet-drop]'))drawPet4935(c.getContext('2d'),c.dataset.petDrop,5);
  modal.showModal();$('loot33').scrollTop=0;$('closeModal').focus({preventScroll:true});
 }
@@ -1064,7 +1064,7 @@ function showSkinReward4920(result){
         $('royalOpen').hidden=true;
         $('rewardTitle').textContent='Открыто · '+result.drops.length;
         $('rewardText').textContent='Скины · '+result.drops.filter(d=>d.id).length;
-        $('loot33').innerHTML=lootMarkup33(result.drops);
+        $('loot33').innerHTML=lootMarkup33(result.drops,state.activeSkin);
         $('wear29').hidden=true;
       }
       if(result.koins)$('rewardText').insertAdjacentHTML('beforeend',extra497(result.koins));
