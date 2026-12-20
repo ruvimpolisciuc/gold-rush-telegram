@@ -1732,3 +1732,12 @@ body:has(#gameShell:not([hidden]):not([data-developer=yes])) #hint44{
     transform:none;transition:none;
   }
 }
+
+/* 4.9.65 — translucent glass surface; icons and labels remain opaque. */
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  #gameShell[data-home] #dock28{
+    background:linear-gradient(180deg,rgba(52,40,62,.78),rgba(33,24,44,.84));
+    -webkit-backdrop-filter:blur(12px) saturate(115%);
+    backdrop-filter:blur(12px) saturate(115%);
+  }
+}
