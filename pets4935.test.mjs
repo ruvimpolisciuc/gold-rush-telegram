@@ -44,7 +44,7 @@ test('mixed batch and duplicate refunds are atomic, not earnings, no duplicate i
  const r=act(open);assert.equal(r.result.petRefund,198);assert.equal(r.result.drops.length,3);assert.equal(r.state.gems,r.result.gems);assert.equal(r.state.petChests4935,0);assert.equal(Object.keys(r.state.pets4935).length,50);assert.equal(r.state.activePet4935,'lion');
  assert.equal(r.state.earned4915.rubies,(r.result.gems-198)*10);assert.deepEqual(act(open).result,r.result);assert.equal(act(open).state.gems,r.state.gems);
 });
-test('one pet bonus only, exact fractional accrual and 24h cap',t=>{
+test('one pet bonus only, old fractional accrual and new ore-only mining',t=>{
  const base={...defaults(),mine4925:{...newMine4925(),depth:1}};
  assert.equal(equippedPet4935(base),'starter');assert.equal(petRateMilli4935(base),5);
  const plain={...base,mine4925:{...base.mine4925,depth:0}},withPet={...plain,pets4935:{lion:true,beagle:true},activePet4935:'beagle'};
@@ -55,9 +55,9 @@ test('one pet bonus only, exact fractional accrual and 24h cap',t=>{
  assert.equal(petRateMilli4935({...withPet,activePet4935:'__proto__'}),0);
  const {act,now,packet}=fixture(t,{mine4925:plain.mine4925,pets4935:{lion:true,beagle:true},activePet4935:'beagle'});
  const a=act({type:'sync'}).state,b=act(packet('equipPet4935',{key:'lion'}),now+2000).state;
- assert.equal(b.coins*100+b.cents-a.coins*100-a.cents,Math.floor(autoUnits43(withPet,2)/25));
+ assert.equal(b.coins*100+b.cents-a.coins*100-a.cents,0);assert.ok(b.industry4968.work>0);
  const c=act({type:'sync'},now+2000+48*3600000).state;
- assert.equal(c.coins*100+c.cents-b.coins*100-b.cents,Math.floor(autoUnits43(b,86400)/25));
+ assert.equal(c.coins*100+c.cents-b.coins*100-b.cents,0);assert.ok(c.industry4968.total>0);
 });
 test('pet tab, tutorial, both chest locations and result cards are wired to authoritative actions',async()=>{
  const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
@@ -91,7 +91,7 @@ test('starter dog unlocks on the first mine upgrade, not IIWII or pickaxe; exist
  const old=fixture(t,{mine4925:{...newMine4925(),robot:2},petStarter4936:undefined});
  const prev=old.act({type:'sync'}).state;assert.equal(prev.petStarter4936,true);assert.equal(equippedPet4935(prev),'starter');
 });
-test('all mythical pets accrue exactly twice the legendary rate across server syncs and cards use fixed decimals',t=>{
+test('all mythical pets provide twice the legendary ore speed bonus',async t=>{
  assert.equal(petRateText4936(150),'0,150');assert.equal(petRateText4936(300),'0,300');
  assert.deepEqual(petTiers4935.map(x=>petRateText4936(x.milli)),['0,005','0,015','0,040','0,080','0,150','0,300']);
  const bare={...defaults(),mine4925:newMine4925()};
@@ -103,7 +103,10 @@ test('all mythical pets accrue exactly twice the legendary rate across server sy
   if(tier.milli===150)legendary=autoUnits43(s,60)-baseline;if(tier.milli===300)mythic=autoUnits43(s,60)-baseline;
  }
  assert.equal(mythic,2*legendary);
- const actual=key=>{const f=fixture(t,{pets4935:{[key]:true},activePet4935:key});const a=f.act({type:'sync'}).state,b=f.act({type:'sync'},f.now+60000).state;return (b.coins-a.coins)*100+b.cents-a.cents};
- const base=fixture(t);const a=base.act({type:'sync'}).state,b=base.act({type:'sync'},base.now+60000).state,n=(b.coins-a.coins)*100+b.cents-a.cents;
- assert.equal(actual('alpaca')-n,900);assert.equal(actual('arcticfox')-n,1800);
+ const {oreRate4970,orePetBonus4970}=await import('./ore-economy4970.js');
+ const {newIndustry4968}=await import('./industry4968.js');
+ const w=newIndustry4968(),m=newMine4925(),plainRate=oreRate4970(w,m);
+ assert.equal(orePetBonus4970(150),15);assert.equal(orePetBonus4970(300),30);
+ assert.ok(Math.abs(oreRate4970(w,m,0,150)/plainRate-1.15)<1e-10);
+ assert.ok(Math.abs(oreRate4970(w,m,0,300)/plainRate-1.30)<1e-10);
 });

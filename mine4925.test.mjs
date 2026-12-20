@@ -48,9 +48,9 @@ test('Retired dynamite is refunded exactly once; no new charges or blasts',t=>{
  assert.throws(()=>f.act(f.make('blast',s.mine4925)));assert.throws(()=>f.act(f.make('dynamite',s.mine4925,{count:2,price:1})));
  s=f.act({type:'tapMinute',requestId:randomUUID(),gaps:Array(100).fill(600),tail:0},f.now+60000).state;assert.equal(s.mine4925.charge,0);
 });
-test('Offline earning is capped at one day, not three days',t=>{
+test('Offline ore stops at capacity or wear, never directly pays tokens',t=>{
  const f=fixture(t,{coins:0});let s=f.sync();
- s=f.sync(f.now+3*86400000);assert.equal(s.coins,864);assert.equal(f.sync(f.now+3*86400000).coins,864);
+ s=f.sync(f.now+3*86400000);assert.equal(s.coins,0);assert.ok(s.industry4968.total>0);assert.deepEqual(f.sync(f.now+4*86400000).industry4968,s.industry4968);
 });
 
 import {closet,miningLook4926} from './closet2.js';

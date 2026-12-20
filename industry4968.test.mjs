@@ -41,11 +41,12 @@ test('Ledger migration, server accrual, retries and existing balances are preser
  db.prepare('INSERT INTO players VALUES(?,?,?,?)').run('1','GR-1111111111111111',JSON.stringify(state),JSON.stringify({at:now,credit:3,combo:0}));
  const sync=at=>store.act('1',{type:'sync',mine4925:true},at).state;
  let s=sync(now);assert.equal(s.coins,1000);assert.equal(s.gems,77);assert.equal(s.hearts,88);assert.equal(s.industry4968.total,0);
- s=sync(now+600000);assert.equal(s.coins,1006);assert.equal(s.industry4968.total,13);
+ s=sync(now+600000);assert.equal(s.coins,1000);assert.ok(s.industry4968.total>=4);
  const later=now+600000;
- const packet={type:'industryAction4968',kind:'smelt',tier:0,requestId:randomUUID()};
+ const raw=s.industry4968.raw.slice();const cents=raw[0]*25+raw[1]*50;
+ const packet={type:'industryAction4968',kind:'sell',requestId:randomUUID()};
  const first=store.act('1',packet,later).state;
- assert.equal(industryUsed(first.industry4968),9);
+ assert.equal(industryUsed(first.industry4968),0);assert.equal(first.coins*100+first.cents,100000+cents);
  assert.deepEqual(store.act('1',packet,later).state.industry4968,first.industry4968);
  assert.throws(()=>store.act('1',{type:'industryAction4968',kind:'smelt',tier:99,requestId:randomUUID()},later));
  s=sync(now+3*86400000);assert.ok(industryUsed(s.industry4968)<=industryCapacity(s.industry4968));
