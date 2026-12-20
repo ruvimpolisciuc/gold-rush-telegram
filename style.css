@@ -1677,3 +1677,6 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x
 #mineRobotHot4925{top:auto;bottom:22.2222%;overflow:visible}
 #mineRobotHot4925 #mineAvatar4926{width:min(108px,115%);height:auto;aspect-ratio:192/162}
 #mineRobotHot4925 .elfSprite4950{inset:auto 0 0 0;display:block}
+
+/* Preserve the detailed mining experience artwork when scaled down on mobile. */
+.upgrade-art img[src*="mining-xp-4958"]{image-rendering:auto}

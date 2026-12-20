@@ -1381,8 +1381,8 @@ function setup() {
     const item = document.createElement('article');
     item.className = 'upgrade';
     item.innerHTML = `<span class="upgrade-art" aria-hidden="true">
-      <img src="assets/${entry.icon}.png" alt="">
-      <img class="upgrade-art-pressed" src="assets/${entry.icon}_pressed.png" alt="">
+      <img src="assets/${entry.icon}.png${key==='xpBoost4945'?'?v=4959':''}" alt="">
+      <img class="upgrade-art-pressed" src="assets/${entry.icon}_pressed.png${key==='xpBoost4945'?'?v=4959':''}" alt="">
     </span><div class="upgrade-copy"><h3>${entry.name}</h3><p>${entry.desc}</p></div><button id="buy-${key}"></button>`;
     if(key==='auto')item.querySelector('.upgrade-art').innerHTML='<i class="botIcon"></i>';
     $('upgrades').appendChild(item);
