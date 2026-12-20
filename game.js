@@ -578,7 +578,19 @@ function heartReaction(now){
       total<chestPrice?'До сундука ещё '+(chestPrice-total)+'.':'Коинов уже '+format(total)+'.');
   }
 }
+// Navigation resets temporary UI only, never balances, inventory or pending transactions.
+function resetTabView4967(tab){
+  if(tab===page)return;
+  const shell=$('gameShell');
+  for(const detail of shell.querySelectorAll('details[open]'))detail.open=false;
+  for(const input of shell.querySelectorAll('#cases .quantity input, #owned .quantity input'))input.value=input.defaultValue||'1';
+  // Close the uncommitted room preview and catalog when leaving IIWII.
+  // An in-flight purchase or drag keeps its own completion path.
+  if(page==='cabin'&&tab!=='cabin'&&!busy31&&!drag33&&catalog31!=='paint'&&(catalog31||confirm31))showCatalog('');
+  $('fold27').hidden=true;
+}
 function visit(tab){
+  resetTabView4967(tab);
   if(tab!=='leaders4915')stopMineProfile4956();
   lastSkinTap=null;
   if(tab!=='click')stopScene4918();
