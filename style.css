@@ -1686,3 +1686,20 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x
 #mineCardPreview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #mineCardPreview button{display:grid;justify-items:center;gap:4px;padding:6px;min-width:0}
 #mineCardPreview img{width:min(100%,88px);height:116px;object-fit:contain;image-rendering:auto}
+
+
+/* 4.9.62 — keep the game dock anchored to the viewport on every tab. */
+:root{--dock-reserve4962:96px}
+#gameShell:not([data-developer=yes]){padding-bottom:calc(var(--safe-bottom) + var(--dock-reserve4962))}
+#gameShell[data-home] #dock28{
+  position:fixed;top:auto;bottom:var(--safe-bottom,0px);
+  left:calc(var(--safe-left,0px) + 10px);right:calc(var(--safe-right,0px) + 10px);
+  width:auto;max-width:510px;margin:0 auto;order:9;z-index:20;
+}
+#gameShell #choice38:not([hidden]){bottom:calc(var(--safe-bottom) + var(--dock-reserve4962))}
+body:has(#gameShell:not([hidden]):not([data-developer=yes])) #toast{
+  bottom:calc(var(--safe-bottom) + var(--dock-reserve4962));
+}
+body:has(#gameShell:not([hidden]):not([data-developer=yes])) #hint44{
+  bottom:calc(var(--safe-bottom) + var(--dock-reserve4962));
+}
