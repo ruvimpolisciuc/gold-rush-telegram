@@ -1116,7 +1116,7 @@ function about497(k){
  const p=perks498(k),s=skins[k],box=s.tier&&!s.personal;
  const source=box?(s.mineCard?'Карточки шахты':s.card?'Королевский сундук':'Сундук сокровищ')+' · '+chance497(k):s.event?'31.12.2026':s.personal?'150 '+koinIcon+' + 250 '+rubyIcon:s.cost?'Уровень '+s.level+' · '+s.cost+' '+koinIcon:'Стартовый скин';
  const row=(label,value)=>'<div><span>'+label+'</span><b>'+value+'</b></div>';
- $('facts497').innerHTML='<img class="art497" src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><strong style="color:'+(s.tier?.color||'#ffd581')+'">'+(s.tier?.label||(s.event?'Событие':'Базовый'))+'</strong>'+
+ $('facts497').innerHTML='<img class="art497'+(s.mineCard||s.card?' rewardPortrait4966':'')+'" src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><strong style="color:'+(s.tier?.color||'#ffd581')+'">'+(s.tier?.label||(s.event?'Событие':'Базовый'))+'</strong>'+
  row('Получение',source)+(s.limit?row('Тираж',supply496(k)):'')+
  row('В коллекции',state.ownedSkins[k]?1+extras(k):0)+
  row('Продажа',tradable(k)?'Маркет':exchange(k)?exchange(k)+' '+rubyIcon:'—')+
@@ -1136,18 +1136,21 @@ function odds28(counts){
  counts496=counts||null;
  const available=k=>!skins[k].limit||!counts||counts[k]<skins[k].limit;
  const percent=(weight,total)=>(weight*(100-skinRebate497.coinChance)/total).toLocaleString('ru-RU',{maximumFractionDigits:3})+'%';
- $('treasure497').innerHTML=tiers.flatMap(t=>Object.keys(t.items).map(k=>'<button type="button" data-preview497="'+k+'" style="color:'+t.color+'"><img src="assets/'+skins[k].image+'.png" alt="">'+skins[k].name+'<b>'+chance497(k)+'</b></button>')).join('');
- $('treasure497').onclick=e=>{const b=e.target.closest('[data-preview497]');if(b)about497(b.dataset.preview497)};
+ for(const [id,keys] of [['treasure497',tiers.flatMap(t=>Object.keys(t.items))],['royalPreview',royalCards],['mineCardPreview',mineCards4960]]){
+   const grid=$(id);
+   grid.innerHTML=keys.map(k=>{
+     const s=skins[k],label=s.name.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+     return '<button type="button" data-preview497="'+k+'" aria-label="'+label+'"><img loading="lazy" src="assets/'+s.image+'.png" alt=""><span class="rewardInfo4966" aria-hidden="true">i</span></button>';
+   }).join('');
+   grid.onclick=e=>{const b=e.target.closest('[data-preview497]');if(b)about497(b.dataset.preview497)};
+ }
  const weights=tiers.map(t=>Object.keys(t.items).some(available)?t.weight:0);
  const sum=weights.reduce((a,b)=>a+b,0);
  $('odds').innerHTML=tiers.map((t,i)=>{
    const info=Object.keys(t.items).filter(k=>skins[k].limit).map(k=>skins[k].name+' · '+supply496(k)).join(' · ');
    return '<div style="color:'+t.color+'"><span>'+t.label+'</span><span>'+percent(weights[i],sum)+'</span><span>'+info+'</span></div>';
  }).join('');
- $('mineCardPreview').innerHTML=mineCards4960.map(k=>'<button type="button" data-preview497="'+k+'" style="color:'+skins[k].tier.color+'"><img loading="lazy" src="assets/'+skins[k].image+'.png" alt=""><span>'+skins[k].name+'</span><strong>'+chance497(k)+'</strong><small>+'+perks498(k).auto+'% · Автодобыча</small></button>').join('');
- $('mineCardPreview').onclick=e=>{const b=e.target.closest('[data-preview497]');if(b)about497(b.dataset.preview497)};
- const total=royalCards.reduce((n,k)=>n+(available(k)?royalWeights[k]:0),0);
- $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+percent(available(k)?royalWeights[k]:0,total)+'</strong></figcaption></figure>').join('')+'<small style="grid-column:1/-1;color:'+skins.royal.tier.color+'">Royal · '+supply496('royal')+'</small>';
+
 }
 function chandelier4917(el,k){
  const canvas=document.createElement('canvas');el.append(canvas);paint41(canvas,k,furnishings[k]);
