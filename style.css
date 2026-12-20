@@ -1703,3 +1703,21 @@ body:has(#gameShell:not([hidden]):not([data-developer=yes])) #toast{
 body:has(#gameShell:not([hidden]):not([data-developer=yes])) #hint44{
   bottom:calc(var(--safe-bottom) + var(--dock-reserve4962));
 }
+
+/* 4.9.63 — gentle direction-aware dock motion; every button stays visible. */
+#gameShell[data-home] #dock28{
+  transform-origin:center bottom;
+  transform:translateY(0) scale(1);
+  transition:transform 260ms cubic-bezier(.2,.75,.25,1);
+}
+#gameShell[data-home] #dock28[data-scroll-motion4963=down]{
+  transform:translateY(0) scale(.98,.93);
+}
+#gameShell[data-home] #dock28[data-scroll-motion4963=up]{
+  transform:translateY(-7px) scale(1);
+}
+@media(prefers-reduced-motion:reduce){
+  #gameShell[data-home] #dock28[data-scroll-motion4963],#gameShell[data-home] #dock28{
+    transform:none;transition:none;
+  }
+}
