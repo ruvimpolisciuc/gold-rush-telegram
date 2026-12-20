@@ -1,7 +1,7 @@
 // Subtle, bottom-anchored motion driven by vertical scrolling, not the game loop.
 export function dockScrollDirection4963(previous,current){
  const delta=current-previous;
- return delta>0.5?'down':delta<-.5?'up':'';
+ return delta>=3?'down':delta<=-3?'up':'';
 }
 export function initDockMotion4963(dock){
  if(!dock)return;
@@ -21,12 +21,14 @@ export function initDockMotion4963(dock){
   const node=event.target===document?root:event.target;
   if(node!==root&&(!(node instanceof HTMLElement)||!shell.contains(node)))return;
   const current=read(node),previous=last.get(node)??0;
-  last.set(node,current);
-  if(shell.hidden||shell.dataset.developer==='yes'||reduced.matches||performance.now()<ignoreUntil)return;
+  if(shell.hidden||shell.dataset.developer==='yes'||reduced.matches||performance.now()<ignoreUntil){
+   last.set(node,current);return;
+  }
   const direction=dockScrollDirection4963(previous,current);
   if(!direction)return;
+  last.set(node,current);
   if(dock.dataset.scrollMotion4963!==direction)dock.dataset.scrollMotion4963=direction;
-  clearTimeout(idle);idle=setTimeout(rest,160);
+  clearTimeout(idle);idle=setTimeout(rest,280);
  };
  document.addEventListener('scroll',onScroll,{capture:true,passive:true});
  // Ignore the automatic scroll-to-top when changing game tabs.
