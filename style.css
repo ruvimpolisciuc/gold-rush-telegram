@@ -1704,20 +1704,31 @@ body:has(#gameShell:not([hidden]):not([data-developer=yes])) #hint44{
   bottom:calc(var(--safe-bottom) + var(--dock-reserve4962));
 }
 
-/* 4.9.63 — gentle direction-aware dock motion; every button stays visible. */
+/* 4.9.64 — seamless bottom surface, safe-area padding, soft inner motion. */
 #gameShell[data-home] #dock28{
-  transform-origin:center bottom;
-  transform:translateY(0) scale(1);
-  transition:transform 260ms cubic-bezier(.2,.75,.25,1);
+  bottom:0;left:0;right:0;width:auto;max-width:530px;
+  padding-top:5px;
+  padding-right:calc(5px + var(--safe-right,0px));
+  padding-bottom:calc(5px + var(--safe-bottom,0px));
+  padding-left:calc(5px + var(--safe-left,0px));
+  background:linear-gradient(180deg,#34283e,#21182c);
+  border-radius:16px 16px 0 0;border-bottom:0;
+  box-shadow:0 -4px 18px #10071c44;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
 }
-#gameShell[data-home] #dock28[data-scroll-motion4963=down]{
-  transform:translateY(0) scale(.98,.93);
+#gameShell[data-home] #dock28 > button.tab{
+  transform:translateY(0);
+  transition:transform 460ms cubic-bezier(.22,.65,.3,1),background-color .18s,color .18s;
 }
-#gameShell[data-home] #dock28[data-scroll-motion4963=up]{
-  transform:translateY(-7px) scale(1);
+#gameShell[data-home] #dock28[data-scroll-motion4963=down] > button.tab{
+  transform:translateY(2px);
+}
+#gameShell[data-home] #dock28[data-scroll-motion4963=up] > button.tab{
+  transform:translateY(-2px);
 }
 @media(prefers-reduced-motion:reduce){
-  #gameShell[data-home] #dock28[data-scroll-motion4963],#gameShell[data-home] #dock28{
+  #gameShell[data-home] #dock28[data-scroll-motion4963] > button.tab,
+  #gameShell[data-home] #dock28 > button.tab{
     transform:none;transition:none;
   }
 }
