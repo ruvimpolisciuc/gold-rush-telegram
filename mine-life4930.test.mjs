@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {mineDetailPlan4930,hasMineDog4930,dogTarget4930,cartMotion4930,CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949,drawMineDetails4930,drawCart4930} from './mine-life4930.js';
+import {mineDetailPlan4930,hasMineDog4930,petMotion4957,cartMotion4930,CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949,drawMineDetails4930,drawCart4930} from './mine-life4930.js';
 import {mineJumpTargets4930} from './mine-ui4925.js';
 import {mineSpec4925} from './mine4925.js';
 import {drawPanorama4947} from './mine-panorama4947.js';
@@ -18,11 +18,26 @@ test('Original dog unlocks after the first mine upgrade, no duplicate pets',()=>
  const src=readFileSync(new URL('./mine-life4930.js',import.meta.url),'utf8');
  assert.match(src,/animal38\(dc,'dog38',t\)/);assert.doesNotMatch(src,/fetch\(|localStorage|requestId/);
 });
-test('Pets remain on the safe side of the miner, clear of ore and shaft',()=>{
- for(const x of [.27,.30,.46]){
-  assert.ok(dogTarget4930(x,1)>x);assert.equal(dogTarget4930(x,1),dogTarget4930(x,-1));
-  assert.ok(dogTarget4930(x)<=.65);
+test('Pets roam independently, exploring in both directions and taking breaks',()=>{
+ for(const depth of [0,1,100])for(const key of ['starter','frog','goose','cat']){
+  const modes=new Set(),directions=new Set(),positions=[];
+  for(let now=0;now<=180000;now+=50){
+   const a=petMotion4957(now,key,depth),b=petMotion4957(now+50,key,depth);
+   assert.ok(a.x>=(depth?.39:.12)&&a.x<=.74);
+   assert.ok(Math.abs(a.x-b.x)<.009,'continuous path, no teleport');
+   if(a.mode==='walk')directions.add(a.facing);
+   modes.add(a.mode);positions.push(a.x);
+   if(a.mode==='rest'&&b.mode==='rest')assert.equal(a.x,b.x);
+   assert.deepEqual(petMotion4957(now,key,depth,true),petMotion4957(0,key,depth,true));
+  }
+  assert.deepEqual([...directions].sort(),[-1,1]);
+  assert.ok(modes.has('walk')&&modes.has('rest')&&modes.has('look'));
+  assert.ok(Math.max(...positions)-Math.min(...positions)>.18);
  }
+ assert.notDeepEqual(petMotion4957(2500,'starter',1),petMotion4957(2500,'frog',1));
+ const src=readFileSync(new URL('./mine-life4930.js',import.meta.url),'utf8');
+ assert.match(src,/petMotion4957\(now,petKey,m.depth,still\)/);
+ assert.doesNotMatch(src,/dogTarget|follower/);
 });
 test('Cart only runs between ore and dock; loading and unloading happen while stationary',()=>{
  const {clearEnd,loadStart,loadEnd,dockStart,dockEnd}=MINE_SHIFT4949;

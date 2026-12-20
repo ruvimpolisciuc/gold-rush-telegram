@@ -28,8 +28,31 @@ export function mineDetailPlan4930(depth){
  return stations.map(([kind,x,y],i)=>({kind,x,y,grade:n>i?1+Math.floor((n-1-i)/10):0})).filter(p=>p.grade);
 }
 export const hasMineDog4930=depth=>limit(depth)>=1;
-// Pets stay on the safe side, clear of the ore, pickaxe and elevator.
-export const dogTarget4930=robotX=>Math.max(.35,Math.min(.65,robotX+.13));
+// An independent, continuous pet routine; no miner position, pose or cart
+// phase is used. Keep the whole sprite inside the walkable foreground.
+const petHash4957=(n)=>{
+ n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);
+ return ((n^(n>>>16))>>>0)/4294967296;
+};
+export function petMotion4957(now,key,depth,still=false){
+ const underground=Number(depth)>0,lo=underground?.39:.12,hi=.74;
+ let seed=101+limit(depth)*127;
+ for(const ch of String(key))seed=Math.imul(seed,31)+ch.charCodeAt(0)|0;
+ const random=(i,salt)=>petHash4957(seed+Math.imul(i,0x9e3779b1)+salt);
+ const point=i=>lo+(hi-lo)*(.08+.84*random(i,31));
+ const time=Math.max(0,Number(now)||0)/1000+random(0,71)*11;
+ const duration=7+random(0,91)*4,i=Math.floor(time/duration),age=time-i*duration;
+ const from=point(i),to=point(i+1),dir=to>=from?1:-1;
+ const trip=1.8+Math.abs(to-from)*11;
+ const moving=age<trip,p=Math.min(1,age/trip),ease=p*p*(3-2*p);
+ if(still)return {x:point(0),facing:point(1)>=point(0)?1:-1,mode:'rest',t:5};
+ const look=!moving&&age>trip+.65&&age<trip+2.1&&random(i,51)>.37;
+ const mode=moving?'walk':look?'look':'rest';
+ // The existing sprite sheets use 0–5 walking and 5–10 idle.
+ // Frogs jump while travelling and stay settled during rest.
+ const t=moving?time%4: key==='frog'?5.3:5+time%4;
+ return {x:from+(to-from)*ease,facing:look?-dir:dir,mode,t};
+}
 // The latest installed fixture is a large, conspicuous silhouette on the middle wall.
 export function mineFeaturePlan4945(depth){
  const n=limit(depth);if(!n)return null;
@@ -209,10 +232,10 @@ export function drawCart4930(c,x,y,pose,accent=38){
 export function createMineLife4930(canvas,floorRatio,showLift=false){
  const ctx=canvas.getContext('2d'),dog=document.createElement('canvas');dog.width=52;dog.height=36;
  const dc=dog.getContext('2d');
- let size=null,follower=null,last=-Infinity,petStamp='',liftSprite=null,liftStamp='';
+ let size=null,petStamp='',liftSprite=null,liftStamp='';
  const cart=document.createElement('canvas');cart.width=64;cart.height=52;
  const wagon=cart.getContext('2d');let cartStamp='';
- // Only the tiny sprite is cached; its position, follower and particles stay animated.
+ // Only the tiny sprite is cached; its position, roaming pet and particles stay animated.
  function paintCart(ride,floor,accent){
   if(!ride.visible)return;
   // Four symmetric wheel spokes; 32 phases over a quarter turn are sub-pixel accurate.
@@ -254,13 +277,8 @@ export function createMineLife4930(canvas,floorRatio,showLift=false){
    ctx.restore();
    drawPickParticles4933(ctx,m.pick,x,y,now,pickHue,.65,.85);
   }
-  const target=dogTarget4930(robotX);
-  if(follower===null||now-last>1000||still)follower=target;
-  else {const step=Math.min(.10,Math.max(0,now-last)*.00020);follower+=Math.max(-step,Math.min(step,target-follower));}
-  last=now;
   if(!petKey)return;
-  const move=Math.abs(follower-target)>.008,t=still?5:move?(now/1000)%4:5+(now/1000)%4;
-  const facing=move&&Math.abs(target-follower)>.001?(target<follower?-1:1):(robotX<follower?-1:1);
+  const {x:petX,t,facing}=petMotion4957(now,petKey,m.depth,still);
   // Keep all animation phases. Most consecutive frames have identical pixel poses.
   const walking=t%10<5;
   let spriteStamp;
@@ -272,7 +290,7 @@ export function createMineLife4930(canvas,floorRatio,showLift=false){
   else spriteStamp=[petKey,walking,Math.floor(t*5)%2,t%4<.13,Math.round(Math.sin(t*8)*2)].join(':');
   if(spriteStamp!==petStamp){petStamp=spriteStamp;if(petKey==='starter')animal38(dc,'dog38',t);else drawPet4935(dc,petKey,t);}
   const w=Math.min(40,34*320/size.w),h=w*36/52;
-  ctx.save();ctx.translate(follower*320,floor-1);ctx.scale(facing,1);
+  ctx.save();ctx.translate(petX*320,floor-1);ctx.scale(facing,1);
   ctx.drawImage(dog,-w/2,-h*34/36,w,h);ctx.restore();
  }
  return {paint,resize,destroy:()=>observer?.disconnect()};

@@ -1,6 +1,6 @@
 import {drawPickAsset4950,drawElf4950,elfIdlePose4950} from './elf4950.js?v=4956-ground1';
 import {levelInfo,playerXP4943} from './progress4945.js?v=4945-release1';
-import {drawPickParticles4933} from './mine-life4930.js?v=4956-ground1';
+import {drawPickParticles4933} from './mine-life4930.js?v=4957-pets1';
 import {drawPanoramaArt4947,loadMinePreview4947} from './mine-art4948.js?v=4948-release1';
 // GOLD RUSH — deterministic mine levels and original pixel-art visual system.
 // Same progression math on the client and on the authoritative ledger.
