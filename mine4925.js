@@ -47,16 +47,24 @@ export function mineBase4925(m){
 function legacyMineCents4925(m,skinAuto=0){
  return Math.max(10,Math.floor(mineBase4925(m)*(100+cap(m?.pick)+Math.max(0,Math.min(10,Number(skinAuto)||0)))/100));
 }
-// Fixed point: one unit = 1/25 cent = 0.0004 clicks. All accrual is integer.
-export const MINE_UNITS_PER_CENT4933=25, PICK_UNITS4949=75;
+// Balanced progression: the first seven purchases grow by 35%,
+// followed by a controlled linear tail so the 100-level economy stays playable.
+// Store the curve in integer millionths of a token, preserving the existing
+// 25-units-per-cent ledger format (one microtoken = 1/400 ledger unit).
+export const MINE_UNITS_PER_CENT4933=25;
+export const mineBonusMicros4955=level=>{
+ level=cap(level);
+ if(!level)return 0;
+ return Math.round(10000*1.35**Math.min(6,level-1))+250*Math.max(0,level-7);
+};
+const mineTotalMicros4955=[0];
+for(let n=1;n<=MINE_MAX4925;n++)mineTotalMicros4955.push(mineTotalMicros4955[n-1]+mineBonusMicros4955(n));
 export function mineIncomeUnits4933(m,skinAuto=0,manualCents=5){
- const tap=Math.max(5,Math.min(1000005,Number(manualCents)||5));
- // Base income retains its ceiling. Each pick level independently adds 0.03 tokens/s.
- const ceiling=Math.min(625,Math.floor(tap*25/2)),base=25;
- const raw=(base+cap(m?.depth)*4+cap(m?.robot)*2+Math.floor(cap(m?.legacy,500)/2))*
-   (100+Math.max(0,Math.min(10,Number(skinAuto)||0)))/100;
- const extra=Math.max(0,raw-base),headroom=ceiling-base;
- return Math.min(ceiling,base+Math.floor(headroom*extra/(headroom+extra)))+cap(m?.pick)*PICK_UNITS4949;
+ const base=10000+mineTotalMicros4955[cap(m?.depth)]+mineTotalMicros4955[cap(m?.robot)]+Math.floor(cap(m?.legacy,500)/2)*400;
+ const skin=Math.max(0,Math.min(10,Number(skinAuto)||0));
+ // Keep the existing rule: skin bonuses apply to base/mine/robot, not the pick.
+ const micros=Math.round(base*(100+skin)/100)+mineTotalMicros4955[cap(m?.pick)];
+ return micros/400;
 }
 export function mineCents4925(m,skinAuto=0,manualCents=5){
  return mineIncomeUnits4933(m,skinAuto,manualCents)/MINE_UNITS_PER_CENT4933;

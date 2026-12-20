@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {createLedger} from './ledger.mjs';
 import {defaults,autoUnits43} from './rules.js';
-import {newMine4925,mineCatalog4925,mineIncomeUnits4933,mineCents4925,mineSpec4925,miningLevel4925,miningXP4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
+import {newMine4925,mineBonusMicros4955,mineCatalog4925,mineIncomeUnits4933,mineCents4925,mineSpec4925,miningLevel4925,miningXP4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
 const ID='GR-1111111111111111';
 function fixture(t,extra={}){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
@@ -25,7 +25,7 @@ test('300 unique catalog entries; escalating price, mine rank and rates',()=>{
 });
 test('Migration preserves currencies, identity, skins and old mining contribution',t=>{
  const f=fixture(t,{levels:{...defaults().levels,auto:500},coins:1234,gems:88,hearts:77,ownedSkins:{luck:true,silver:true}});
- const s=f.sync();assert.equal(s.coins,1234);assert.equal(s.gems,88);assert.equal(s.hearts,77);assert.equal(s.ownedSkins.silver,true);assert.ok(s.mine4925.legacy>0&&s.mine4925.robot===100);assert.ok(mineCents4925(s.mine4925)<=2.5);
+ const s=f.sync();assert.equal(s.coins,1234);assert.equal(s.gems,88);assert.equal(s.hearts,77);assert.equal(s.ownedSkins.silver,true);assert.ok(s.mine4925.legacy>0&&s.mine4925.robot===100);assert.ok(mineCents4925(s.mine4925)>mineCents4925(newMine4925()));
  assert.deepEqual(f.sync().mine4925,s.mine4925);
  assert.throws(()=>f.act({type:'upgrade',key:'auto',count:1,requestId:randomUUID()}),{status:409});
  assert.throws(()=>f.act({type:'decorate',key:'books',mode:'buy',requestId:randomUUID()}),{status:409});
@@ -133,27 +133,36 @@ test('Articulated IIWII walks continuously, stays above the floor, and strikes o
 });
 
 
-test('4.9.49: base income stays capped and each pick upgrade separately adds exactly 0.03 tokens/s',()=>{
- for(const power of [5,10,25,50,100,1000]){
-  let last=0;
-  for(let n=0;n<=100;n++){
-   const m={...newMine4925(),depth:n,robot:n,pick:0,legacy:500};
-   const rate=mineCents4925(m,10,power);
-   assert.ok(rate>=last);assert.ok(rate<=Math.min(25,power/2));last=rate;
-   assert.equal(mineIncomeUnits4933({...m,pick:n},10,power)-mineIncomeUnits4933(m,10,power),75*n);
-   if(n)assert.equal(mineIncomeUnits4933({...m,pick:n},10,power)-mineIncomeUnits4933({...m,pick:n-1},10,power),75);
+test('4.9.55: first seven bonuses increase by 35%, then grow gradually through level 100',()=>{
+ assert.equal(mineBonusMicros4955(0),0);
+ assert.deepEqual([1,2,3].map(mineBonusMicros4955),[10000,13500,18225]);
+ for(const kind of ['robot','depth','pick']){
+  const m=newMine4925();
+  for(let n=1;n<=100;n++){
+   const increment=mineBonusMicros4955(n);
+   assert.ok(increment>=10000);
+   if(n>1)assert.ok(increment>mineBonusMicros4955(n-1));
+   if(n<=7)assert.equal(increment,Math.round(10000*1.35**(n-1)));
+   else assert.equal(increment-mineBonusMicros4955(n-1),250);
+   const before=mineIncomeUnits4933({...m,[kind]:n-1}),after=mineIncomeUnits4933({...m,[kind]:n});
+   assert.ok(Math.abs((after-before)*400-increment)<1e-6);
   }
  }
+ const max={...newMine4925(),robot:100,depth:100,pick:100,legacy:500};
+ assert.ok(mineCents4925(max,10)/100<23);
+ assert.ok(Number.isSafeInteger(Math.floor(autoUnits43({...defaults(),mine4925:max},86400)/25)));
 });
-test('4.9.49: previously upgraded picks earn the exact new bonus in live and offline ledger accrual',t=>{
- const m=newMine4925(),one=fixture(t,{coins:0,mine4925:m}),ten=fixture(t,{coins:0,mine4925:{...m,pick:10}});
- const a=one.sync(),b=ten.sync();
- assert.equal(autoUnits43(b,1)-autoUnits43(a,1),750);
- for(const elapsed of [60000,86400000]){
-  const plain=one.sync(one.now+elapsed),upgraded=ten.sync(ten.now+elapsed);
-  const cents=s=>s.coins*100+s.cents;
-  assert.equal(cents(upgraded)-cents(plain),elapsed/1000*30);
- }
+test('4.9.55: previously upgraded players retain levels; offline, live and upgrade previews share the balanced rate',t=>{
+ const m=newMine4925(),saved={...m,robot:21,depth:21,pick:42,revision:84};
+ const f=fixture(t,{coins:5000,mine4925:saved});
+ const s=f.sync();assert.deepEqual(s.mine4925,saved);assert.equal(s.coins,5000);
+ const cents=s=>s.coins*100+s.cents;
+ const expected=Math.floor(autoUnits43(s,86400)/25);
+ const after=f.sync(f.now+86400000);assert.equal(cents(after)-cents(s),expected);
+ assert.deepEqual(after.mine4925,saved);
+ const a=autoUnits43(s,60),split=autoUnits43({...s,units43:autoUnits43(s,1)%25},59);
+ assert.equal(Math.floor(autoUnits43(s,1)/25)+Math.floor(split/25),Math.floor(a/25));
+ assert.ok(mineCents4925(saved)/100>4);
 });
 test('Mining is exclusively at the left ore face; the miner clears loading zone before arrival',()=>{
  for(let t=0;t<MINE_CYCLE4929;t+=32){

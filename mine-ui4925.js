@@ -3,9 +3,9 @@ import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-
 import {createMineExplorer4946} from './mine-explorer4946.js?v=4949-release1';
 import {equippedPet4935,pets4935,petRateMilli4935,petRateText4936,ownsPet4935} from './pets4935.js?v=4936-release1';
 import {createMineLife4930,hasMineDog4930,profileDog4930,pickHasParticles4933} from './mine-life4930.js?v=4952-release1';
-import {mineMotion4929} from './mine-avatar4926.js?v=4952-release1';
-import {clickPower,levelInfo} from './rules.js?v=4952-release1';
-import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4952-release1';
+import {mineMotion4929} from './mine-avatar4926.js?v=4955-balanced1';
+import {clickPower,levelInfo} from './rules.js?v=4955-balanced1';
+import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4955-balanced1';
 const $=id=>document.getElementById(id);
 const formatters4940=Object.fromEntries(['en-US','ru-RU'].map(lang=>[lang,[2,4].map(maximumFractionDigits=>new Intl.NumberFormat(lang,{maximumFractionDigits}))]));
 const fmt=n=>formatters4940[window.en44?'en-US':'ru-RU'][0].format(n);
@@ -105,7 +105,7 @@ export function createMineUI4925({getState,getProgress=()=>levelInfo(getState())
     setText(v.level,n+' / 100'+(max?'':' → '+next));setText(v.name,tr(spec.name,spec.nameEn));
     const after=mineCents4925({...m,[kind]:next},skinAuto(s),clickPower(s)),difference=Math.max(0,after-rate);
     const benefit=kind==='robot'?tr('Новая экипировка','New equipment'):kind==='depth'?(next===1&&!ownsPet4935(s,'starter')?tr('Новая деталь шахты и собака','New mine detail and dog'):tr('Новая деталь шахты','New mine detail')):tr('Новая кирка','New pickaxe');
-    setText(v.bonus,max?tr('Максимальный уровень','Maximum level'):benefit+' · '+(difference>.00001?'+'+fmtRate(difference/100)+tr(' токина/с',' tokens/s'):tr('Добыча растёт постепенно','Income grows gradually')));
+    setText(v.bonus,max?tr('Максимальный уровень','Maximum level'):benefit+' · '+(difference>0?'+'+fmtRate(difference/100)+tr(' токина/с',' tokens/s'):tr('Добыча растёт постепенно','Income grows gradually')));
     if(v.stamp!==next||(kind==='robot'&&v.pick!==m.pick)){v.stamp=next;v.pick=m.pick;v.visual.replaceChildren();if(kind==='robot')v.visual.append(createElfCanvas4950(next,m.pick));else {v.visual.append(v.preview);drawMiningIcon4925(v.preview.getContext('2d'),kind,next)}}
     v.buy.disabled=locked||max||blocked||balance<spec.cost;
     setText(v.buy,max?tr('Максимальный уровень','Maximum level'):tr('Улучшить · ','Upgrade · ')+fmt(spec.cost)+' '+tr('токинов','tokens'));

@@ -1,7 +1,7 @@
 import {PLAYER_MAX4943,playerXP4943,levelInfo,XP_BOOST_MAX4945,XP_BOOST_PRICE4945,xpMultiplier4945,xpEarned4945} from './progress4945.js?v=4945-release1';
 export {PLAYER_MAX4943,playerXP4943,xpMultiplier4945,xpEarned4945};
 import {petRateMilli4935} from './pets4935.js?v=4936-release1';
-import {mineIncomeUnits4933} from './mine4925.js?v=4952-release1';
+import {mineIncomeUnits4933} from './mine4925.js?v=4955-balanced1';
 const cases = {
   wood: { name: 'Деревянный сундук',nameEn:'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Золотой сундук',nameEn:'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
@@ -228,7 +228,11 @@ export function roomBounds(key){
 export const autoCents=10, offlineLimit48=86400;
 export const rate42=s=>s.mine4925?(mineIncomeUnits4933(s.mine4925,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)*2.5)/5:s.levels.auto?(45+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
 export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
- if(s.mine4925)return sec*(mineIncomeUnits4933(s.mine4925,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)*2.5)+(s.units43??0);
+ if(s.mine4925){
+  // Accrue integer microtokens first, then convert to existing ledger units.
+  const perSecond=Math.round((mineIncomeUnits4933(s.mine4925,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)*2.5)*400);
+  return (sec*perSecond+Math.round((s.units43??0)*400))/400;
+ }
  const end=(s.meal42??s.lastSave)+(s.fed42??70)*360000;
  const hungry=Math.max(0,Math.min(sec,Math.floor((now-end)/1000)));
  return (sec*5-hungry)*rate42(s)+(s.units43??(s.fifth42||0)*5);
