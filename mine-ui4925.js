@@ -4,8 +4,8 @@ import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-
 import {createMineExplorer4946} from './mine-explorer4946.js?v=4956-ground1';
 import {equippedPet4935,pets4935,petRateMilli4935,petRateText4936,ownsPet4935} from './pets4935.js?v=4936-release1';
 import {createMineLife4930,hasMineDog4930,pickHasParticles4933} from './mine-life4930.js?v=4957-pets1';
-import {mineMotion4929} from './mine-avatar4926.js?v=4957-pets1';
-import {clickPower,levelInfo} from './rules.js?v=4957-pets1';
+import {mineMotion4929} from './mine-avatar4926.js?v=4958-xp1';
+import {clickPower,levelInfo} from './rules.js?v=4958-xp1';
 import {mineSpec4925,miningLevel4925,miningXP4925,mineCents4925,drawMine4925,drawMiningIcon4925,loadMineArt4926} from './mine4925.js?v=4957-pets1';
 const $=id=>document.getElementById(id);
 const formatters4940=Object.fromEntries(['en-US','ru-RU'].map(lang=>[lang,[2,4].map(maximumFractionDigits=>new Intl.NumberFormat(lang,{maximumFractionDigits}))]));

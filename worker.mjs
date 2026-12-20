@@ -80,7 +80,7 @@ export default {
       return Response.json(object, { status, headers });
     }
     const path = new URL(request.url).pathname;
-    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4957, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
+    if (path === '/' && request.method === 'GET') return json({ service:'GOLD RUSH API',version:4958, ready:Boolean(env.TELEGRAM_BOT_TOKEN) });
     if (path !== '/api/game') return json({ error:'Страница не найдена.' }, 404);
     if (origin !== env.PAGES_ORIGIN) return json({ error:'Открой игру через кнопку бота Telegram.' }, 403);
     headers.set('Access-Control-Allow-Origin', origin);
