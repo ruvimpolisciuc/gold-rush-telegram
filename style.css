@@ -1741,3 +1741,30 @@ body:has(#gameShell:not([hidden]):not([data-developer=yes])) #hint44{
     backdrop-filter:blur(12px) saturate(115%);
   }
 }
+
+/* 4.9.66 — reward artwork only; all details open through the circular i. */
+#gameShell :is(#treasure497,#royalPreview,#mineCardPreview){
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  align-items:center;justify-items:center;padding:4px 0;
+}
+#gameShell #mineCardPreview{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#gameShell :is(#treasure497,#royalPreview,#mineCardPreview)>button[data-preview497]{
+  position:relative;display:grid;place-items:center;width:100%;min-width:0;min-height:44px;
+  margin:0;padding:3px;background:transparent;border:0;box-shadow:none;border-radius:8px;
+  color:var(--text);transform:none;touch-action:manipulation;
+}
+#gameShell :is(#treasure497,#royalPreview,#mineCardPreview)>button[data-preview497]>img{
+  display:block;width:100%;height:auto;max-height:126px;margin:0;object-fit:contain;
+}
+#gameShell #mineCardPreview>button[data-preview497]>img{max-height:176px;image-rendering:auto}
+#gameShell #royalPreview>button[data-preview497]>img{max-height:155px;image-rendering:auto}
+.rewardInfo4966{
+  position:absolute;top:3px;right:3px;display:grid;place-items:center;
+  width:23px;height:23px;border-radius:50%;border:1px solid #e8c88d;
+  background:#21172aeb;color:#ffdf9d;font:bold 15px/1 Georgia,serif;
+  box-shadow:0 1px 4px #10091977;pointer-events:none;
+}
+#gameShell :is(#treasure497,#royalPreview,#mineCardPreview)>button[data-preview497]:focus-visible{
+  outline:2px solid #ffdf9d;outline-offset:2px;
+}
+#facts497 .art497.rewardPortrait4966{width:min(75%,180px);height:auto;max-height:220px;object-fit:contain}
