@@ -1,6 +1,7 @@
 import {migrateProgress4945,xpEarned4945} from './progress4945.js';
 import {PET_PRICE4935,PET_REFUND4935,pets4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935} from './pets4935.js';
 import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925,mineSpec4925,mineCents4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
+import {newIndustry4968,mineIndustry4968,industryAction4968} from './industry4968.js';
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
@@ -134,12 +135,19 @@ function applyAction(player, input, now) {
       earned4915(state,'gold',coins);earned4915(state,'koins',hearts);
       delete state.charges42;
       state.clicks += accepted;
+      if(state.mine4925&&state.industry4968)mineIndustry4968(state.industry4968,state.mine4925,accepted,'manual',()=>randomInt(100)<4);
       const from=levelInfo(state).level;
       const earnedXP=xpEarned4945(state,accepted);state.xp+=earnedXP.xp;state.xpRemainder4945=earnedXP.remainder;
       const to=levelInfo(state).level, reward=queueLevelRewards4943(state,from,to,now);
       requireThat(Number.isSafeInteger(state.hearts+hearts),'Превышен допустимый баланс.');
       state.hearts += hearts;
       return { accepted, hearts, coins, combo: player.tap.combo, ...(reward.koins?{levelReward4942:{from,to,...reward}}:{}) };
+    }
+    case 'industryAction4968': {
+      requireThat(state.mine4925&&state.industry4968,'Сначала открой шахту.',409);
+      const result=industryAction4968(state.industry4968,state.mine4925,input,requireThat);
+      if(result.tokens){addCoins(state,result.tokens*100);earned4915(state,'gold',result.tokens*100);}
+      return result;
     }
     case 'mineAction4925': {
       const m=state.mine4925;
@@ -581,6 +589,10 @@ export function createLedger(db, transaction, sandbox=false) {
   });
   function accrue(state, now) {
     const seconds = Math.min(offlineLimit48, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
+    if(state.mine4925){
+      if(!state.industry4968)state.industry4968=newIndustry4968();
+      else if(seconds)mineIndustry4968(state.industry4968,state.mine4925,seconds,'auto',()=>randomInt(100)<4);
+    }
     if (!seconds) return;
     const units=autoUnits43(state,seconds,state.lastSave+seconds*1000);
     addCoins(state,Math.floor(units/25));
@@ -934,7 +946,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (!(state.frame?.length>4) && state.economy===29 && state.progress4945===true && state.levels.xpBoost4945!==undefined && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
+        if (!(state.frame?.length>4) && state.economy===29 && state.progress4945===true && state.levels.xpBoost4945!==undefined && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && (!state.mine4925||state.industry4968) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
           return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},mineCardIssued4960:market.supply('minecard_dragon'),playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }
@@ -961,6 +973,7 @@ export function createLedger(db, transaction, sandbox=false) {
       if(input.type==='sync'&&input.mine4925===true&&!player.state.mine4925){
         // Lazy, once-per-account migration. No global write or destructive reset.
         player.state.mine4925=newMine4925(player.state);
+        player.state.industry4968=newIndustry4968();
         player.state.lastSave=now;
       }
       const mined = player.state.coins*100+player.state.cents-before;

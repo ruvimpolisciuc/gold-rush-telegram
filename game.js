@@ -1,3 +1,4 @@
+import {createIndustryUI4968} from './industry-ui4968.js?v=4968-release1';
 import {mineFloorRatio4956} from './mine-motion4949.js?v=4956-ground1';
 import {initDock4953,setDockActive4953} from './dock4953.js?v=4953-release1';
 import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4956-ground1';
@@ -36,6 +37,7 @@ import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4957-pets1
 import {createGameApi} from './online.js?v=4938-release1';
 import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4961-cardbalance1';
 let state = defaults();
+let industryUI4968=null;
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
 let mineSoundCheck4948=-Infinity,mineMainVisible4948=true;
@@ -446,7 +448,7 @@ function paintHearts() {
 function render() {
   text4940($('name28'),state.nickname||'Игрок');
   paintOutfit();
-  if(page==='cabin')mineController4925?.render();
+  if(page==='cabin'){mineController4925?.render();industryUI4968?.render();}
   paintMainMine4926();
   paintBalance();
   text4940($('gems'),state.unlimited?'∞':compact42(state.gems));
@@ -1392,6 +1394,7 @@ function setup() {
    try{audio37??=new (window.AudioContext||window.webkitAudioContext)();audio37.resume().catch(()=>{})}catch{}
   },{passive:true});
   mineController4925=createMineUI4925({getState:()=>state,getProgress:xpNow,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
+  industryUI4968=createIndustryUI4968({getState:()=>state,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
   $('chatButton').onclick=()=>document.querySelector('#dock28 [data-tab="cabin"]').click();
   $('walker').onclick=()=>openLog();
   // The old paid wardrobe is retired; outfits unlock with IIWII levels.
@@ -1643,7 +1646,7 @@ setInterval(() => {
    text4940($('autoRate'),income42(state)+' / сек');
   }
   paintBalance();
-  if(page==='cabin')mineController4925?.render();
+  if(page==='cabin'){mineController4925?.render();industryUI4968?.render();}
   if(page==='cases'&&caseKeys.some(k=>$('buy-count-'+k).disabled&&projectedBalance()>=cases[k].cost*100))render();
   if(page==='skins' && skins[focusSkin]?.event && !state.ownedSkins[focusSkin]){
     const timer=$('skinActions').querySelector('span');
@@ -2266,7 +2269,7 @@ signIn();
 
 function synchronize(resume = false) {
   if (!signedIn || document.hidden || syncing || page==="market") return;
-  const interval = resume ? 3000 : 60000;
+  const interval = resume ? 3000 : page==='cabin'&&state.industry4968&&$('industry4968')?.open ? 15000 : 60000;
   if (performance.now() - lastSnapshot < interval || tapTimer !== undefined) return;
   syncing = true;
   enqueue(async () => {
