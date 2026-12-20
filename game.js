@@ -25,16 +25,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,mineCards4960,mineCardWeights4960,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4960-cards1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,mineCards4960,mineCardWeights4960,mineCardPrice4961,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4961-cardbalance1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4957-pets1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4960-cards1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4961-cardbalance1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4961-cardbalance1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925,tickMineProfile4956,stopMineProfile4956} from './mine-ui4925.js?v=4960-cards1';
+import {createMineUI4925,renderMineProfile4925,tickMineProfile4956,stopMineProfile4956} from './mine-ui4925.js?v=4961-cardbalance1';
 import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4957-pets1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4960-cards1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4961-cardbalance1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
@@ -255,7 +255,7 @@ function drawSkins(){
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
-  const source=s.mineCard?'Карточки шахты · 25 коинов':s.card?'Королевский сундук · 25 коинов':s.personal?'150 коинов + 250 рубинов · только для себя':t?'Сундук сокровищ · 25 коинов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' коинов':'Стартовый скин';
+  const source=s.mineCard?'Карточки шахты · '+mineCardPrice4961+' коинов':s.card?'Королевский сундук · 25 коинов':s.personal?'150 коинов + 250 рубинов · только для себя':t?'Сундук сокровищ · 25 коинов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' коинов':'Стартовый скин';
   html4940($('featured'),`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source.replace('коинов',koinIcon).replace('рубинов',rubyIcon)}</p>${s.limit?'<p>'+supply496(k)+'</p>':''}</div>`);
   let action='';
   if(k!==active){
@@ -507,10 +507,11 @@ function render() {
   renderPets4935();
   for(const [suffix,n] of [['Chest',stock],['Royal',count],['MineCard',packs]]){
     const buy=$('buy-count-'+suffix),open=$('open-count-'+suffix);
-    limit42(buy,heartPreview.hearts,chestPrice);
+    const price=suffix==='MineCard'?mineCardPrice4961:chestPrice;
+    limit42(buy,heartPreview.hearts,price);
     open.max=Math.max(1,Math.min(n,100));
     if(quantity(open)>Number(open.max))open.value=1;
-    html4940($('buy'+suffix),quantity(buy)?'Купить'+(quantity(buy)>1?' ×'+quantity(buy):'')+' · '+format(quantity(buy)*chestPrice)+' '+koinIcon:'Нужно '+format(chestPrice)+' '+koinIcon);
+    html4940($('buy'+suffix),quantity(buy)?'Купить'+(quantity(buy)>1?' ×'+quantity(buy):'')+' · '+format(quantity(buy)*price)+' '+koinIcon:'Нужно '+format(price)+' '+koinIcon);
     $('open'+suffix).textContent='Открыть ×'+quantity(open);
   }
   const available=state.chestBatch4923?total:rubyTotal;
@@ -994,7 +995,7 @@ async function purchaseChest4924(details,retry=false){
  const packetAtTap=retry?pendingPurchase4924:details;
  if(!purchaseTypes4924.has(packetAtTap.type)||packetAtTap.type==='buyCases'&&!Object.hasOwn(cases,packetAtTap.key))return;
  if(!retry){
-  const unit=details.type==='buyCases'?cases[details.key].cost*100:details.type==='buyPetChest4935'?PET_PRICE4935:chestPrice;
+  const unit=details.type==='buyCases'?cases[details.key].cost*100:details.type==='buyPetChest4935'?PET_PRICE4935:details.type==='buyMineCardChest'?mineCardPrice4961:chestPrice;
   const balance=details.type==='buyCases'?projectedBalance():details.type==='buyPetChest4935'?state.gems:heartPreview.hearts;
   const n=details.count;
   if(!Number.isSafeInteger(n)||n<0||n>100)return;
@@ -1119,7 +1120,7 @@ function about497(k){
  row('Получение',source)+(s.limit?row('Тираж',supply496(k)):'')+
  row('В коллекции',state.ownedSkins[k]?1+extras(k):0)+
  row('Продажа',tradable(k)?'Маркет':exchange(k)?exchange(k)+' '+rubyIcon:'—')+
- row('За нажатие','+'+p.tap+'%')+row('Автодобыча','+'+p.auto+'%')+
+ (s.mineCard?'':row('За нажатие','+'+p.tap+'%'))+row('Автодобыча','+'+p.auto+'%')+
  (p.rush?row('Каждые 200 нажатий','×2 · '+p.rush+' с'):'')+
  (p.myth?row('Рубины из сундуков','+5%')+row('Шанс коина за нажатие','×1,1')+row('Защита серии','5 с / 60 с'):'');
  $('about497').showModal();
@@ -1143,7 +1144,7 @@ function odds28(counts){
    const info=Object.keys(t.items).filter(k=>skins[k].limit).map(k=>skins[k].name+' · '+supply496(k)).join(' · ');
    return '<div style="color:'+t.color+'"><span>'+t.label+'</span><span>'+percent(weights[i],sum)+'</span><span>'+info+'</span></div>';
  }).join('');
- $('mineCardPreview').innerHTML=mineCards4960.map(k=>'<button type="button" data-preview497="'+k+'" style="color:'+skins[k].tier.color+'"><img loading="lazy" src="assets/'+skins[k].image+'.png" alt=""><span>'+skins[k].name+'</span><strong>'+chance497(k)+'</strong></button>').join('');
+ $('mineCardPreview').innerHTML=mineCards4960.map(k=>'<button type="button" data-preview497="'+k+'" style="color:'+skins[k].tier.color+'"><img loading="lazy" src="assets/'+skins[k].image+'.png" alt=""><span>'+skins[k].name+'</span><strong>'+chance497(k)+'</strong><small>+'+perks498(k).auto+'% · Автодобыча</small></button>').join('');
  $('mineCardPreview').onclick=e=>{const b=e.target.closest('[data-preview497]');if(b)about497(b.dataset.preview497)};
  const total=royalCards.reduce((n,k)=>n+(available(k)?royalWeights[k]:0),0);
  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+percent(available(k)?royalWeights[k]:0,total)+'</strong></figcaption></figure>').join('')+'<small style="grid-column:1/-1;color:'+skins.royal.tier.color+'">Royal · '+supply496('royal')+'</small>';

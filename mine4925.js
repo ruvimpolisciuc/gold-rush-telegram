@@ -61,7 +61,7 @@ const mineTotalMicros4955=[0];
 for(let n=1;n<=MINE_MAX4925;n++)mineTotalMicros4955.push(mineTotalMicros4955[n-1]+mineBonusMicros4955(n));
 export function mineIncomeUnits4933(m,skinAuto=0,manualCents=5){
  const base=10000+mineTotalMicros4955[cap(m?.depth)]+mineTotalMicros4955[cap(m?.robot)]+Math.floor(cap(m?.legacy,500)/2)*400;
- const skin=Math.max(0,Math.min(10,Number(skinAuto)||0));
+ const skin=Math.max(0,Math.min(15,Number(skinAuto)||0));
  // Keep the existing rule: skin bonuses apply to base/mine/robot, not the pick.
  const micros=Math.round(base*(100+skin)/100)+mineTotalMicros4955[cap(m?.pick)];
  return micros/400;

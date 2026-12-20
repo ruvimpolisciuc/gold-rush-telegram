@@ -195,19 +195,27 @@ test('Royal Chest odds match the preview across all 1,000 possible rolls',async(
 
 
 test('Mine card pack uses existing collection, duplicate and purchase rules',async t=>{
- const {mineCards4960,mineCardWeights4960,tradable}=await import('./rules.js');
+ const {mineCards4960,mineCardWeights4960,mineCardPrice4961,perks498,rate42,tapReward,heartChance,defaults,tradable}=await import('./rules.js');
  assert.equal(mineCards4960.length,10);
  assert.equal(Object.values(mineCardWeights4960).reduce((a,b)=>a+b,0),1000);
  for(const key of mineCards4960){
-  const s=skins[key];assert.ok(s.mineCard);assert.ok(existsSync(new URL('./assets/'+s.glow,import.meta.url)));
+  const s=skins[key];assert.ok(s.mineCard);assert.deepEqual(perks498(key),{tap:0,auto:[2,4,6,8,12,15][tiers.indexOf(s.tier)],rush:0,myth:false});assert.ok(existsSync(new URL('./assets/'+s.glow,import.meta.url)));
+ }
+ const {newMine4925}=await import('./mine4925.js');
+ const base={...defaults(),mine4925:newMine4925(),activeSkin:'luck'};
+ for(const key of mineCards4960){
+  const card={...base,activeSkin:key},coin={...base,activeSkin:Object.keys(skins[key].tier.items)[0]};
+  assert.ok(rate42(card)>rate42(coin),'card must be better for AFK than equal-rarity coin');
+  assert.equal(tapReward(card,1),tapReward(base,1));
+  assert.equal(heartChance(card),heartChance(base));
  }
  assert.equal(skins.minecard_dragon.limit,450);assert.ok(tradable('minecard_bear'));assert.equal(exchange('minecard_mole'),10);
  const original=crypto.randomInt;
  crypto.randomInt=(...a)=>a.length===1&&a[0]===100?99:a.length===1&&a[0]===1000?0:original(...a);
  syncBuiltinESMExports();t.after(()=>{crypto.randomInt=original;syncBuiltinESMExports()});
- const {act,state,save,store}=setup(t);state.hearts=50;save();
+ const {act,state,save,store}=setup(t);assert.equal(mineCardPrice4961,50);state.hearts=49;save();assert.throws(()=>act('buyMineCardChest'));state.hearts=100;save();
  const buy=randomUUID();assert.equal(act('buyMineCardChest',null,buy).state.mineCardPacks4960,1);
- assert.equal(act('buyMineCardChest',null,buy).state.hearts,25);
+ assert.equal(act('buyMineCardChest',null,buy).state.hearts,50);
  const open=randomUUID(),first=act('openMineCardChest',null,open);
  assert.equal(first.result.id,'minecard_mole');assert.equal(first.result.kind,'minecards');
  assert.equal(first.state.mineCardPacks4960,0);assert.ok(first.state.ownedSkins.minecard_mole);

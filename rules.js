@@ -1,7 +1,7 @@
 import {PLAYER_MAX4943,playerXP4943,levelInfo,XP_BOOST_MAX4945,XP_BOOST_PRICE4945,xpMultiplier4945,xpEarned4945} from './progress4945.js?v=4945-release1';
 export {PLAYER_MAX4943,playerXP4943,xpMultiplier4945,xpEarned4945};
 import {petRateMilli4935} from './pets4935.js?v=4936-release1';
-import {mineIncomeUnits4933} from './mine4925.js?v=4957-pets1';
+import {mineIncomeUnits4933} from './mine4925.js?v=4961-cardbalance1';
 const cases = {
   wood: { name: 'Деревянный сундук',nameEn:'Wooden Chest', image: 'pixel_chest.webp', cost: 50, coinChance:12, coinPrize:1, bonusBase: 5, min: 1, max: 3 },
   gold: { name: 'Золотой сундук',nameEn:'Golden Chest', image: 'pixel_golden_chest.webp', cost: 145, coinChance:18, coinPrize:2, bonusBase: 15, min: 4, max: 9 },
@@ -65,6 +65,7 @@ export function levelRewards4942(from,to){
 // Alternate rounding within a streak so balances stay integral across batches.
 export function perks498(key){
  const rank=tiers.indexOf(skins[key]?.tier)+1;
+ if(skins[key]?.mineCard)return {tap:0,auto:[0,2,4,6,8,12,15][rank],rush:0,myth:false};
  return {tap:[0,1,2,3,5,8,15][rank],auto:[0,0,1,2,3,5,10][rank],rush:rank===6?8:rank===5?5:0,myth:rank===6};
 }
 export function advance498(s,now){
@@ -93,6 +94,7 @@ export { cases,upgrades,skins,defaults,clickPower,levelInfo,upgradePrice,comboWi
 
 // Новые облики добавляй в нужный список items. Не меняй ключи старых обликов.
 export const chestPrice = 25;
+export const mineCardPrice4961 = 50;
 export const skinRebate497={coinChance:55,coinPrize:chestPrice};
 export function chestCoins497(box,roll){
  return roll<box.coinChance?box.coinPrize:0;

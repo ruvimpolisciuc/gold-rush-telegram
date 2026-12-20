@@ -4,7 +4,7 @@ import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
-  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, tierForRoll, defaults, tapReward, clickPower, levelInfo, levelRewards4942, PLAYER_MAX4943, playerXP4943, upgradePrice, comboWindow,
+  perks498,advance498,chestCoins497,skinRebate497,offlineLimit48,autoUnits43,food42,fullness42,surface42,small42, frameX, roomBounds, roomSkins, wallpapers, furnishings, cases, upgrades, skins, closet, renamePrice, chestPrice, mineCardPrice4961, tierForRoll, defaults, tapReward, clickPower, levelInfo, levelRewards4942, PLAYER_MAX4943, playerXP4943, upgradePrice, comboWindow,
   rollHeart, holidayPhase
 } from './rules.js';
 
@@ -292,12 +292,13 @@ function applyAction(player, input, now) {
     case 'buySkinChest': {
       const n=count===undefined?1:count;
       requireThat(isCount(n)&&n<=100,'Выбери от 1 до 100 сундуков.');
-      requireThat(free || state.hearts>=chestPrice*n,'Недостаточно коинов.');
-      if(!free)state.hearts-=chestPrice*n;
+      const price=type==='buyMineCardChest'?mineCardPrice4961:chestPrice;
+      requireThat(free || state.hearts>=price*n,'Недостаточно коинов.');
+      if(!free)state.hearts-=price*n;
       const stock=type==='buyMineCardChest'?'mineCardPacks4960':type==='buyRoyalChest'?'royalChests':'skinChests';
       state[stock]=(state[stock]||0)+n;
       requireThat(Number.isSafeInteger(state[stock]),'Слишком много сундуков.');
-      return {count:n,spent:free?0:chestPrice*n,currency:'koins'};
+      return {count:n,spent:free?0:price*n,currency:'koins'};
     }
     case 'wallpaper': {
       requireThat(typeof key==='string'&&Object.hasOwn(wallpapers,key),'Нет таких обоев.');
