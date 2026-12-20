@@ -125,6 +125,20 @@ for(const [key,tint,rays] of [
   skins[key]={name:({ember:'Уголёк',frost:'Мороз',venom:'Яд',eclipse:'Затмение',royal:'Корона'})[key],nameEn:key[0].toUpperCase()+key.slice(1),image,tier:tiers[3],card:true,tint,rays,glow:image+'.gif',glint:image+'.gif'};
 }
 skins.royal.tier=tiers[5];
+// A separate skin pack, using the same rarity, duplicate, supply and market rules.
+export const mineCardWeights4960={};
+export const mineCards4960=[];
+for(const [id,name,nameEn,tier,weight] of [
+ ['mole','Крот','Mole',0,250],['hamster','Хомяк','Hamster',0,250],
+ ['dog','Пёс','Dog',1,125],['cat','Кот','Cat',1,125],
+ ['badger','Барсук','Badger',2,75],['owl','Сова','Owl',2,75],
+ ['fox','Лиса','Fox',3,35],['raven','Ворон','Raven',3,35],
+ ['bear','Медведь','Bear',4,25],['dragon','Дракон','Dragon',5,5]
+]){
+ const key='minecard_'+id,image='minecards/'+id;
+ mineCards4960.push(key);mineCardWeights4960[key]=weight;
+ skins[key]={name,nameEn,image,tier:tiers[tier],mineCard:true,glow:image+'.webp',glint:image+'.webp'};
+}
 for(const skin of Object.values(skins))if(skin.tier===tiers[5])skin.limit=450;
 skins.dawn={name:'Первый луч',nameEn:'First Ray',image:'skins/dawn',tier:tiers[4],personal:true,cost:150,gems:250};
 export function tierForRoll(roll) {

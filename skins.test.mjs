@@ -193,3 +193,30 @@ test('Royal Chest odds match the preview across all 1,000 possible rolls',async(
  assert.deepEqual(counts,royalWeights);
 });
 
+
+test('Mine card pack uses existing collection, duplicate and purchase rules',async t=>{
+ const {mineCards4960,mineCardWeights4960,tradable}=await import('./rules.js');
+ assert.equal(mineCards4960.length,10);
+ assert.equal(Object.values(mineCardWeights4960).reduce((a,b)=>a+b,0),1000);
+ for(const key of mineCards4960){
+  const s=skins[key];assert.ok(s.mineCard);assert.ok(existsSync(new URL('./assets/'+s.glow,import.meta.url)));
+ }
+ assert.equal(skins.minecard_dragon.limit,450);assert.ok(tradable('minecard_bear'));assert.equal(exchange('minecard_mole'),10);
+ const original=crypto.randomInt;
+ crypto.randomInt=(...a)=>a.length===1&&a[0]===100?99:a.length===1&&a[0]===1000?0:original(...a);
+ syncBuiltinESMExports();t.after(()=>{crypto.randomInt=original;syncBuiltinESMExports()});
+ const {act,state,save,store}=setup(t);state.hearts=50;save();
+ const buy=randomUUID();assert.equal(act('buyMineCardChest',null,buy).state.mineCardPacks4960,1);
+ assert.equal(act('buyMineCardChest',null,buy).state.hearts,25);
+ const open=randomUUID(),first=act('openMineCardChest',null,open);
+ assert.equal(first.result.id,'minecard_mole');assert.equal(first.result.kind,'minecards');
+ assert.equal(first.state.mineCardPacks4960,0);assert.ok(first.state.ownedSkins.minecard_mole);
+ assert.deepEqual(act('openMineCardChest',null,open).result,first.result);
+ assert.throws(()=>act('openMineCardChest'));
+ act('buyMineCardChest');
+ const current=act('sync').state;
+ const second=store.act('9',{type:'openBatch4923',counts:{minecards:1},requestId:randomUUID(),openRevision4920:current.chestOpenRev4920});
+ assert.equal(second.result.drops[0].duplicate,true);
+ assert.equal(second.state.extras.minecard_mole,1);
+ assert.equal(act('skin','minecard_mole').state.activeSkin,'minecard_mole');
+});

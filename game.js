@@ -25,16 +25,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4958-xp1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,mineCards4960,mineCardWeights4960,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4960-cards1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
 import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4957-pets1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4958-xp1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4960-cards1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925,tickMineProfile4956,stopMineProfile4956} from './mine-ui4925.js?v=4958-xp1';
+import {createMineUI4925,renderMineProfile4925,tickMineProfile4956,stopMineProfile4956} from './mine-ui4925.js?v=4960-cards1';
 import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4957-pets1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4958-xp1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4960-cards1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
@@ -255,7 +255,7 @@ function drawSkins(){
   $('noMatch').hidden=!!part.length;
   $('noMatch').textContent=skinFilter===2?'Повторных скинов пока нет.':'Все скины собраны!';
   const k=focusSkin,s=skins[k],t=s.tier,have=state.ownedSkins[k],phase=holidayPhase(serverTime());
-  const source=s.card?'Королевский сундук · 25 коинов':s.personal?'150 коинов + 250 рубинов · только для себя':t?'Сундук сокровищ · 25 коинов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' коинов':'Стартовый скин';
+  const source=s.mineCard?'Карточки шахты · 25 коинов':s.card?'Королевский сундук · 25 коинов':s.personal?'150 коинов + 250 рубинов · только для себя':t?'Сундук сокровищ · 25 коинов':s.event?'31 декабря 2026 · Молдова':s.cost?'Уровень '+s.level+' · '+s.cost+' коинов':'Стартовый скин';
   html4940($('featured'),`${skinImg(k)}<div><small>${active===k?'ВЫБРАНО':have?'В КОЛЛЕКЦИИ':'ЗАКРЫТО'}</small><h2>${s.name}</h2><strong style="color:${t?.color||'#cdaeea'}">${t?.label||(s.event?'Событие':'Базовый')}</strong><p>${source.replace('коинов',koinIcon).replace('рубинов',rubyIcon)}</p>${s.limit?'<p>'+supply496(k)+'</p>':''}</div>`);
   let action='';
   if(k!==active){
@@ -498,9 +498,14 @@ function render() {
   text4940($('royalCount'),'В наличии · '+count);
   $('openRoyal').disabled=!count||chestOpeningBlocked4920();
   $('buyRoyal').disabled=chestPurchaseBlocked4924();
-  total += stock+count+(state.petChests4935||0);
+  const packs=state.mineCardPacks4960||0;
+  $('mineCardStock').hidden=!packs;
+  text4940($('mineCardCount'),'В наличии · '+packs);
+  $('openMineCard').disabled=!packs||chestOpeningBlocked4920();
+  $('buyMineCard').disabled=chestPurchaseBlocked4924();
+  total += stock+count+packs+(state.petChests4935||0);
   renderPets4935();
-  for(const [suffix,n] of [['Chest',stock],['Royal',count]]){
+  for(const [suffix,n] of [['Chest',stock],['Royal',count],['MineCard',packs]]){
     const buy=$('buy-count-'+suffix),open=$('open-count-'+suffix);
     limit42(buy,heartPreview.hearts,chestPrice);
     open.max=Math.max(1,Math.min(n,100));
@@ -577,7 +582,7 @@ function visit(tab){
   lastSkinTap=null;
   if(tab!=='click')stopScene4918();
   page=tab; layoutDirty=true; glow28.layout=glow28.dirty=true; awake(performance.now());
-  const total=heartPreview.hearts, owned=(state.skinChests||0)+(state.royalChests||0);
+  const total=heartPreview.hearts, owned=(state.skinChests||0)+(state.royalChests||0)+(state.mineCardPacks4960||0);
   const extra=Object.values(state.extras||{}).reduce((a,b)=>a+b,0);
   const stock=Object.values(state.inventory).reduce((a,b)=>a+b,0);
   const cheap=Object.keys(upgrades).filter(k=>k!=="duo"&&k!=="auto"&&(k!=="magnet"||state.levels.magnet<10)).sort((a,b)=>upgradePrice(state,a)-upgradePrice(state,b))[0];
@@ -882,7 +887,7 @@ function buyCases(key) {
 function openCases(counts) { return openChest4920({type:'openCases',counts}); }
 const chestBusy = new Set();
 let pendingChest4920=null,chestUnlock4920=0,chestUnlockTimer4920,lastChest4923=null;
-const chestOpenTypes4920=new Set(['openCases','openSkinChest','openRoyalChest','openBatch4923']);
+const chestOpenTypes4920=new Set(['openCases','openSkinChest','openRoyalChest','openMineCardChest','openBatch4923']);
 const chestPendingKey4920=()=> 'goldrush_open4920_'+currentPlayerId+'_'+(state.resetEpoch4918||0);
 function saveChest4920(packet){
  pendingChest4920=packet;
@@ -902,13 +907,13 @@ function restoreLastChest4923(){
  try{const item=JSON.parse(localStorage.getItem(lastChestKey4923()));if(item&&chestOpenTypes4920.has(item.type)&&item.result&&(!item.result.drops||Array.isArray(item.result.drops)&&item.result.drops.length<=100))lastChest4923=item}catch{}
 }
 function allChestCounts4923(s,includeSpecial=true){
- const stocks={...(includeSpecial?{treasure:s.skinChests||0,royal:s.royalChests||0,pet:s.petChests4935||0}:{}),...s.inventory};
+ const stocks={...(includeSpecial?{treasure:s.skinChests||0,royal:s.royalChests||0,minecards:s.mineCardPacks4960||0,pet:s.petChests4935||0}:{}),...s.inventory};
  const counts={};let remaining=100;
  for(const [kind,n] of Object.entries(stocks)){const take=Math.min(remaining,Math.max(0,Math.floor(n)||0));if(take){counts[kind]=take;remaining-=take}if(!remaining)break}
  return counts;
 }
 function chestOpeningBlocked4920(){return chestBusy.has('open')||!!pendingChest4920||$('modal').open||performance.now()<chestUnlock4920}
-function resetOpenCounts4920(){for(const key of [...caseKeys,'Chest','Royal'])$('open-count-'+key).value=1}
+function resetOpenCounts4920(){for(const key of [...caseKeys,'Chest','Royal','MineCard'])$('open-count-'+key).value=1}
 function delayChest4920(){
  chestUnlock4920=performance.now()+600;clearTimeout(chestUnlockTimer4920);
  chestUnlockTimer4920=setTimeout(()=>{if(signedIn)render()},620);
@@ -967,7 +972,7 @@ function showBatchReward4923(result){
 }
 // Persist the exact purchase command, not a second purchase, if the response was lost.
 let pendingPurchase4924=null,purchaseUnlock4924=0,purchaseTimer4924;
-const purchaseTypes4924=new Set(['buyCases','buySkinChest','buyRoyalChest','buyPetChest4935']);
+const purchaseTypes4924=new Set(['buyCases','buySkinChest','buyRoyalChest','buyMineCardChest','buyPetChest4935']);
 const purchaseKey4924=()=> 'goldrush_purchase4924_'+currentPlayerId+'_'+(state.resetEpoch4918||0);
 function savePurchase4924(packet){
  pendingPurchase4924=packet;
@@ -982,7 +987,7 @@ function restorePurchase4924(){
 }
 function chestPurchaseBlocked4924(){return chestBusy.has('buy')||!!pendingPurchase4924||performance.now()<purchaseUnlock4924}
 function purchaseButton4924(packet){
- return $(packet.type==='buyCases'?'case-buy-'+packet.key:packet.type==='buyRoyalChest'?'buyRoyal':packet.type==='buyPetChest4935'?(page==='pets4935'?'buyPet4935':'buyPetCase4935'):'buyChest');
+ return $(packet.type==='buyCases'?'case-buy-'+packet.key:packet.type==='buyRoyalChest'?'buyRoyal':packet.type==='buyMineCardChest'?'buyMineCard':packet.type==='buyPetChest4935'?(page==='pets4935'?'buyPet4935':'buyPetCase4935'):'buyChest');
 }
 async function purchaseChest4924(details,retry=false){
  if(!signedIn||chestBusy.has('buy')||(!retry&&chestPurchaseBlocked4924())||(retry&&!pendingPurchase4924))return;
@@ -1038,7 +1043,7 @@ function updateRange(el){
   el.style.setProperty('--fill',((el.value-el.min)/Math.max(1,el.max-el.min)*100)+'%');
 }
 async function chestAction(type) {
-  const suffix=type.includes('Royal')?'Royal':'Chest';
+  const suffix=type.includes('MineCard')?'MineCard':type.includes('Royal')?'Royal':'Chest';
   const count=quantity($(type.startsWith('buy')?'buy-count-'+suffix:'open-count-'+suffix));
   if(type.startsWith('open'))return openChest4920({type,count});
   return purchaseChest4924({type,count});
@@ -1049,7 +1054,9 @@ function showSkinReward4920(result){
       $('loot33').hidden=!result.drops;
       $('rewardIcon').hidden=!!result.drops;
       const skin = skins[result.id];
-      $('royalOpen').hidden=!skin?.card;
+      const mining=skin?.mineCard||result.kind==='minecards';
+      $('royalOpen').src=mining?'assets/minecards/'+(reduceMotion.matches?'pack.png':'pack.webp'):'assets/royal/chest1.webp';
+      $('royalOpen').hidden=!skin?.card&&!mining;
       if(!skin){
         $('rewardIcon').src='assets/koin495.svg';
         $('rewardTitle').textContent='Коины';
@@ -1098,6 +1105,7 @@ function bonus497(box){return '<span class="bonus497">'+(box===skinRebate497?'1�
 function chance497(k){
  const available=id=>!skins[id].limit||!counts496||counts496[id]<skins[id].limit;
  if(!available(k))return '0%';
+ if(skins[k].mineCard){const sum=mineCards4960.reduce((n,id)=>n+(available(id)?mineCardWeights4960[id]:0),0);return ((100-skinRebate497.coinChance)*mineCardWeights4960[k]/sum).toLocaleString('ru-RU',{maximumFractionDigits:3})+'%'}
  const sum=skins[k].card?royalCards.reduce((n,id)=>n+(available(id)?royalWeights[id]:0),0):
    tiers.reduce((n,t)=>n+(Object.keys(t.items).some(available)?t.weight:0),0);
  const weight=skins[k].card?royalWeights[k]:skins[k].tier.weight/Object.keys(skins[k].tier.items).filter(available).length;
@@ -1105,7 +1113,7 @@ function chance497(k){
 }
 function about497(k){
  const p=perks498(k),s=skins[k],box=s.tier&&!s.personal;
- const source=box?(s.card?'Королевский сундук':'Сундук сокровищ')+' · '+chance497(k):s.event?'31.12.2026':s.personal?'150 '+koinIcon+' + 250 '+rubyIcon:s.cost?'Уровень '+s.level+' · '+s.cost+' '+koinIcon:'Стартовый скин';
+ const source=box?(s.mineCard?'Карточки шахты':s.card?'Королевский сундук':'Сундук сокровищ')+' · '+chance497(k):s.event?'31.12.2026':s.personal?'150 '+koinIcon+' + 250 '+rubyIcon:s.cost?'Уровень '+s.level+' · '+s.cost+' '+koinIcon:'Стартовый скин';
  const row=(label,value)=>'<div><span>'+label+'</span><b>'+value+'</b></div>';
  $('facts497').innerHTML='<img class="art497" src="assets/'+s.image+'.png" alt=""><h2>'+s.name+'</h2><strong style="color:'+(s.tier?.color||'#ffd581')+'">'+(s.tier?.label||(s.event?'Событие':'Базовый'))+'</strong>'+
  row('Получение',source)+(s.limit?row('Тираж',supply496(k)):'')+
@@ -1135,6 +1143,8 @@ function odds28(counts){
    const info=Object.keys(t.items).filter(k=>skins[k].limit).map(k=>skins[k].name+' · '+supply496(k)).join(' · ');
    return '<div style="color:'+t.color+'"><span>'+t.label+'</span><span>'+percent(weights[i],sum)+'</span><span>'+info+'</span></div>';
  }).join('');
+ $('mineCardPreview').innerHTML=mineCards4960.map(k=>'<button type="button" data-preview497="'+k+'" style="color:'+skins[k].tier.color+'"><img loading="lazy" src="assets/'+skins[k].image+'.png" alt=""><span>'+skins[k].name+'</span><strong>'+chance497(k)+'</strong></button>').join('');
+ $('mineCardPreview').onclick=e=>{const b=e.target.closest('[data-preview497]');if(b)about497(b.dataset.preview497)};
  const total=royalCards.reduce((n,k)=>n+(available(k)?royalWeights[k]:0),0);
  $('royalPreview').innerHTML=royalCards.map(k=>'<figure><img src="assets/'+skins[k].image+'.png" alt=""><figcaption>'+skins[k].name+'<br><strong>'+percent(available(k)?royalWeights[k]:0,total)+'</strong></figcaption></figure>').join('')+'<small style="grid-column:1/-1;color:'+skins.royal.tier.color+'">Royal · '+supply496('royal')+'</small>';
 }
@@ -1274,7 +1284,7 @@ function moderationSetup4915(){
     const section=(title,items)=>{const d=document.createElement('details'),head=document.createElement('summary');head.textContent=title;d.append(head);const text=document.createElement('p');text.textContent=items.join(' · ')||'—';d.append(text);detail.append(d)};
     section('Скины',p.skins.map(v=>(skins[v.key]?.name||v.key)+' ×'+v.count+(v.key===p.activeSkin?' ✓':'')));
     section('Питомцы',p.pets.map(k=>(pets4935[k]?.name||k)+(k===p.activePet?' ✓':'')));
-    section('Сундуки',Object.entries(p.chests).map(([k,n])=>(cases[k]?.name||({treasure:'Сундук сокровищ',royal:'Королевский сундук',pet:'Сундук питомцев'}[k]||k))+' ×'+n));
+    section('Сундуки',Object.entries(p.chests).map(([k,n])=>(cases[k]?.name||({treasure:'Сундук сокровищ',royal:'Королевский сундук',minecards:'Карточки шахты',pet:'Сундук питомцев'}[k]||k))+' ×'+n));
    }
  }
  $('lookup4920').onclick=async()=>{try{const data=await action({type:'moderation4915',mode:'inspect',target:$('moderationId4915').value.trim().toUpperCase()});showPlayer(data.result)}catch(e){out.textContent=e.message}};
@@ -1290,7 +1300,7 @@ function moderationSetup4915(){
  $('moderationMode4915').onchange=()=>{
    const mode=$('moderationMode4915').value,chest=mode==='adjustChest4942',pet=mode==='grantPet4942'||mode==='revokePet4942';
    $('balanceAdjustment4920').hidden=mode!=='adjust';$('adminLevelBox4943').hidden=mode!=='addLevel4943';$('adminItemBox4942').hidden=!itemModes4942.includes(mode);$('adminChestAmountBox4942').hidden=!chest;
-   const choices=chest?{...Object.fromEntries(Object.entries(cases).map(([k,v])=>[k,v.name])),treasure:'Сундук сокровищ',royal:'Королевский сундук',pet:'Сундук питомцев'}:pet?Object.fromEntries(Object.entries(pets4935).filter(([k])=>k!=='starter').map(([k,v])=>[k,v.name])):Object.fromEntries(Object.entries(skins).filter(([k])=>!['luck','silver'].includes(k)).map(([k,v])=>[k,v.name]));
+   const choices=chest?{...Object.fromEntries(Object.entries(cases).map(([k,v])=>[k,v.name])),treasure:'Сундук сокровищ',royal:'Королевский сундук',minecards:'Карточки шахты',pet:'Сундук питомцев'}:pet?Object.fromEntries(Object.entries(pets4935).filter(([k])=>k!=='starter').map(([k,v])=>[k,v.name])):Object.fromEntries(Object.entries(skins).filter(([k])=>!['luck','silver'].includes(k)).map(([k,v])=>[k,v.name]));
    const field=$('adminItem4942');field.replaceChildren();for(const [key,name] of Object.entries(choices)){const o=document.createElement('option');o.value=key;o.textContent=name;field.append(o)}
  };
  form.onsubmit=async e=>{e.preventDefault();const target=$('moderationId4915').value.trim().toUpperCase(),reason=$('moderationReason4915').value.trim(),mode=$('moderationMode4915').value,packet={type:'moderation4915',target,reason,mode,confirm:true};
@@ -1425,7 +1435,7 @@ function setup() {
   $('modal').addEventListener('close',()=>{until=performance.now()+4000;delayChest4920();render()});
   $('retryChest4920').onclick=()=>openChest4920(null,true);
   $('retryPurchase4924').onclick=()=>purchaseChest4924(null,true);
-  for(const [suffix,kind,name] of [['Chest','Skin','Сундук сокровищ'],['Royal','Royal','Королевский сундук']]){
+  for(const [suffix,kind,name] of [['Chest','Skin','Сундук сокровищ'],['Royal','Royal','Королевский сундук'],['MineCard','MineCard','Карточки шахты']]){
     for(const mode of ['buy','open']){
       const button=$(mode+suffix);
       const slot=button.closest('.compactChest4937').querySelector('[data-chest-quantity]');
@@ -1437,7 +1447,7 @@ function setup() {
   }
   $('workInfo497').onclick=()=>about497(state.activeSkin);
   $('skinInfo497').onclick=()=>about497(focusSkin);
-  for(const id of ['refund497','royalRefund497'])$(id).innerHTML=bonus497(skinRebate497);
+  for(const id of ['refund497','royalRefund497','mineCardRefund497'])$(id).innerHTML=bonus497(skinRebate497);
   odds28(null);
   $('openAll').addEventListener('click',()=>{const counts=allChestCounts4923(state,!!state.chestBatch4923);return state.chestBatch4923?openChest4920({type:'openBatch4923',counts}):openCases(counts)});
   $('lastChest4923').onclick=()=>{if(!lastChest4923||$('modal').open)return;const {type,result}=lastChest4923;if(result.drops)showBatchReward4923(result);else if(type==='openCases')showReward(result);else showSkinReward4920(result)};
@@ -1698,7 +1708,7 @@ function applySnapshot(data) {
   clockOffset = data.serverTime - Date.now();
   $('playerId').textContent = data.playerId;
   $('copyPlayerId').title=data.playerId;
-  if(data.mythicIssued&&(!counts496||counts496.eye!==data.mythicIssued.eye||counts496.royal!==data.mythicIssued.royal))odds28(data.mythicIssued);
+  if(data.mythicIssued&&(!counts496||counts496.eye!==data.mythicIssued.eye||counts496.royal!==data.mythicIssued.royal||counts496.minecard_dragon!==(data.mineCardIssued4960||0)))odds28({...data.mythicIssued,minecard_dragon:data.mineCardIssued4960||0});
   if (changedSkin) updateCoin();
   render();
 }
@@ -1723,7 +1733,7 @@ function report(error) {
 async function send(payload) {
   const data = await api(payload);
   applySnapshot(data);
-  if(['skin','upgrade35','upgrade','mineAction4925','openCases','openSkinChest','openRoyalChest','openBatch4923','buyCases','buySkinChest','buyRoyalChest','buyPetChest4935','equipPet4935','rubies411'].includes(payload.type))guidanceEvent4934('resolved',page);
+  if(['skin','upgrade35','upgrade','mineAction4925','openCases','openSkinChest','openRoyalChest','openMineCardChest','openBatch4923','buyCases','buySkinChest','buyRoyalChest','buyMineCardChest','buyPetChest4935','equipPet4935','rubies411'].includes(payload.type))guidanceEvent4934('resolved',page);
   if(payload.resume && data.mined) companionMessage('happy','С последнего сохранения я добыл '+money26(data.mined)+' токинов!',4900);
   return data.result;
 }
@@ -2140,7 +2150,7 @@ function initMarket(){
   $('sections26').innerHTML=Object.entries(sections26).map(([v,label])=>'<button data-view="'+v+'">'+label+'</button>').join('');
   $('sections26').onclick=e=>{if(e.target.dataset.view){reset26();switch26(e.target.dataset.view)}};
   $('tier26').innerHTML+=tiers.slice(4).map((t,i)=>'<option value="'+(i+4)+'">'+t.label+'</option>').join('');
-  $('kind26').innerHTML+=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards).filter(tradable).map(k=>'<option value="'+k+'">'+skins[k].name+'</option>').join('');
+  $('kind26').innerHTML+=tiers.flatMap(t=>Object.keys(t.items)).concat(royalCards,mineCards4960).filter(tradable).map(k=>'<option value="'+k+'">'+skins[k].name+'</option>').join('');
   $('rarity27').innerHTML+=tiers.map((t,i)=>'<option value="'+i+'">'+t.label+'</option>').join('');
   $('rarity27').onchange=()=>{lastSkinTap=null;skinPage=0;drawSkins()};
   $('group27').onchange=()=>switch26($('group27').value);
@@ -3780,7 +3790,7 @@ function guideCandidate4934(s,signals,shown,now){
    if(!s.ownedSkins[k]||!skins[k])return false;
    const p=perks498(k);return p.tap>active.tap||p.auto>active.auto;
  });
- const stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests||s.petChests4935;
+ const stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests||s.mineCardPacks4960||s.petChests4935;
  const lvl=miningLevel4925(s);
  const canDepth=m.depth<100&&lvl>m.depth&&balance>=mineSpec4925('depth',m.depth+1).cost;
  const canMine=(kind)=>m[kind]<100&&balance>=mineSpec4925(kind,m[kind]+1).cost;
@@ -3797,7 +3807,7 @@ function guideCandidate4934(s,signals,shown,now){
 }
 function hintIndex44(s,seen,now){
  if(s.noTips44||seen.has(-1))return -1;
- const worked=s.clicks>=60,stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests;
+ const worked=s.clicks>=60,stock=Object.values(s.inventory||{}).some(Boolean)||s.skinChests||s.royalChests||s.mineCardPacks4960;
  if(s.mine4925){
   const m=s.mine4925,options=[[1,true],[3,miningLevel4925(s)>m.depth],[0,!s.clicks],[8,worked&&stock],[9,s.gems>=1],[4,Object.values(s.extras||{}).some(Boolean)],[2,worked&&(m.pick===0||m.robot===0)]];
   return options.find(([id,ok])=>ok&&!seen.has(id))?.[0]??-1;

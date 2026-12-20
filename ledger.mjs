@@ -287,13 +287,14 @@ function applyAction(player, input, now) {
       requireThat(state.mine4925&&ownsPet4935(state,key),'Этот питомец недоступен.');
       state.activePet4935=key;return {key};
     }
+    case 'buyMineCardChest':
     case 'buyRoyalChest':
     case 'buySkinChest': {
       const n=count===undefined?1:count;
       requireThat(isCount(n)&&n<=100,'Выбери от 1 до 100 сундуков.');
       requireThat(free || state.hearts>=chestPrice*n,'Недостаточно коинов.');
       if(!free)state.hearts-=chestPrice*n;
-      const stock=type==='buyRoyalChest'?'royalChests':'skinChests';
+      const stock=type==='buyMineCardChest'?'mineCardPacks4960':type==='buyRoyalChest'?'royalChests':'skinChests';
       state[stock]=(state[stock]||0)+n;
       requireThat(Number.isSafeInteger(state[stock]),'Слишком много сундуков.');
       return {count:n,spent:free?0:chestPrice*n,currency:'koins'};
@@ -622,7 +623,7 @@ export function createLedger(db, transaction, sandbox=false) {
     requireThat(input && typeof input === 'object' && !Array.isArray(input), 'Некорректный запрос.');
     const admin=!sandbox&&['test36','developer4920'].includes(input.type);
     if(input.type==='buyPetChest4935')requireThat(Number.isSafeInteger(input.purchaseRevision4924),'Покупки уже изменились. Обнови список и повтори выбор.',409);
-    if(input.type==='openBatch4923'||input.client===4920&&['openCases','openSkinChest','openRoyalChest'].includes(input.type))requireThat(Number.isSafeInteger(input.openRevision4920),'Обнови список сундуков.',409);
+    if(input.type==='openBatch4923'||input.client===4920&&['openCases','openSkinChest','openRoyalChest','openMineCardChest'].includes(input.type))requireThat(Number.isSafeInteger(input.openRevision4920),'Обнови список сундуков.',409);
     if(admin){
       requireThat(byTelegram.get(telegramId)?.public_id===developerId,'Нет доступа.',403);
       input=input.action;
@@ -639,7 +640,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const prior=db.prepare('SELECT id FROM moderation4915 WHERE actor=? AND target=? AND action=? AND prior=?').get(testId,testId,'reset',input.requestId);
       const fresh=prior?JSON.parse(existing.state):resetProgress4918(existing,'Сброс тестового профиля',now);
       if(!prior)db.prepare('INSERT INTO moderation4915(actor,target,action,reason,at,prior) VALUES(?,?,?,?,?,?)').run(testId,testId,'reset','Сброс тестового профиля',now,input.requestId);
-      return {mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},state:snapshot(existing,fresh),playerId:testId,serverTime:now,result:{ok:true}};
+      return {mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},mineCardIssued4960:market.supply('minecard_dragon'),state:snapshot(existing,fresh),playerId:testId,serverTime:now,result:{ok:true}};
     });
     if(input.type==='moderation4915')return transaction(()=>{
       requireThat(admin&&!sandbox&&existing?.public_id===developerId,'Нет доступа.',403);
@@ -656,7 +657,7 @@ export function createLedger(db, transaction, sandbox=false) {
         return {state:{economy:29,testMode:true},result:{...accountView(row),xp:s.xp||0,clicks:s.clicks||0,
           earned:s.earned4915||{},mine:s.mine4925||null,activeSkin:s.activeSkin,activePet:equippedPet4935(s),
           skins:Object.keys(skins).filter(k=>s.ownedSkins?.[k]).map(k=>({key:k,count:1+(s.extras?.[k]||0)})),
-          pets:Object.keys(pets4935).filter(k=>ownsPet4935(s,k)),chests:{...s.inventory,treasure:s.skinChests||0,royal:s.royalChests||0,pet:s.petChests4935||0}}};
+          pets:Object.keys(pets4935).filter(k=>ownsPet4935(s,k)),chests:{...s.inventory,treasure:s.skinChests||0,royal:s.royalChests||0,minecards:s.mineCardPacks4960||0,pet:s.petChests4935||0}}};
       }
       if(mode==='players'){
         const cursor=input.cursor||'';requireThat(cursor===''||typeof cursor==='string'&&publicIdPattern.test(cursor),'Неверная страница списка.');
@@ -674,7 +675,7 @@ export function createLedger(db, transaction, sandbox=false) {
           online:count('SELECT count(*) n FROM presence498 WHERE seen>?',now-120000),
           listings:count('SELECT count(*) n FROM lots'),pieces:count('SELECT count(*) n FROM pieces WHERE owner IS NOT NULL'),
           sales:count('SELECT count(*) n FROM sales'),reports:count('SELECT count(*) n FROM reports4915 WHERE resolved=0'),
-          eye:market.supply('eye'),royal:market.supply('royal')}};
+          eye:market.supply('eye'),royal:market.supply('royal'),minecard_dragon:market.supply('minecard_dragon')}};
       }
       if(mode==='audit4942')return {state:{economy:29,testMode:true},result:db.prepare('SELECT id,target,action,reason,at FROM moderation4915 ORDER BY id DESC LIMIT 50').all()};
       if(mode==='resolve'){
@@ -742,7 +743,7 @@ export function createLedger(db, transaction, sandbox=false) {
         requireThat(typeof k==='string','Выбери предмет.');
         if(mode==='adjustChest4942'){
           requireThat(Number.isSafeInteger(input.amount)&&input.amount!==0&&Math.abs(input.amount)<=1000,'До 1000 сундуков за операцию.');
-          const special={treasure:'skinChests',royal:'royalChests',pet:'petChests4935'};
+          const special={treasure:'skinChests',royal:'royalChests',minecards:'mineCardPacks4960',pet:'petChests4935'};
           requireThat(Object.hasOwn(special,k)||Object.hasOwn(cases,k),'Выбери сундуки.');
           const host=Object.hasOwn(special,k)?s:(s.inventory??={}),field=Object.hasOwn(special,k)?special[k]:k;
           const n=(host[field]||0)+input.amount;
@@ -933,7 +934,7 @@ export function createLedger(db, transaction, sandbox=false) {
       if (row) {
         const state = JSON.parse(row.state);
         if (!(state.frame?.length>4) && state.economy===29 && state.progress4945===true && state.levels.xpBoost4945!==undefined && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
-          return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
+          return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},mineCardIssued4960:market.supply('minecard_dragon'),playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }
     const response = transaction(() => {
@@ -971,8 +972,8 @@ export function createLedger(db, transaction, sandbox=false) {
       const payload = JSON.stringify(input);
       const prior = mutation && previous.get(telegramId, input.requestId);
       let result;
-      const opening4920=['openCases','openSkinChest','openRoyalChest','openBatch4923'].includes(input.type);
-      const purchasing4924=['buyCases','buySkinChest','buyRoyalChest','buyPetChest4935'].includes(input.type);
+      const opening4920=['openCases','openSkinChest','openRoyalChest','openMineCardChest','openBatch4923'].includes(input.type);
+      const purchasing4924=['buyCases','buySkinChest','buyRoyalChest','buyMineCardChest','buyPetChest4935'].includes(input.type);
       if(purchasing4924&&!prior&&input.purchaseRevision4924!==undefined)
         requireThat(Number.isSafeInteger(input.purchaseRevision4924)&&input.purchaseRevision4924===(player.state.chestPurchaseRev4924||0),'Покупки уже изменились. Обнови список и повтори выбор.',409);
       if(opening4920&&!prior&&input.openRevision4920!==undefined)
@@ -1001,26 +1002,26 @@ export function createLedger(db, transaction, sandbox=false) {
           player.state.hearts+=gift.amount;earned4915(player.state,'koins',gift.amount);
           result={emeralds:gift.amount};
         }
-      } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'||input.type==='openBatch4923'){
+      } else if(input.type==='openSkinChest'||input.type==='openRoyalChest'||input.type==='openMineCardChest'||input.type==='openBatch4923'){
         const batch=input.type==='openBatch4923';
-        const counts=batch?input.counts:{[input.type==='openRoyalChest'?'royal':'treasure']:input.count===undefined?1:input.count};
+        const counts=batch?input.counts:{[input.type==='openMineCardChest'?'minecards':input.type==='openRoyalChest'?'royal':'treasure']:input.count===undefined?1:input.count};
         requireThat(counts&&typeof counts==='object'&&!Array.isArray(counts),'Выбери сундуки.');
         let total=0;
         for(const [kind,n] of Object.entries(counts)){
-          const stock=kind==='royal'?player.state.royalChests:kind==='treasure'?player.state.skinChests:kind==='pet'&&player.state.mine4925?player.state.petChests4935:player.state.inventory[kind];
-          requireThat((kind==='royal'||kind==='treasure'||kind==='pet'&&player.state.mine4925||Object.hasOwn(cases,kind))&&Number.isSafeInteger(n)&&n>=0&&n<=(stock||0),'Недостаточно сундуков.');
+          const stock=kind==='minecards'?player.state.mineCardPacks4960:kind==='royal'?player.state.royalChests:kind==='treasure'?player.state.skinChests:kind==='pet'&&player.state.mine4925?player.state.petChests4935:player.state.inventory[kind];
+          requireThat((kind==='minecards'||kind==='royal'||kind==='treasure'||kind==='pet'&&player.state.mine4925||Object.hasOwn(cases,kind))&&Number.isSafeInteger(n)&&n>=0&&n<=(stock||0),'Недостаточно сундуков.');
           total+=n;
         }
         requireThat(isCount(total)&&total<=100,'Выбери от 1 до 100 сундуков.');
         const drops=[];
         let specialKoins=0;
-        for(const kind of ['treasure','royal']){
-          const n=counts[kind]||0,royal=kind==='royal';
+        for(const kind of ['treasure','royal','minecards']){
+          const n=counts[kind]||0,royal=kind==='minecards'?'minecards':kind==='royal';
           for(let i=0;i<n;i++){
             let drop;
             if(randomInt(100)>=skinRebate497.coinChance)drop=market.draw(player,now,royal);
-            else{player.state[royal?'royalChests':'skinChests']--;drop={koins:randomInt(1,chestPrice+1)}}
-            specialKoins+=drop.koins||0;drops.push(batch?{...drop,kind}:drop);
+            else{player.state[kind==='minecards'?'mineCardPacks4960':royal?'royalChests':'skinChests']--;drop={koins:randomInt(1,chestPrice+1)}}
+            specialKoins+=drop.koins||0;drops.push(batch||kind==='minecards'?{...drop,kind}:drop);
           }
         }
         let petRefund=0;
@@ -1055,7 +1056,7 @@ export function createLedger(db, transaction, sandbox=false) {
       if (JSON.stringify(player.state) !== row.state || JSON.stringify(player.tap) !== row.tap)
         write(player);
       if (mutation && !prior) remember.run(telegramId, input.requestId, payload, JSON.stringify(result), now);
-      return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},playerId: player.public_id, state:snapshot(player,player.state), mined, result, serverTime: now };
+      return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},mineCardIssued4960:market.supply('minecard_dragon'),playerId: player.public_id, state:snapshot(player,player.state), mined, result, serverTime: now };
     });
     if (now >= nextCleanup) nextCleanup = now + 3600000;
     if(admin)return {state:{economy:29,testMode:true},result:response.result};
