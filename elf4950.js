@@ -48,7 +48,12 @@ export function elfFrame4951(pose){
   // The last phase extends both hands toward the cart before returning to idle.
   return t<240?8:t<510?9:t<930?10:t<1300?11:14;
  }
- if(pose.mode==='scan')return t%4200>3050?15:14;
+ // Full-body poses: crouch, lift a stone, inspect it, look around,
+ // and salute / check the lamp. Each frame has the same planted boot line.
+ if(pose.mode==='gather'){const p=t%2100;return p<240?14:p<670?8:p<1120?9:p<1650?10:14;}
+ if(pose.mode==='inspect'){const p=t%2100;return p<300?14:p<1050?10:p<1550?15:14;}
+ if(pose.mode==='salute'){const p=t%1800;return p<260?14:p<1250?15:14;}
+ if(pose.mode==='scan'){const p=t%3200;return p<650?14:p<1600?15:p<2300?14:0;}
  return t%2800<1450?0:1;
 }
 export function elfFrameGeometry4951(level,pose){
@@ -74,6 +79,9 @@ export function drawElf4950(c,level,pick,x,y,scale=1,pose=elfIdlePose4950(),now=
  // Stable floor and hip anchor. Tool is behind the closed fist while walking
  // and resting, so neither the arm nor the far hand can vanish behind it.
  if(f.hand)drawPickAsset4950(c,pick,f.hand[0],f.hand[1],.54,pose.mode==='walk'?.34:-.46,{grip:true});
+ // When both hands are occupied, set the equipped tool down beside the boots
+ // rather than making it disappear. The shaft rests on the same floor.
+ else if(!f.tip)drawPickAsset4950(c,pick,102,95,.50,.12);
  c.drawImage(art.elf,f.sx,f.sy,128,120,0,0,128,120);
  if(f.tip)drawHeadOnRod(c,pick,f.tip,f.base);
  // Small rank-specific embroidered pin, measured on cloth, not added to skin.
@@ -104,7 +112,7 @@ export function paintElfCanvas4950(canvas,level,pick,pose=elfIdlePose4950(),now=
  if(!art.elf||!art.pick)return false;
  c.clearRect(0,0,canvas.width,canvas.height);c.imageSmoothingEnabled=false;
  const s=Math.min(canvas.width/128,canvas.height/120);
- const drawn=drawElf4950(c,level,pick,canvas.width/2,canvas.height-3,s,pose,now);
+ const drawn=drawElf4950(c,level,pick,canvas.width/2,canvas.height-1,s,pose,now);
  if(drawn)canvasStamp.set(canvas,stamp);return drawn;
 }
 export function createElfCanvas4950(level,pick,{dir=-1}={}){

@@ -1,9 +1,9 @@
-import {CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949} from './mine-motion4949.js?v=4949-release1';
-export {CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949} from './mine-motion4949.js?v=4949-release1';
+import {CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949,mineFloorRatio4956} from './mine-motion4949.js?v=4956-ground1';
+export {CART_CYCLE4930,MINE_RAIL4949,MINE_SHIFT4949} from './mine-motion4949.js?v=4956-ground1';
 // Original mine props, shared by the mining screen and IIWII's workshop.
 // Cosmetic only: no account fields, timers on the server or reward mutations.
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {liftPose4948,drawLift4948} from './mine-lift4948.js?v=4949-release1';
+import {liftPose4948,drawLift4948} from './mine-lift4948.js?v=4956-ground1';
 import {animal38} from './studio38.js?v=4936-release1';
 
 const limit=n=>Math.max(0,Math.min(100,Math.floor(Number(n)||0)));
@@ -227,10 +227,11 @@ export function createMineLife4930(canvas,floorRatio,showLift=false){
   const logicalH=Math.max(1,Math.round(320*h/w));if(canvas.width!==320)canvas.width=320;if(canvas.height!==logicalH)canvas.height=logicalH;
   size={w,h,logicalH};
  }
- if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);
+ const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;observer?.observe(canvas);
  function paint(now,m,robotX,pose,still=false,accent=38,pickHue=accent,petKey=hasMineDog4930(m.depth)?'starter':null){
   if(!size)resize();if(!size)return;
-  const floor=Math.round(size.logicalH*floorRatio);
+  const actualFloor=m.depth===0?floorRatio+(mineFloorRatio4956(0,showLift)-mineFloorRatio4956(1,showLift)):floorRatio;
+  const floor=Math.round(size.logicalH*actualFloor);
   ctx.clearRect(0,0,320,size.logicalH);ctx.imageSmoothingEnabled=false;
   const ride=cartMotion4930(now,still);if(m.depth>0)paintCart(ride,floor,accent);
   if(showLift){
@@ -274,7 +275,7 @@ export function createMineLife4930(canvas,floorRatio,showLift=false){
   ctx.save();ctx.translate(follower*320,floor-1);ctx.scale(facing,1);
   ctx.drawImage(dog,-w/2,-h*34/36,w,h);ctx.restore();
  }
- return {paint,resize};
+ return {paint,resize,destroy:()=>observer?.disconnect()};
 }
 export function profileDog4930(petKey='starter'){
  const dog=document.createElement('canvas');dog.className='mineProfileDog4930';dog.width=52;dog.height=36;dog.setAttribute('aria-hidden','true');

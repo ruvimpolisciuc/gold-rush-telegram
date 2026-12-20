@@ -1,8 +1,8 @@
-import {CART_CYCLE4930,MINE_SHIFT4949} from './mine-motion4949.js?v=4949-release1';
+import {CART_CYCLE4930,MINE_SHIFT4949} from './mine-motion4949.js?v=4956-ground1';
 import {clothesMarkup} from './outfit.js?v=4936-release1';
 import {miningLook4926,progressLook4928} from './closet2.js?v=4936-release1';
-import {furnishings} from './rules.js?v=4955-balanced1';
-import {mineSpec4925,drawPick4925} from './mine4925.js?v=4955-balanced1';
+import {furnishings} from './rules.js?v=4956-ground1';
+import {mineSpec4925,drawPick4925} from './mine4925.js?v=4956-ground1';
 export function robotLook4926(level,manual={}){
  return miningLook4926(level,manual);
 }
@@ -54,17 +54,29 @@ export function mineMotion4929(now,still=false,depth=1){
  const underground=depth>0,{digStart,digEnd,clearEnd,loadStart,loadEnd,dockEnd}=MINE_SHIFT4949;
  if(still){mode='rest';x=.46;dir=-1;elapsed=0;mood='idle'}
  else if(t<digStart){mode='walk';walkStart=.46;x=lerp4929(.46,.27,t/digStart);dir=-1;elapsed=t;mood='happy';walkDuration=digStart}
- else if(t<digEnd){mode=underground?'mine':'scan';x=.27;dir=-1;elapsed=t-digStart;mood=underground?'happy':'calm'}
+ else if(t<digEnd){
+  x=.27;dir=-1;
+  if(underground&&t<digEnd-1250){mode='mine';elapsed=t-digStart;mood='happy'}
+  else if(underground){mode='gather';elapsed=t-(digEnd-1250);mood='happy'}
+  else if(t<digStart+3300){mode='scan';elapsed=t-digStart;mood='alert'}
+  else if(t<digStart+5400){mode='gather';elapsed=t-digStart-3300;mood='happy'}
+  else if(t<digEnd-1800){mode='inspect';elapsed=t-digStart-5400;mood='calm'}
+  else{mode='salute';elapsed=t-(digEnd-1800);mood='calm'}
+ }
  else if(t<clearEnd){mode='walk';walkStart=.27;x=lerp4929(.27,.46,(t-digEnd)/(clearEnd-digEnd));dir=1;elapsed=t-digEnd;mood='happy';walkDuration=clearEnd-digEnd}
- else if(t<loadStart){mode='scan';x=.46;dir=-1;elapsed=t-clearEnd;mood='alert'}
+ else if(t<loadStart){
+  x=.46;dir=-1;
+  if(t<clearEnd+1800){mode='inspect';elapsed=t-clearEnd;mood='alert'}
+  else{mode='scan';elapsed=t-clearEnd-1800;mood='calm'}
+ }
  else if(t<loadEnd){
   const a=t-loadStart,b=loadEnd-loadStart;
-  if(!underground){mode='scan';x=.46;dir=-1;elapsed=a;mood='calm'}
+  if(!underground){mode=a<1700?'gather':'inspect';x=.46;dir=-1;elapsed=a<1700?a:a-1700;mood='calm'}
   else if(a<650){mode='walk';walkStart=.46;x=lerp4929(.46,.34,a/650);dir=-1;elapsed=a;walkDuration=650;mood='happy'}
   else if(a<b-800){mode='load';x=.34;dir=-1;elapsed=a-650;mood='happy'}
   else{mode='walk';walkStart=.34;x=lerp4929(.34,.46,(a-b+800)/800);dir=1;elapsed=a-b+800;walkDuration=800;mood='happy'}
  }
- else if(t<dockEnd){mode='scan';x=.46;dir=1;elapsed=t-loadEnd;mood='calm'}
+ else if(t<dockEnd){mode=t<loadEnd+3000?'scan':'salute';x=.46;dir=1;elapsed=t<loadEnd+3000?t-loadEnd:t-loadEnd-3000;mood='calm'}
  else {mode='rest';x=.46;dir=-1;elapsed=t-dockEnd;mood='calm'}
  const pose={mode,x,dir,elapsed,mood,left:12,right:-12,elbowL:0,elbowR:0,lean:0,lift:0,footL:0,footR:0,dust:0,scatter:0};
  if(mode==='walk'){
@@ -90,7 +102,7 @@ export function mineMotion4929(now,still=false,depth=1){
  }else{pose.left=12+10*Math.sin(elapsed*.003);pose.right=-12+10*Math.sin(elapsed*.003);pose.lean=2*Math.sin(elapsed*.003)}
  // Blend joint angles into and out of each work/inspection phase, so the
  // walking rig, mining rig and idle rig cannot snap to competing poses.
- const duration=mode==='mine'?digEnd-digStart:mode==='scan'?(t<digEnd?digEnd-digStart:t<loadStart?loadStart-clearEnd:t<loadEnd?loadEnd-loadStart:dockEnd-loadEnd):0;
+ const duration=mode==='mine'?digEnd-digStart-1250:mode==='scan'?(t<digEnd?digEnd-digStart:t<loadStart?loadStart-clearEnd:t<loadEnd?loadEnd-loadStart:dockEnd-loadEnd):0;
  if(duration>0){
   const fade=Math.min(1,elapsed/180,(duration-elapsed)/180);
   for(const [key,neutral] of [['left',12],['right',-12],['elbowL',0],['elbowR',0],['lean',0]])pose[key]=neutral+(pose[key]-neutral)*fade;

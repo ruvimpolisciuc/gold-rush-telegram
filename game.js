@@ -1,7 +1,8 @@
+import {mineFloorRatio4956} from './mine-motion4949.js?v=4956-ground1';
 import {initDock4953,setDockActive4953} from './dock4953.js?v=4953-release1';
-import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4952-release1';
+import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4956-ground1';
 import {createMineSound4948} from './mine-sound4948.js?v=4949-release1';
-import {liftPose4948} from './mine-lift4948.js?v=4949-release1';
+import {liftPose4948} from './mine-lift4948.js?v=4956-ground1';
 import {focusPanorama4947,subscribePanorama4947} from './mine-art4948.js?v=4948-release1';
 'use strict';
 
@@ -24,16 +25,16 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4955-balanced1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4956-ground1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
-import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4955-balanced1';
-import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4955-balanced1';
+import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4956-ground1';
+import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4956-ground1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925} from './mine-ui4925.js?v=4955-balanced1';
-import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4952-release1';
+import {createMineUI4925,renderMineProfile4925,tickMineProfile4956,stopMineProfile4956} from './mine-ui4925.js?v=4956-ground1';
+import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4956-ground1';
 import {createGameApi} from './online.js?v=4938-release1';
-import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4955-balanced1';
+import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4956-ground1';
 let state = defaults();
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
@@ -572,6 +573,7 @@ function heartReaction(now){
   }
 }
 function visit(tab){
+  if(tab!=='leaders4915')stopMineProfile4956();
   lastSkinTap=null;
   if(tab!=='click')stopScene4918();
   page=tab; layoutDirty=true; glow28.layout=glow28.dirty=true; awake(performance.now());
@@ -1188,7 +1190,7 @@ let rankPage4916=0;
 async function rank4915(id,loadMore=false){
  const rows=$('rankRows4915'),profile=$('rankProfile4915'),status=$('rankStatus4915'),ticket=++rankTicket4915;
  if(!signedIn)return;
- if(!loadMore)rankPage4916=0;
+ if(!loadMore){rankPage4916=0;stopMineProfile4956();}
  $('rankMore4916').hidden=true;
  status.textContent='Загрузка…';
  if(state.testMode){rows.replaceChildren();profile.hidden=true;status.textContent='Рейтинг доступен только в личном профиле.';return}
@@ -1585,6 +1587,7 @@ function tick(now) {
   }else{
     if(comboFx4939)stopComboFx4939();
     if(page==='cabin'&&!developerMode4920)mineController4925?.tick(now);
+    if(page==='leaders4915'&&!developerMode4920)tickMineProfile4956(now,reduceMotion.matches);
   }
   // Expiry still runs even outside the mining tab. No work for expired combos.
   const remaining=combo?Math.max(0,1-(now-lastTap)/comboWindow(state)):0;
@@ -1873,6 +1876,7 @@ function paintMainMine4926(){
  const level=state.mine4925?.depth||0,canvas=$('mineMainBg4926');
  if(!canvas||!state.mine4925||mainMineDepth4926===level)return;
  mainMineDepth4926=level;canvas.hidden=true;focusPanorama4947(level);
+ companion.style.setProperty('--mine-floor',(mineFloorRatio4956(level,true)*100)+'%');
  if(state.mine4925){const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);canvas.hidden=!drawTexturedMine4926(ctx,level,90)}
 }
 function paintOutfit(){

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {elfLook4950,pickTile4950,installElfArt4950,drawElf4950,elfIdlePose4950,elfFrame4951,elfFrameGeometry4951,ELF_ATLAS4950} from './elf4950.js?v=4952-release1';
+import {elfLook4950,pickTile4950,installElfArt4950,drawElf4950,elfIdlePose4950,elfFrame4951,elfFrameGeometry4951,ELF_ATLAS4950} from './elf4950.js?v=4956-ground1';
 test('All 100 outfit upgrades and 101 picks map to distinct stages',()=>{
  const looks=Array.from({length:100},(_,i)=>elfLook4950(i+1));
  assert.equal(new Set(looks.map(a=>a.tier+':'+a.features)).size,100);
@@ -29,7 +29,7 @@ test('Mining, walking, loading and resting use intact frames with correct tool a
   assert.deepEqual(body[0].slice(2,6),[f.sx,f.sy,128,120]);
   assert.ok(f.sx+128<=1024&&f.sy+120<=2400);
   const p=ops.filter(a=>a[0]==='image'&&a[1]===picks);
-  assert.equal(p.length,f.tip||f.hand?1:0,'both hands must be free for loading ore');
+  assert.equal(p.length,1,'the equipped pick stays visible, even when placed beside the boots');
   if(p.length){const tile=pickTile4950(pick);
    assert.deepEqual(p[0].slice(2,6),[tile.x,tile.y,tile.w,f.tip?26:tile.h]);
   }
@@ -50,7 +50,7 @@ test('The main navigation retains IIWII, while the upgrade remains auto mining',
  assert.match(html,/aria-label="Улучшение автодобычи"/);
 });
 test('The right-facing walk art advances by travel distance and mirrors only for left travel',async()=>{
- const {mineMotion4929,MINE_CYCLE4929}=await import('./mine-avatar4926.js?v=4952-release1');
+ const {mineMotion4929,MINE_CYCLE4929}=await import('./mine-avatar4926.js?v=4956-ground1');
  const frames=[2,3,12,13];
  for(let i=0;i<8;i++)assert.equal(elfFrame4951({mode:'walk',dir:1,walkDistance:i*5+.1,elapsed:999}),frames[i%4]);
  for(let t=10;t<MINE_CYCLE4929-10;t+=20){
@@ -61,4 +61,27 @@ test('The right-facing walk art advances by travel distance and mirrors only for
   assert.equal(elfFrameGeometry4951(50,p).flip,p.dir===-1);
   assert.ok(frames.includes(elfFrame4951(p)));
  }
+});
+
+test('Grounded profile and surface share the world baseline, and more distinct full-body poses are available',async()=>{
+ const {mineGroundY4956,mineFloorRatio4956}=await import('./mine-motion4949.js');
+ const {mineMotion4929,MINE_CYCLE4929}=await import('./mine-avatar4926.js?v=4956-ground1');
+ assert.equal(mineGroundY4956(0),135);assert.equal(mineGroundY4956(100),140);
+ assert.ok(mineFloorRatio4956(0,true)<mineFloorRatio4956(1,true));
+ assert.ok(Math.abs(mineFloorRatio4956(1,true)-.7)<1e-10);
+ for(const depth of [0,1,100]){
+  const modes=new Set(),frames=new Set();
+  for(let t=0;t<MINE_CYCLE4929;t+=40){
+   const p=mineMotion4929(t,false,depth),q=mineMotion4929(t+40,false,depth);
+   modes.add(p.mode);frames.add(elfFrame4951(p));
+   assert.ok(Math.abs(p.x-q.x)<.016);assert.ok(p.x>=.27&&p.x<=.46);
+   if(depth===0)assert.notEqual(p.mode,'mine');
+  }
+  for(const mode of ['walk','gather','inspect','scan','salute','rest'])assert.ok(modes.has(mode),mode);
+  assert.ok(frames.size>=9);
+ }
+ const ui=readFileSync(new URL('./mine-ui4925.js',import.meta.url),'utf8');
+ assert.match(ui,/focusPanorama4947\(m.depth\)/);
+ assert.match(ui,/mineGroundY4956\(m.depth\)/);
+ assert.match(ui,/tickMineProfile4956/);
 });

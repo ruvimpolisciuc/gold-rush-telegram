@@ -1,4 +1,4 @@
-import {liftPose4948,drawLift4948} from './mine-lift4948.js?v=4949-release1';
+import {liftPose4948,drawLift4948} from './mine-lift4948.js?v=4956-ground1';
 // Native free vertical scrolling: browser supplies touch inertia, but no snapping.
 // Only neighboring cave canvases are kept in memory, even at 100 floors.
 export const MINE_FLOORS4946=101;

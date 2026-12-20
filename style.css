@@ -1667,3 +1667,13 @@ html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x
 #gameShell[data-home] #dock28 [data-tab=cases] .dockCaption4953 > span {
   width:100%;white-space:normal;overflow-wrap:anywhere;
 }
+
+/* 4.9.56: full-ratio mine art and shared, planted world-coordinate sprites. */
+.mineScene4925{aspect-ratio:16/9}
+.mineProfileScene4926{background:#29162f url("assets/mine-panorama-preview-4948.webp") 0 0 / 1100% 1000% no-repeat}
+.mineProfileScene4926>canvas[hidden]{display:none!important}
+.mineProfileScene4926>.mineProfileBackground4956{z-index:0}
+.mineProfileScene4926>.mineProfileActor4956{z-index:2}
+#mineRobotHot4925{top:auto;bottom:22.2222%;overflow:visible}
+#mineRobotHot4925 #mineAvatar4926{width:min(108px,115%);height:auto;aspect-ratio:192/162}
+#mineRobotHot4925 .elfSprite4950{inset:auto 0 0 0;display:block}
