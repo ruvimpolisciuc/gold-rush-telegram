@@ -1798,3 +1798,20 @@ body:has(#gameShell:not([hidden]):not([data-developer=yes])) #hint44{
 .industryWarning4968{font-size:12px;color:#ffab9b;margin:0}
 #industryStatus4968{margin:0 10px 10px;font-size:12px;color:#ffdea4}
 #industryStatus4968:empty{display:none}
+
+/* 4.9.69 — workshop information remains available with the workshop collapsed. */
+.industry4968>summary>strong{min-width:0}
+#industry4968>summary .industryInfo4969{
+  position:relative;display:grid;place-items:center;flex:none;
+  width:36px;height:36px;min-height:36px;padding:0;margin:0;
+  color:#ffdb92;background:transparent;border:0;box-shadow:none;font:bold 16px Georgia,serif;
+}
+.industryInfo4969:before{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:1px solid #f6cd85}
+#industryHelp4969{text-align:left;max-height:min(80dvh,calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 24px))}
+#industryHelp4969 h2{color:#ffdf9d;margin:0 0 12px;font-size:20px}
+#industryHelp4969 h3{font-size:15px;color:#ffdf9d;margin:14px 0 5px}
+#industryHelp4969 p{font-size:13px;color:#eee0f0;line-height:1.5;margin:4px 0 10px}
+.industryHelpTier4969{display:grid;grid-template-columns:47px minmax(0,1fr);gap:2px 8px;padding:6px 0;border-bottom:1px solid #ffffff1c;font-size:12px}
+.industryHelpTier4969 b{color:#ffdf9d;grid-row:span 2}
+.industryHelpTier4969 small{grid-column:2;color:#c9b3d4}
+#industryHelpClose4969{width:100%;margin-top:9px}

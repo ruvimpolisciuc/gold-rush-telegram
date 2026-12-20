@@ -1,4 +1,4 @@
-import {createIndustryUI4968} from './industry-ui4968.js?v=4968-release1';
+import {createIndustryUI4968} from './industry-ui4968.js?v=4969-industryhelp1';
 import {mineFloorRatio4956} from './mine-motion4949.js?v=4956-ground1';
 import {initDock4953,setDockActive4953} from './dock4953.js?v=4953-release1';
 import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4956-ground1';
