@@ -1,3 +1,4 @@
+import {createAuction4972} from './auction4972.js';
 import {migrateProgress4945,xpEarned4945} from './progress4945.js';
 import {PET_PRICE4935,PET_REFUND4935,pets4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935} from './pets4935.js';
 import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925,mineSpec4925,mineCents4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
@@ -568,6 +569,7 @@ export function createLedger(db, transaction, sandbox=false) {
   };
   const write = player => update.run(JSON.stringify(player.state), JSON.stringify(player.tap), player.telegram_id);
   const market=createMarket(db,requireThat,id=>decode(byPublic.get(id)),write,unlimited);
+  const auction=createAuction4972(db,requireThat,id=>{const row=byPublic.get(id);return row?decode(row):null},write,addCoins);
   // Historical season resets must never run again on deployment.
   // Preserve all accounts, balances and pieces from the current season.
   transaction(()=>{
@@ -621,6 +623,7 @@ export function createLedger(db, transaction, sandbox=false) {
         db.exec('CREATE TABLE IF NOT EXISTS reset4915_backup(id INTEGER PRIMARY KEY, player TEXT, state TEXT, tap TEXT, at INTEGER)');
         db.prepare('INSERT INTO reset4915_backup(player,state,tap,at) VALUES(?,?,?,?)').run(target.public_id,target.state,target.tap,now);
         closePlayerMarket4938(target.public_id);
+        auction.reset(target.public_id);
         db.prepare('UPDATE pieces SET owner=NULL WHERE owner=?').run(target.public_id);
         db.prepare('DELETE FROM legacy_sun WHERE owner=?').run(target.public_id);
         const old=JSON.parse(target.state), fresh={...defaults(),resetVersion:490,lastSave:now,meal42:now,nickname:old.nickname,public4915:old.public4915,resetEpoch4918:(old.resetEpoch4918||0)+1,heartCursor:randomInt(1,4294967296),historyAfter:db.prepare('SELECT MAX(COALESCE((SELECT MAX(id) FROM sales),0),COALESCE((SELECT MAX(id) FROM sales4915_gold_backup),0)) n').get().n,noteIndex:(old.noteIndex||0)+1};
@@ -705,6 +708,7 @@ export function createLedger(db, transaction, sandbox=false) {
         if(!previousBan){
           const player=decode(target);
           if(player.state.levels.auto||player.state.mine4925)accrue(player.state,now);
+          auction.cancelActive(player,now);
           player.state.lastSave=now;
           player.tap={at:now,credit:0,combo:0};
           write(player);
@@ -796,6 +800,7 @@ export function createLedger(db, transaction, sandbox=false) {
         const profile={id:row.public_id,name:s.public4915?(s.nickname||''):'',clicks:s.clicks||0,
           gold:(e.gold||0)/100,rubies:(e.rubies||0)/10,koins:e.koins||0,level:levelInfo(s).level,skin:Object.hasOwn(skins,s.activeSkin)?s.activeSkin:'luck'};
         if(detail){
+          profile.artifacts4972=auction.collection(row.public_id,now);
           profile.skins=Object.keys(s.ownedSkins||{}).filter(k=>s.ownedSkins[k]&&Object.hasOwn(skins,k));
           if(input.type==='mineProfile4925'||s.mine4925){
             const m=s.mine4925||newMine4925(s);
@@ -1054,6 +1059,12 @@ export function createLedger(db, transaction, sandbox=false) {
         player.state.hearts+=specialKoins;earned4915(player.state,'koins',specialKoins);
         if(batch)result={total,gems:ruby.gems+petRefund,...(petRefund?{petRefund}:{}),bonus:ruby.bonus,koins:ruby.koins+specialKoins,drops:[...drops,...ruby.drops]};
         else result=drops.length===1?{...drops[0],koins:specialKoins}:{...drops[0],drops,koins:specialKoins};
+      } else if(input.type==='market'&&input.view==='auction4972'){
+        requireThat(!sandbox,'Аукцион доступен только в личном профиле.',403);
+        result=auction.view(player,now);
+      } else if(input.type==='auctionBid4972'){
+        requireThat(!sandbox,'Аукцион доступен только в личном профиле.',403);
+        result=auction.bid(player,input,now);
       } else if(['sellDuplicates4915','exchange35','exchange','market','list','star','buy','cancel','bid','accept','reject','withdraw'].includes(input.type)){
         result=market.act(player,input,now);
         if(result.gems)earned4915(player.state,'rubies',result.gems*10);

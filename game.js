@@ -1,3 +1,4 @@
+import {renderAuction4972,artifactCollection4972} from './auction-ui4972.js?v=4972-1';
 import {mineFloorRatio4956} from './mine-motion4949.js?v=4956-ground1';
 import {initDock4953,setDockActive4953} from './dock4953.js?v=4953-release1';
 import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4956-ground1';
@@ -1234,7 +1235,7 @@ async function rank4915(id,loadMore=false){
      profile.append(renderMineProfile4925(p));
      const collection=document.createElement('div');collection.className='rankCollection4915';
      for(const k of p.skins){if(!Object.hasOwn(skins,k))continue;const item=document.createElement('div');item.innerHTML=skinImg(k);const label=document.createElement('p');label.textContent=skins[k].name;item.append(label);collection.append(item)}
-     profile.append(collection);return;
+     profile.append(collection);if(p.artifacts4972?.total)profile.append(artifactCollection4972(p.artifacts4972));return;
    }
    profile.hidden=true;rows.hidden=false;if(!loadMore)rows.replaceChildren();
    const pagination=data.rankPage||{page:0,offset:0,total:data.result.length,more:false};rankPage4916=pagination.page;
@@ -1998,7 +1999,7 @@ function initDress(){
 }
 
 function openLog(){document.querySelector('#dock28 [data-tab="cabin"]').click();$('mine-card-robot')?.scrollIntoView({block:'nearest'})}
-const sections26={all:'Рынок',stock:'Продать',mine:'Мои сделки'};
+const sections26={all:'Рынок',stock:'Продать',mine:'Мои сделки',auction4972:'Аукцион'};
 const labels26={list:'Выставить',cancel:'Снять с продажи',buy:'Купить',bid:'Предложить цену',accept:'Принять',reject:'Отклонить',withdraw:'Отозвать',trail:'Владельцы'};
 let view26='all',sheet26=0,piece26=0,back26=null,rows26=[],busy26=false,last26=-Infinity,next26=0,operation26=null,request26=0;
 const action26=(type,index,label=labels26[type])=>'<button data-do="'+type+'" data-n="'+index+'">'+label+'</button>';
@@ -2052,7 +2053,7 @@ function filters26(){
 async function refresh26(){
   if(!signedIn||page!=='market')return;
   const ticket=++request26;
-  next26=Date.now()+60000;
+  next26=Date.now()+(view26==='auction4972'?15000:60000);
   $('status26').textContent='Загружаю…';
   try{
     const query=filters26();
@@ -2061,22 +2062,31 @@ async function refresh26(){
       const d=await api(query);applySnapshot(d);return d;
     });
     if(!data||ticket!==request26||page!=='market')return;
+    if(view26==='auction4972'){renderAuction4972($('lots26'),data.result,state.coins,bidAuction4972,busy26);$('status26').textContent='';last26=Date.now();return}
     if(view26==="stock"&&sheet26>0&&!data.result.rows.length){switch26("stock",sheet26-1);return}
     draw26(data.result);last26=Date.now();
   }catch(e){if(ticket===request26)$('status26').textContent=e.message;if(e.status===401)report(e)}
 }
 function switch26(view,n=0){
-  view26=view;sheet26=n;rows26=[];$('lots26').replaceChildren();
+  view26=view;sheet26=n;rows26=[];$('lots26').replaceChildren();$('lots26').classList.toggle('auctionLots4972',view==='auction4972');
   const mine=['mine','history','offers'].includes(view);
   $('sub27').hidden=!mine;if(mine)$('group27').value=view;
-  $('search27').hidden=mine;
+  $('search27').hidden=mine||view==='auction4972';
   $('paging26').hidden=true;$('fold27').hidden=true;
   $('filter26').hidden=!['all','favorites','stock'].includes(view);
   $('range26').hidden=view==='stock';
   $('stars27').textContent=view==='favorites'?'Все лоты':'Избранное';
   $('prices27').textContent=view==='stats'?'Все лоты':'Цены';
-  for(const b of $('sections26').children)b.setAttribute('aria-pressed',String(b.dataset.view===(mine?'mine':view==='stock'?'stock':'all')));
+  for(const b of $('sections26').children)b.setAttribute('aria-pressed',String(b.dataset.view===(mine?'mine':view==='stock'?'stock':view==='auction4972'?'auction4972':'all')));
   refresh26();
+}
+async function bidAuction4972(lot,amount){
+  if(busy26||!signedIn||page!=='market'||view26!=='auction4972')return;
+  busy26=true;const button=$('lots26').querySelector('.auctionBid4972');if(button)button.disabled=true;
+  const packet={type:'auctionBid4972',lot,amount,requestId:crypto.randomUUID(),resetEpoch4918:state.resetEpoch4918||0};
+  let message='Ставка принята.';
+  try{await enqueue(async()=>{await flushTaps();return send(packet)})}catch(e){message=e.message;if(e.status===401||e.status===403)report(e)}
+  finally{busy26=false;if(page==='market'&&view26==='auction4972'){await refresh26();$('status26').textContent=message}}
 }
 function reset26(key=''){
   $('query27').value='';$('kind26').value=key;$('tier26').value='-1';$('sort26').value='new';

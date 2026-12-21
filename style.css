@@ -1768,3 +1768,20 @@ body:has(#gameShell:not([hidden]):not([data-developer=yes])) #hint44{
   outline:2px solid #ffdf9d;outline-offset:2px;
 }
 #facts497 .art497.rewardPortrait4966{width:min(75%,180px);height:auto;max-height:220px;object-fit:contain}
+
+/* One full-width auction lot, a separate compact collection and no new main tab. */
+#lots26.auctionLots4972{display:flex;flex-direction:column;gap:12px}
+.auctionCard4972,.artifactCollection4972{border:1px solid #776277;border-radius:18px;background:linear-gradient(145deg,#35283e,#211a2a);padding:14px;min-width:0}
+.artifactHeader4972{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#ffe4a3}.artifactHeader4972 h3{margin:0;font-size:1.08rem}
+.auctionInfo4972{border:1px solid #907da0;background:#392c44;color:#ffe4a3;border-radius:50%;width:33px;height:33px;padding:0;font-size:1.25rem;line-height:1;flex:none}
+.auctionHero4972{display:grid;grid-template-columns: minmax(85px,112px) minmax(0,1fr);gap:14px;align-items:center;margin:14px 0}
+.artifactArt4972{background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--artifact) 27%,#242031),#21192a 76%);border:1px solid color-mix(in srgb,var(--artifact) 60%,#44344e);border-radius:12px;aspect-ratio:1;display:grid;place-items:center;min-width:0}
+.artifactArt4972 canvas{width:84%;height:84%;image-rendering:pixelated;max-width:100%}
+.auctionHero4972 small{display:block;margin-top:6px;color:#cdbcd6;font-size:.81rem}.auctionName4972{display:block;font-size:1.12rem;color:#fff2cc;line-height:1.25;overflow-wrap:anywhere}
+.auctionPrice4972{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-top:1px solid #51465c;color:#cdbcd6;flex-wrap:wrap}.auctionPrice4972 b{color:#ffe09b;font-size:1.05rem}
+.auctionBid4972{width:100%;padding:13px 8px;border-radius:12px;background:linear-gradient(#ffe5a1,#d99a45);border:1px solid #ffe1a2;color:#372117;font-weight:800;font-size:1rem}.auctionBid4972:disabled{opacity:.55}
+.auctionHint4972,.artifactEmpty4972{margin:8px 0 0;color:#c4afcc;font-size:.8rem;line-height:1.4}
+.artifactGrid4972{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.artifactTile4972{text-align:center;min-width:0}.artifactTile4972 strong{display:block;font-size:.77rem;color:#f7dfb7;overflow-wrap:anywhere;padding:5px 0 2px}.artifactTile4972 small{font-size:.71rem;color:#a998b6}
+.auctionHelp4972 p{line-height:1.5}.auctionHelp4972 .action{width:100%}
+@media(max-width:350px){.artifactGrid4972{grid-template-columns:repeat(2,minmax(0,1fr))}.auctionHero4972{grid-template-columns:82px minmax(0,1fr);gap:10px}#sections26 button{font-size:.79rem}}
