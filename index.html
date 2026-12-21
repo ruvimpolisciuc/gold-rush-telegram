@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#120e1a">
   <link rel="preload" href="assets/koin495.svg" as="image">
   <title>GOLD RUSH</title>
-  <link rel="stylesheet" href="style.css?v=4970-ore1">
-  <script type="module" src="locale44.js?v=4970-ore1"></script>
-  <script type="module" src="game.js?v=4970-ore1"></script>
+  <link rel="stylesheet" href="style.css?v=4971-rollback1">
+  <script type="module" src="locale44.js?v=4971-rollback1"></script>
+  <script type="module" src="game.js?v=4971-rollback1"></script>
   <script type="module" src="dock-motion4963.js?v=4964-docksoft1"></script>
   <script id="telegramScript" async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -76,7 +76,7 @@
             <small>6 нажатий подряд открывают шанс на коин. С 50-го нажатия токины ×1,5, с 100-го — ×2.</small>
           </article>
           <article class="panel income">
-            <button id="quickOre4970" class="oreQuick4970" type="button"><i class="botIcon" aria-hidden="true"></i><span>Автошахта</span><b id="autoRate">—</b></button>
+            <div><i class="botIcon" aria-hidden="true"></i><span>Автодобыча</span><b id="autoRate">0 / сек</b></div>
             </article>
         </aside>
       </div>
@@ -88,12 +88,11 @@
         <p id="mineLoading4925">Загрузка шахты…</p>
         <div id="mineContent4925" hidden>
           <div class="mineScene4925 mineExplorer4946" id="mineExplorer4946">
-            <div id="mineViewport4946" class="mineViewport4946" tabindex="0" role="region" aria-label="Просмотр следующих глубин шахты"></div>
+            <div id="mineViewport4946" class="mineViewport4946" tabindex="0" role="region" aria-label="Листай глубины шахты"></div>
             <div id="mineActiveFloor4946" class="mineActiveFloor4946"><canvas id="mineBg4925" width="640" height="360" aria-hidden="true"></canvas><canvas id="mineLife4930" class="mineLife4930" width="320" height="140" aria-hidden="true"></canvas><button id="mineRobotHot4925" aria-label="Улучшить автодобычу"><span id="mineAvatar4926"></span></button></div>
             <div class="minePictureDepth4947"><span>Глубина</span> · <b id="minePictureDepth4947">0 / 100</b></div>
             <div class="mineExploreControls4946"><button type="button" id="mineUp4946" aria-label="На глубину выше">↑</button><div><span id="mineBrowseStatus4946" aria-live="polite">Текущая шахта</span><button type="button" id="mineBack4946" hidden>К шахте</button></div><button type="button" id="mineDown4946" aria-label="На глубину ниже">↓</button></div>
           </div>
-          <section id="industry4968" class="industry4968" hidden><header class="oreHeader4970"><strong>Склад руды</strong><span id="industrySummary4968"></span><button id="industryInfo4969" class="industryInfo4969" type="button" aria-label="Правила автошахты">i</button></header><div id="industryBody4968"></div><p id="industryStatus4968" role="status" aria-live="polite"></p></section>
           <nav class="mineStats4925 mineNav4930" aria-label="Быстрые улучшения">
             <button type="button" data-mine-jump="depth" aria-controls="mine-card-depth" aria-label="Улучшение шахты"><small>Шахта</small><b id="mineStatDepth4930"></b><span aria-hidden="true">›</span></button>
             <button type="button" data-mine-jump="robot" aria-controls="mine-card-robot" aria-label="Улучшение автодобычи" aria-describedby="mineRobot4925 mineIncome4925"><small>Автодобыча</small><b id="mineRobot4925"></b><small class="mineRate4931" id="mineIncome4925"></small><span aria-hidden="true">›</span></button>
@@ -101,7 +100,6 @@
           </nav>
           <button id="minePet4935" class="minePet4935">Выбрать питомца</button>
           <div class="mineProgress4925"><small>Уровень майнинга: <span id="mineRank4925"></span></small><b id="mineXP4925"></b><progress max="100" id="mineXPBar4925" aria-label="Опыт майнинга"></progress></div>
-          
           <h3 class="mineUpgradeTitle4928">Улучшения</h3><div id="mineCards4928"></div>
           <button id="mineRetry4925" hidden>Проверить предыдущую операцию</button><p id="mineStatus4925" role="status" aria-live="polite"></p>
         </div>
@@ -122,8 +120,7 @@
       <div id="dock45"></div><div id="catalog31" hidden></div>
     </section>
 </template>
-    <dialog class="sheet42" id="industryHelp4969" aria-labelledby="industryHelpTitle4969"><div id="industryHelpContent4969"></div><button id="industryHelpClose4969" type="button">Закрыть</button></dialog>
-    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Иви добывает руду автоматически. Токины начисляются только после продажи руды со склада. Работа продолжается офлайн, пока есть место в рюкзаке и прочность кирки. Добыча останавливается при заполнении или износе.</p><p>Уровень майнинга ограничивает глубину шахты. Можно углубляться только вперёд. Ранее открытые материалы остаются на складе, но добывать их снова нельзя.</p><p>Карточки шахты и питомцы ускоряют добычу. Улучшения Иви, кирки и шахты повышают развитие. Первое улучшение глубины выдаёт собаку.</p><p>Все цены и правила ремонта находятся в значке i рядом со складом руды.</p><button data-close42>Закрыть</button></dialog>
+    <dialog class="sheet42" id="mineHelp4925"><h2>Как работает шахта</h2><p>Уровень майнинга и уровень игрока совпадают. Улучшение опыта за рубины ускоряет их рост. Глубина шахты не может превышать уровень майнинга.</p><p>Иви — твой эльф-шахтёр. Первое улучшение автодобычи, шахты или кирки добавляет 0,01 токина/с. До 7-го уровня прибавка растёт на 35% за уровень, затем на 0,00025 токина/с за уровень. Так добыча растёт без резкого скачка на высоких уровнях.</p><p>За первое улучшение шахты бесплатно выдаётся собака. Другие питомцы выпадают только из сундука питомцев. Иви добывает руду слева, вагонетка доставляет её к лифту справа. Звуки шахты можно отключить в настройках.</p><p>Свободно листай непрерывную шахту вверх или вниз, чтобы посмотреть глубины от 0 до 100. Неоткрытые глубины доступны только для просмотра. Кнопка «К шахте» возвращает на текущий этаж.</p><p>Добыча начисляется непрерывно, независимо от анимации. Офлайн-добыча работает до 24 часов.</p><button data-close42>Закрыть</button></dialog>
     <section id="leaders4915" class="page">
       <header class="section-head"><h2>Рейтинг игроков</h2></header>
       <div id="rankSort4915" role="group" aria-label="Рейтинг по" data-value="clicks"><button data-sort="clicks" aria-pressed="true"><img src="assets/nav/game-29.webp" alt="">Нажатия</button><button data-sort="gold" aria-pressed="false"><img src="assets/currency.webp" alt="">Токины</button><button data-sort="rubies" aria-pressed="false"><img src="assets/ruby.webp" alt="">Рубины</button><button data-sort="koins" aria-pressed="false"><img src="assets/koin495.svg" alt="">Коины</button></div>
@@ -264,7 +261,7 @@
     <div><button id="duplicates35">Только дубликаты</button><button id="all35">Продать всё</button></div>
   </div>
   <p aria-live="polite"></p><form method="dialog"><button class="action" value="no">Отмена</button><button class="action" value="yes">Продать</button></form></dialog><dialog id="about497" class="sheet42"><button class="close48" data-close42 aria-label="Закрыть">×</button><div id="facts497"></div></dialog><dialog id="options42"  class="sheet42">
-<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.70</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
+<button type="button" class="close48" aria-label="Закрыть" data-close42>×</button><h2>Настройки <small>4.9.71</small></h2><button id="copyPlayerId" aria-label="Скопировать полный ID">ID <span id="playerId"></span></button>
 <div id="profiles36" hidden><button id="personal36">Личный</button><button id="developer4920">Разработчик</button></div>
 <div id="prefs44">
 <label>Язык <select id="lang44"><option value="ru">Русский</option><option value="en">English</option></select></label>

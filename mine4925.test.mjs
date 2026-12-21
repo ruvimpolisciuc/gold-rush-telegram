@@ -48,9 +48,9 @@ test('Retired dynamite is refunded exactly once; no new charges or blasts',t=>{
  assert.throws(()=>f.act(f.make('blast',s.mine4925)));assert.throws(()=>f.act(f.make('dynamite',s.mine4925,{count:2,price:1})));
  s=f.act({type:'tapMinute',requestId:randomUUID(),gaps:Array(100).fill(600),tail:0},f.now+60000).state;assert.equal(s.mine4925.charge,0);
 });
-test('Offline ore stops at capacity or wear, never directly pays tokens',t=>{
+test('Offline earning is capped at one day, not three days',t=>{
  const f=fixture(t,{coins:0});let s=f.sync();
- s=f.sync(f.now+3*86400000);assert.equal(s.coins,0);assert.ok(s.industry4968.total>0);assert.deepEqual(f.sync(f.now+4*86400000).industry4968,s.industry4968);
+ s=f.sync(f.now+3*86400000);assert.equal(s.coins,864);assert.equal(f.sync(f.now+3*86400000).coins,864);
 });
 
 import {closet,miningLook4926} from './closet2.js';
@@ -179,4 +179,13 @@ test('4.9.33: old click-exchange requests fail without changing balances; rubies
  const after=f.sync();assert.equal(after.coins,before.coins);assert.equal(after.hearts,before.hearts);
  const packet={type:'rubies411',count:10,requestId:randomUUID()},r=f.act(packet);
  assert.equal(r.state.hearts,90);assert.equal(r.state.gems,32);assert.equal(f.act(packet).state.gems,32);
+});
+
+test('Retiring ore refunds unsold stock once and restores direct auto income',t=>{
+ const mine={...newMine4925(),depth:3,robot:5,pick:7},stock={raw:[2,4,1,0,0,0,0,0,0,0],refined:[1,0,0,0,0],bag:2,tool:3};
+ const f=fixture(t,{coins:100,gems:77,hearts:88,mine4925:mine,industry4968:stock,oreEconomy4970:true});
+ const first=f.sync();assert.equal(first.coins*100+first.cents,10700);assert.equal(first.gems,77);assert.equal(first.hearts,88);assert.deepEqual(first.mine4925,mine);assert.equal(first.industry4968,undefined);assert.equal(first.oreEconomy4970,undefined);
+ assert.equal(f.sync().coins*100+f.sync().cents,10700);
+ const next=f.sync(f.now+60000);assert.ok(next.coins*100+next.cents>10700);assert.equal(next.industry4968,undefined);
+ assert.throws(()=>f.act({type:'industryAction4968',kind:'sell',requestId:randomUUID()},f.now+60000));
 });

@@ -66,7 +66,7 @@ test('Every quick upgrade is a native button referring to an existing upgrade ta
  assert.equal(new Set(matches.map(m=>m[2])).size,3);
  const robotButton=html.match(/<button type="button" data-mine-jump="robot"[^>]*>[\s\S]*?<\/button>/)?.[0];
  assert.match(robotButton,/id="mineRobot4925"/);assert.match(robotButton,/id="mineIncome4925"/);
- assert.match(ui,/set\('mineIncome4925',isOre\?/);
+ assert.match(ui,/set\('mineIncome4925','\+'\+fmtRate\(rate\/100\)\+tr\(' токина\/с',' tokens\/s'\)\)/);
  const css=readFileSync(new URL('./style.css',import.meta.url),'utf8');
  assert.match(css,/\.mineNav4930\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.doesNotMatch(html,/mineRobotLabel4926/);

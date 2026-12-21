@@ -1,6 +1,3 @@
-import {createIndustryUI4968} from './industry-ui4968.js?v=4970-ore1';
-import {oreCardBonus4970,orePetBonus4970,oreRate4970,orePaused4970} from './ore-economy4970.js?v=4970-release1';
-import {industryUsed,industryCapacity} from './industry4968.js?v=4968-release1';
 import {mineFloorRatio4956} from './mine-motion4949.js?v=4956-ground1';
 import {initDock4953,setDockActive4953} from './dock4953.js?v=4953-release1';
 import {loadElfArt4950,paintElfCanvas4950,elfIdlePose4950} from './elf4950.js?v=4956-ground1';
@@ -28,18 +25,17 @@ function html4940(el,value){
  el.innerHTML=value;markup4940.set(el,{value,first:el.firstChild,last:el.lastChild});
 }
 import {art,clothesMarkup} from "./outfit.js?v=4936-release1";
-import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,mineCards4960,mineCardWeights4960,mineCardPrice4961,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4970-ore1';
+import {perks498,advance498,skinRebate497,bonus42,offlineLimit48,incomeFactor43,auto42,rate42,food42,fullness42,surface42,small42,exchange,tradable,frameX,nearestFrame4916,roomBounds,roomSkins,wallpapers,furnishings,closet,slots,rollHeart,tiers,royalCards,royalWeights,mineCards4960,mineCardWeights4960,mineCardPrice4961,chestPrice,cases,upgrades,skins,defaults,clickPower,levelInfo,levelRewards4942,PLAYER_MAX4943,xpMultiplier4945,COMBO_15_4942,COMBO_2_4942,upgradePrice,comboWindow,comboMultiplier,tapReward,holidayStart,holidayEnd,holidayPhase} from './rules.js?v=4961-cardbalance1';
 import {AURA_SIDE4921,createAura4921,auraGeometry4921,auraActivity4921,drawAuraScene4921} from './aura4921.js?v=4936-release1';
 import {mineSpec4925,miningLevel4925,loadMineArt4926,drawTexturedMine4926} from './mine4925.js?v=4961-cardbalance1';
 import {pickImage4926,equippedLook4927,appearanceMode4927,shellPaint4927,mineMotion4929,applyMinePose4929} from './mine-avatar4926.js?v=4961-cardbalance1';
 import {pets4935,petPool4935,petTiers4935,ownsPet4935,equippedPet4935,petRateMilli4935,petRateText4936,PET_PRICE4935} from './pets4935.js?v=4936-release1';
 import {drawPet4935} from './pet-art4935.js?v=4936-release1';
-import {createMineUI4925,renderMineProfile4925,tickMineProfile4956,stopMineProfile4956} from './mine-ui4925.js?v=4970-ore1';
+import {createMineUI4925,renderMineProfile4925,tickMineProfile4956,stopMineProfile4956} from './mine-ui4925.js?v=4961-cardbalance1';
 import {createMineLife4930,cartMotion4930} from './mine-life4930.js?v=4957-pets1';
 import {createGameApi} from './online.js?v=4938-release1';
 import {comboMilestone4939,createComboBurst4939,drawComboBurst4939} from './combo-fx4939.js?v=4961-cardbalance1';
 let state = defaults();
-let industryUI4968=null;
 let mineController4925=null,mainMineDepth4926=-1,mainMineLife4930=null;
 const mineSound4948=createMineSound4948({getContext:()=>audio37});
 let mineSoundCheck4948=-Infinity,mineMainVisible4948=true;
@@ -195,16 +191,8 @@ function paintXP(animate=false){
   shownLevel=info.level;
   text4940($('nextLevelReward4942'),info.level===PLAYER_MAX4943?'Максимальный уровень':'Награда: +'+levelRewards4942(info.level,info.level+1).tokens+' токинов · +1 коин');
 }
-const cardOreBonus4970=s=>oreCardBonus4970(perks498(s.activeSkin).auto,skins[s.activeSkin]?.mineCard);
-function oreStatus4970(s){
- const w=s.industry4968,m=s.mine4925;if(!w||!m)return income42(s)+' / сек';
- if(industryUsed(w)>=industryCapacity(w))return window.en44?'Bag full':'Рюкзак заполнен';
- if(orePaused4970(w,m))return window.en44?'Repair needed':'Нужен ремонт';
- return rate4940.format(oreRate4970(w,m,cardOreBonus4970(s),petRateMilli4935(s))*60)+(window.en44?' ore/min':' руды/мин');
-}
-function autoDisplay4970(s){return s.oreEconomy4970?oreStatus4970(s):income42(s)+' / сек'}
 function paintTool(){
-  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · "+(window.en44?"Auto mining":"Автодобыча")+" · "+autoDisplay4970(state);return;}
+  if(state.mine4925){const spec=mineSpec4925("pick",state.mine4925.pick);$("equipment").textContent=spec.name+" · "+(window.en44?"Auto mining":"Автодобыча")+" · "+income42(state)+" / сек";return;}
   const n=state.levels.auto, tool=gear(n), next=tools25.find(t=>t[0]>n);
   $('equipment').textContent=(tool?tool[1]+' кирка · '+income42(state)+' токинов/с':'Прокачай автодобычу, чтобы IIWII взял кирку.')+
     (next?' · '+next[1]+' с ур. '+next[0]:'');
@@ -458,12 +446,12 @@ function paintHearts() {
 function render() {
   text4940($('name28'),state.nickname||'Игрок');
   paintOutfit();
-  if(page==='cabin'){mineController4925?.render();industryUI4968?.render();}
+  if(page==='cabin')mineController4925?.render();
   paintMainMine4926();
   paintBalance();
   text4940($('gems'),state.unlimited?'∞':compact42(state.gems));
   text4940($('power'),'+' + money26(tapReward(heartPreview||state,1,pendingTaps.length+(outstanding?.gaps?.length||0),serverTime())));
-  text4940($('autoRate'),autoDisplay4970(state));
+  text4940($('autoRate'),income42(state) + ' / сек');
   paintXP();
   paintHearts();
   paintTool();
@@ -763,8 +751,7 @@ function updateCompanion(now){
   if(state.mine4925&&companion.style.setProperty){
     if(now-(walker.frame4929??-1000)<(reduceMotion.matches?1000:30))return;
     walker.frame4929=now;
-    const paused=state.oreEconomy4970&&orePaused4970(state.industry4968,state.mine4925);
-    const pose=mineMotion4929(now,reduceMotion.matches||paused,state.mine4925.depth),robot=$('walker');
+    const pose=mineMotion4929(now,reduceMotion.matches,state.mine4925.depth),robot=$('walker');
     walker.x=walker.tx=Math.max(0,Math.min(walker.w,(walker.w+92)*pose.x-43));walker.y=walker.ty=0;
     robot.style.transform='translateX('+walker.x.toFixed(2)+'px)';
     mainMineLife4930??=createMineLife4930($('mineMainLife4930'),.70,true);
@@ -773,7 +760,7 @@ function updateCompanion(now){
     if(scene27)stopScene4918();
     const mood=companionLine.textContent&&now<until?companion.dataset.mood:pose.mood;
     paintElfCanvas4950($('mainElf4950'),state.mine4925.robot,state.mine4925.pick,{...pose,mood},reduceMotion.matches?0:now);
-    if(pose.mode==='mine'&&(yieldState4940!==state||now-yieldFrame4940>=1000)){yieldFrame4940=now;yieldState4940=state;text4940($('yield'),state.oreEconomy4970?(window.en44?'Ore':'Руда'):'+'+income42(state));}
+    if(pose.mode==='mine'&&(yieldState4940!==state||now-yieldFrame4940>=1000)){yieldFrame4940=now;yieldState4940=state;text4940($('yield'),'+'+income42(state));}
     return;
   }
   if(now>=nextTalk27&&now-lastTap>3500)say('idle',['Как тихо в шахте.','Интересно, что в следующем сундуке?','Проверяю рельсы.'],'calm');
@@ -1145,7 +1132,7 @@ function about497(k){
  row('Получение',source)+(s.limit?row('Тираж',supply496(k)):'')+
  row('В коллекции',state.ownedSkins[k]?1+extras(k):0)+
  row('Продажа',tradable(k)?'Маркет':exchange(k)?exchange(k)+' '+rubyIcon:'—')+
- (s.mineCard?'':row('За нажатие','+'+p.tap+'%'))+(state.oreEconomy4970?(s.mineCard?row(window.en44?'Ore mining speed':'Скорость добычи руды','+'+oreCardBonus4970(p.auto,true)+'%'):''):row('Автодобыча','+'+p.auto+'%'))+
+ (s.mineCard?'':row('За нажатие','+'+p.tap+'%'))+row('Автодобыча','+'+p.auto+'%')+
  (p.rush?row('Каждые 200 нажатий','×2 · '+p.rush+' с'):'')+
  (p.myth?row('Рубины из сундуков','+5%')+row('Шанс коина за нажатие','×1,1')+row('Защита серии','5 с / 60 с'):'');
  $('about497').showModal();
@@ -1404,10 +1391,8 @@ function setup() {
    if(!prefs44.sound44||!prefs44.mineSound4948||!prefs44.mine44||(page!=='cabin'&&page!=='click')||audio37?.state==='running')return;
    try{audio37??=new (window.AudioContext||window.webkitAudioContext)();audio37.resume().catch(()=>{})}catch{}
   },{passive:true});
-  mineController4925=createMineUI4925({getState:()=>state,getProgress:xpNow,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,oreBonus:cardOreBonus4970,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
-  industryUI4968=createIndustryUI4968({getState:()=>state,getCardBonus:cardOreBonus4970,getPetMilli:petRateMilli4935,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
+  mineController4925=createMineUI4925({getState:()=>state,getProgress:xpNow,getBalance:()=>projectedBalance()/100,accountKey:()=>currentPlayerId+'_'+(state.resetEpoch4918||0),skinAuto:s=>perks498(s.activeSkin).auto,still:()=>reduceMotion.matches,notify:report,transact:packet=>enqueue(async()=>{await flushTaps();if(!signedIn)throw new Error('Вход недоступен');return send(packet)})});
   $('chatButton').onclick=()=>document.querySelector('#dock28 [data-tab="cabin"]').click();
-  $('quickOre4970')?.addEventListener('click',()=>document.querySelector('#dock28 [data-tab="cabin"]').click());
   $('walker').onclick=()=>openLog();
   // The old paid wardrobe is retired; outfits unlock with IIWII levels.
   subscribePanorama4947(group=>{const n=state.mine4925?.depth||0;if(group===-1||group===Math.floor(n/10)||group===Math.floor(Math.min(100,n+1)/10)){mainMineDepth4926=-1;paintMainMine4926()}});
@@ -1512,7 +1497,6 @@ function setup() {
     render();
     $('multiplier').hidden=page!=='click';
     window.scrollTo(0, 0);
-    if(page==='cabin'&&state.oreEconomy4970)synchronize(true);
   }));
   $('coinButton').addEventListener('keydown', event => {
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
@@ -1605,7 +1589,7 @@ function setupTelegram() {
 let previous = performance.now(),meterFrame4940=-Infinity,meterCombo4940=-1,meterLanguage4940;
 function updateMineSound4948(now){
  const m=state.mine4925;
- if(!m||(state.oreEconomy4970&&orePaused4970(state.industry4968,m))||!audio37||audio37.state!=='running'||developerMode4920||!prefs44.sound44||!prefs44.mineSound4948||!prefs44.mine44||(page!=='click'&&page!=='cabin')){mineSound4948.stop();return}
+ if(!m||!audio37||audio37.state!=='running'||developerMode4920||!prefs44.sound44||!prefs44.mineSound4948||!prefs44.mine44||(page!=='click'&&page!=='cabin')){mineSound4948.stop();return}
  let visible=true,depth=m.depth;
  if(page==='cabin'){const info=mineController4925?.soundState();visible=!!info?.visible;depth=info?.depth??m.depth}
  else{
@@ -1651,15 +1635,15 @@ requestAnimationFrame(tick);
 setInterval(() => {
   if(!signedIn || document.hidden)return;
   const elapsed=Math.max(0,Math.floor((serverTime()-state.lastSave)/1000));
-  previewAuto=state.oreEconomy4970?0:auto42(state,Math.min(offlineLimit48,elapsed),state.lastSave+Math.min(offlineLimit48,elapsed)*1000);
+  previewAuto=auto42(state,Math.min(offlineLimit48,elapsed),state.lastSave+Math.min(offlineLimit48,elapsed)*1000);
   if(page==='click'){
    const meter=heartPreview||state,perk=perks498(meter.activeSkin),left=meter.rushKey===meter.activeSkin?Math.ceil((meter.rushEnd-serverTime())/1000):0;
    text4940($('meter498'),perk.tap?' · +'+perk.tap+'%'+(perk.rush?(left>0?' · ×2 ('+left+')':' · '+(meter.charge498||0)+'/200'):''):'');
    text4940($('power'),'+'+money26(tapReward(heartPreview||state,1,pendingTaps.length+(outstanding?.gaps?.length||0),serverTime())));
-   text4940($('autoRate'),autoDisplay4970(state));
+   text4940($('autoRate'),income42(state)+' / сек');
   }
   paintBalance();
-  if(page==='cabin'){mineController4925?.render();industryUI4968?.render();}
+  if(page==='cabin')mineController4925?.render();
   if(page==='cases'&&caseKeys.some(k=>$('buy-count-'+k).disabled&&projectedBalance()>=cases[k].cost*100))render();
   if(page==='skins' && skins[focusSkin]?.event && !state.ownedSkins[focusSkin]){
     const timer=$('skinActions').querySelector('span');
@@ -2282,7 +2266,7 @@ signIn();
 
 function synchronize(resume = false) {
   if (!signedIn || document.hidden || syncing || page==="market") return;
-  const interval = resume ? 3000 : page==='cabin'&&state.oreEconomy4970 ? 10000 : 60000;
+  const interval = resume ? 3000 : 60000;
   if (performance.now() - lastSnapshot < interval || tapTimer !== undefined) return;
   syncing = true;
   enqueue(async () => {
@@ -3554,19 +3538,19 @@ function setup42(){
   "cabin",
   ".mineScene4925",
   "Автодобыча",
-  "Во вкладке «IIWII» Иви добывает руду, даже когда ты не в игре. Продай её за токины. Добыча остановится, если заполнен рюкзак или изношена кирка. Правила — в значке i."
+  "Во вкладке «IIWII» работает эльф Иви. Он добывает токины даже офлайн до 24 часов. Здесь можно улучшать его экипировку и кирку."
  ],
  [
   "cabin",
   ".mineNav4930",
   "Три улучшения шахты",
-  "Нажми «Шахта», «Автодобыча» или «Кирка»: каждая кнопка ведёт к своему улучшению. Первое улучшение шахты даёт бесплатную собаку. Улучшения автодобычи меняют экипировку эльфа, а каждое улучшение кирки сразу меняет его инструмент. Улучшения ускоряют добычу руды. Глубина открывается только вперёд."
+  "Нажми «Шахта», «Автодобыча» или «Кирка»: каждая кнопка ведёт к своему улучшению. Первое улучшение шахты даёт бесплатную собаку. Улучшения автодобычи меняют экипировку эльфа, а каждое улучшение кирки сразу меняет его инструмент. Прибавка начинается с 0,01 токина/с и растёт с каждым уровнем."
  ],
  [
   "cabin",
   ".mineProgress4925",
   "Уровень майнинга",
-  "XP зависит от числа нажатий, а не от редкости скина. Глубина шахты ограничена уровнем майнинга; автодобычу и кирку можно улучшать за токины."
+  "Опыт зарабатывается ручными нажатиями. Глубина шахты ограничена уровнем майнинга; автодобычу и кирку можно улучшать за токины."
  ],
  [
   "skins",
@@ -3578,7 +3562,7 @@ function setup42(){
   "skins",
   "#skinInfo497",
   "Редкость и добыча",
-  "Монеты помогают ручному майнингу. Карточки шахты дают от +6% до +45% скорости добычи руды, но не усиливают нажатия. Надень подходящий скин и смотри его бонусы в i."
+  "Бонусы даёт именно надетый скин. Чем выше его редкость, тем больше токинов за нажатие и бонус к добыче Иви. Обычный: +1% за нажатие; мифический: +15% за нажатие и +10% к автодобыче до ограничения баланса. XP зависит от числа нажатий, а не от редкости. Нажми i, чтобы сравнить бонусы."
  ],
  [
   "market",
@@ -3626,7 +3610,7 @@ function setup42(){
   "pets4935",
   "#petChestPanel4935",
   "Питомцы",
-  "Любого питомца, кроме базовой собаки, можно получить только из сундука за 100 рубинов. Повторка возвращает 99 рубинов. Выбирай одного полученного питомца: он сопровождает Иви и ускоряет добычу руды на 0,5–30%."
+  "Любого питомца, кроме базовой собаки, можно получить только из сундука за 100 рубинов. Повторка возвращает 99 рубинов. Выбирай одного полученного питомца: он сопровождает Иви и добывает от 0,005 до 0,300 токина в секунду, в том числе офлайн до 24 часов."
  ],
  [
   "click",
@@ -3906,7 +3890,7 @@ function controls44(){
 
 // Pet collection is rendered from the server snapshot; only the server chooses and awards pets.
 let petsReady4935=false,petsStamp4935='',petFilter4935=false,petEquipBusy4935=false;
-const petRateText4935=m=>orePetBonus4970(m).toLocaleString(window.en44?'en-US':'ru-RU',{maximumFractionDigits:1})+'%';
+const petRateText4935=m=>petRateText4936(m);
 function setupPets4935(){
  const buy=()=>purchaseChest4924({type:'buyPetChest4935',count:1});
  const open=()=>openChest4920({type:'openBatch4923',counts:{pet:1}});
@@ -3920,7 +3904,7 @@ function setupPets4935(){
  for(const [i,t] of petTiers4935.entries()){
    const option=el('option',t.name);option.value=i;$('petTier4935').append(option);
    const row=el('div','');row.style.color=t.color;
-   row.append(el('span',t.name),el('b',(t.weight/10).toLocaleString('ru-RU')+'%'),el('span','+'+petRateText4935(t.milli)+' '+(window.en44?'ore speed':'скорости руды')));$('petOdds4935').append(row);
+   row.append(el('span',t.name),el('b',(t.weight/10).toLocaleString('ru-RU')+'%'),el('span','+'+petRateText4935(t.milli)+' токина/с'));$('petOdds4935').append(row);
  }
  const filter=owned=>{petFilter4935=owned;for(const [id,active] of [['petAll4935',!owned],['petOwned4935',owned]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-pressed',String(active))}renderPets4935()};
  $('petAll4935').onclick=()=>filter(false);$('petOwned4935').onclick=()=>filter(true);
@@ -3950,7 +3934,7 @@ function renderPets4935(){
  if(stamp===petsStamp4935)return;petsStamp4935=stamp;
  $('petCollection4935').textContent=owned.length+' / 50';
  $('petActiveName4935').textContent=active?pets4935[active].name:'Питомец не выбран';
- $('petActiveRate4935').textContent=active?'+'+petRateText4935(petRateMilli4935(state))+' '+(window.en44?'ore speed':'скорости руды'):'';
+ $('petActiveRate4935').textContent=active?'+'+petRateText4935(petRateMilli4935(state))+' токина/с':'';
  drawPet4935($('petActiveArt4935').getContext('2d'),active,5);
  const grid=$('petGrid4935'),frag=document.createDocumentFragment();
  const el=(tag,txt)=>{const x=document.createElement(tag);x.textContent=txt;return x};
@@ -3959,7 +3943,7 @@ function renderPets4935(){
    if(petFilter4935&&!have||tier!==''&&Number(tier)!==pet.tier)continue;
    const card=document.createElement('article');card.className='petCard4935';card.dataset.owned=String(have);card.dataset.active=String(selected);card.style.setProperty('--petRim',rarity.color);
    const art=document.createElement('canvas');art.width=52;art.height=36;art.setAttribute('aria-hidden','true');drawPet4935(art.getContext('2d'),key,5);
-   const name=el('strong',pet.name),tag=el('small',rarity.name),rate=el('b','+'+petRateText4935(rarity.milli)+' '+(window.en44?'ore speed':'скорости руды')),button=el('button',selected?'Выбран':have?'Выбрать':key==='starter'?'Шахта: уровень 1':'Только из сундука');
+   const name=el('strong',pet.name),tag=el('small',rarity.name),rate=el('b','+'+petRateText4935(rarity.milli)+' токина/с'),button=el('button',selected?'Выбран':have?'Выбрать':key==='starter'?'Шахта: уровень 1':'Только из сундука');
    button.type='button';button.dataset.equipPet=key;button.disabled=!have||selected||petEquipBusy4935||!enabled;card.append(art,name,tag,rate,button);frag.append(card);
  }
  if(!frag.childNodes.length)frag.append(el('p','Нет питомцев этой редкости.'));

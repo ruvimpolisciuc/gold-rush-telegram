@@ -1,8 +1,6 @@
 import {migrateProgress4945,xpEarned4945} from './progress4945.js';
 import {PET_PRICE4935,PET_REFUND4935,pets4935,ownsPet4935,equippedPet4935,petRateMilli4935,drawPetKey4935} from './pets4935.js';
 import {MINE_MAX4925,MAX_DYNAMITE4925,COMBO_TAPS4925,newMine4925,miningLevel4925,mineSpec4925,mineCents4925,dynamitePrice4925,blastReward4925} from './mine4925.js';
-import {newIndustry4968} from './industry4968.js';
-import {migrateOre4970,accrueOre4970,oreAction4970,oreCardBonus4970,oreRate4970} from './ore-economy4970.js';
 import {createMarket} from './market.mjs';
 import { createHash, randomBytes, createHmac, timingSafeEqual, randomUUID, randomInt } from 'node:crypto';
 import {
@@ -136,20 +134,12 @@ function applyAction(player, input, now) {
       earned4915(state,'gold',coins);earned4915(state,'koins',hearts);
       delete state.charges42;
       state.clicks += accepted;
-      // Manual taps still pay tokens; only the automatic mine produces ore.
       const from=levelInfo(state).level;
       const earnedXP=xpEarned4945(state,accepted);state.xp+=earnedXP.xp;state.xpRemainder4945=earnedXP.remainder;
       const to=levelInfo(state).level, reward=queueLevelRewards4943(state,from,to,now);
       requireThat(Number.isSafeInteger(state.hearts+hearts),'Превышен допустимый баланс.');
       state.hearts += hearts;
       return { accepted, hearts, coins, combo: player.tap.combo, ...(reward.koins?{levelReward4942:{from,to,...reward}}:{}) };
-    }
-    case 'industryAction4968': {
-      requireThat(state.mine4925&&state.industry4968,'Сначала открой шахту.',409);
-      requireThat(state.oreEconomy4970,'Обнови игру.',409);
-      const result=oreAction4970(state.industry4968,state.mine4925,input,requireThat);
-      if(result.cents){addCoins(state,result.cents);earned4915(state,'gold',result.cents);}
-      return result;
     }
     case 'mineAction4925': {
       const m=state.mine4925;
@@ -166,7 +156,6 @@ function applyAction(player, input, now) {
         requireThat(free||state.coins>=cost,'Недостаточно токинов.');
         if(!free)state.coins-=cost;
         m[kind]=next;result={kind,level:next,spent:free?0:cost};
-        if(kind==='depth'&&state.oreEconomy4970&&state.industry4968)state.industry4968.work=0;
         if(kind==='depth'&&next===1)state.petStarter4936=true;
       }else requireThat(false,'Выбери улучшение шахты.');
       m.revision++;return result;
@@ -591,23 +580,23 @@ export function createLedger(db, transaction, sandbox=false) {
     }
   });
   function accrue(state, now) {
-    const elapsed=Math.max(0,Math.floor((now-state.lastSave)/1000));
-    if(state.mine4925&&state.oreEconomy4970){
-      if(elapsed)accrueOre4970(state.industry4968,state.mine4925,elapsed,oreCardBonus4970(perks498(state.activeSkin).auto,skins[state.activeSkin]?.mineCard),petRateMilli4935(state),()=>randomInt(100)<4);
-      if(elapsed)state.lastSave+=elapsed*1000;
-      return;
+    // Retire the temporary ore feature once per account, compensating unsold stock at its last sale prices.
+    if(state.industry4968||state.oreEconomy4970){
+      const w=state.industry4968;
+      const prices=[25,50,300,500,800,1200,2000,3000,4500,6500];
+      const refined=[150,1600,4000,10000,22000];
+      const count=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,9999):0;
+      const cents=prices.reduce((sum,price,i)=>sum+price*count(w?.raw?.[i]),0)+refined.reduce((sum,price,i)=>sum+price*count(w?.refined?.[i]),0);
+      if(cents){addCoins(state,cents);earned4915(state,'gold',cents)}
+      delete state.industry4968;delete state.oreEconomy4970;
     }
-    // One-time migration pays the old capped balance once, never retroactively
-    // removes earned funds, and never mints both old tokens and new ore.
-    const seconds=Math.min(offlineLimit48,elapsed);
-    if(seconds){
-      const units=autoUnits43(state,seconds,state.lastSave+seconds*1000);
-      addCoins(state,Math.floor(units/25));
-      earned4915(state,'gold',Math.floor(units/25));
-      state.units43=units%25;
-      state.lastSave+=elapsed*1000;
-    }
-    if(state.mine4925)migrateOre4970(state);
+    const seconds = Math.min(offlineLimit48, Math.max(0, Math.floor((now - state.lastSave) / 1000)));
+    if (!seconds) return;
+    const units=autoUnits43(state,seconds,state.lastSave+seconds*1000);
+    addCoins(state,Math.floor(units/25));
+    earned4915(state,'gold',Math.floor(units/25));
+    state.units43=units%25;
+    state.lastSave += Math.floor((now - state.lastSave) / 1000) * 1000;
   }
   const ttl411=48*3600000;
   function expire411(now=Date.now()){
@@ -810,7 +799,7 @@ export function createLedger(db, transaction, sandbox=false) {
           profile.skins=Object.keys(s.ownedSkins||{}).filter(k=>s.ownedSkins[k]&&Object.hasOwn(skins,k));
           if(input.type==='mineProfile4925'||s.mine4925){
             const m=s.mine4925||newMine4925(s);
-            profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:s.oreEconomy4970?0:mineCents4925(m,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)/10,orePerMinute:s.oreEconomy4970?oreRate4970(s.industry4968,m,oreCardBonus4970(perks498(s.activeSkin).auto,skins[s.activeSkin]?.mineCard),petRateMilli4935(s))*60:null,pet:equippedPet4935(s),petMilli:petRateMilli4935(s)};
+            profile.mining={robot:m.robot,depth:m.depth,pick:m.pick,level:miningLevel4925(s),centsPerSecond:mineCents4925(m,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)/10,pet:equippedPet4935(s),petMilli:petRateMilli4935(s)};
             profile.mining.appearance='progress';
             profile.mining.shellColor=Object.hasOwn(furnishings,s.shellColor)&&furnishings[s.shellColor].paint?s.shellColor:'lilac';
             profile.mining.outfit=Object.fromEntries(closet.filter(item=>s.outfit?.[item.slot]===item.key&&s.clothes?.[item.key]).map(item=>[item.slot,item.key]));
@@ -955,7 +944,7 @@ export function createLedger(db, transaction, sandbox=false) {
       const row = byTelegram.get(telegramId);
       if (row) {
         const state = JSON.parse(row.state);
-        if (!(state.frame?.length>4) && state.economy===29 && state.progress4945===true && state.levels.xpBoost4945!==undefined && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && (!state.mine4925||state.oreEconomy4970) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
+        if (!state.industry4968 && !state.oreEconomy4970 && !(state.frame?.length>4) && state.economy===29 && state.progress4945===true && state.levels.xpBoost4945!==undefined && state.resetVersion===490 && state.petStarter4936!==undefined && state.ownedSkins.luck && state.marketVersion && state.heartCursor && !(input.mine4925===true&&!state.mine4925) && !state.mine4925?.dynamite && !state.mine4925?.charge && (!(state.mine4925||state.levels.auto) || now - state.lastSave < 1000))
           return { mythicIssued:{eye:market.supply('eye'),royal:market.supply('royal')},mineCardIssued4960:market.supply('minecard_dragon'),playerId: row.public_id, state:snapshot(row,state), result: {}, serverTime: now };
       }
     }
@@ -978,12 +967,10 @@ export function createLedger(db, transaction, sandbox=false) {
       market.migrate(player);
       player.state.heartCursor ||= randomInt(1, 4294967296);
       const before = player.state.coins*100+player.state.cents;
-      if (mutation || player.state.levels.auto || player.state.mine4925) accrue(player.state, now);
+      if (mutation || player.state.levels.auto || player.state.mine4925 || player.state.industry4968 || player.state.oreEconomy4970) accrue(player.state, now);
       if(input.type==='sync'&&input.mine4925===true&&!player.state.mine4925){
         // Lazy, once-per-account migration. No global write or destructive reset.
         player.state.mine4925=newMine4925(player.state);
-        player.state.industry4968=newIndustry4968();
-        migrateOre4970(player.state);
         player.state.lastSave=now;
       }
       const mined = player.state.coins*100+player.state.cents-before;

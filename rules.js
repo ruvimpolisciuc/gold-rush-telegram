@@ -242,9 +242,8 @@ export function roomBounds(key){
 }
 
 export const autoCents=10, offlineLimit48=86400;
-export const rate42=s=>s.oreEconomy4970?0:s.mine4925?(mineIncomeUnits4933(s.mine4925,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)*2.5)/5:s.levels.auto?(45+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
+export const rate42=s=>s.mine4925?(mineIncomeUnits4933(s.mine4925,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)*2.5)/5:s.levels.auto?(45+5*Math.min(s.levels.auto,500))*(100+perks498(s.activeSkin).auto)/100:0;
 export function autoUnits43(s,sec,now=s.lastSave+sec*1000){
- if(s.oreEconomy4970)return 0;
  if(s.mine4925){
   // Accrue integer microtokens first, then convert to existing ledger units.
   const perSecond=Math.round((mineIncomeUnits4933(s.mine4925,perks498(s.activeSkin).auto,clickPower(s))+petRateMilli4935(s)*2.5)*400);
